@@ -273,7 +273,26 @@ function SplashAndAuthScreen({ firebaseReady, authUser, onEnterLobby }) {
   const handleQuickDemo = () => {
     onEnterLobby({
       uid: authUser?.uid || null,
-      ...window.CarromFirebase?.DEFAULT_PLAYER_DATA
+      ...(window.CarromFirebase?.DEFAULT_PLAYER_DATA || {
+        username: "wasana",
+        playerId: "shan_40910",
+        rank: "Guru",
+        country: "LK",
+        coins: 2628279,
+        gems: 2639,
+        level: 23,
+        xp: 9289,
+        nextLevelXp: 10623,
+        equippedStriker: "redline",
+        equippedPuck: "candy",
+        stats: {
+          gamesWon: 459,
+          gamesPlayed: 784,
+          winStreak: 7,
+          bestWinStreak: 9,
+          totalWinnings: 5400000
+        }
+      })
     });
   };
 
@@ -2185,23 +2204,41 @@ function App() {
   const [showFriends, setShowFriends] = useState(false);
 
   useEffect(() => {
-    const onReady = () => setFirebaseReady(true);
-    window.addEventListener("carrom-firebase-ready", onReady);
-
     let unsub = () => {};
-    if (window.CarromFirebase?.subscribeToAuth) {
-      unsub = window.CarromFirebase.subscribeToAuth(async (user) => {
-        setAuthUser(user);
-        if (user) {
-          const profile = await window.CarromFirebase.fetchPlayerProfile(user.uid);
-          if (profile) {
-            setPlayer((prev) => ({ ...prev, ...profile }));
+    let attached = false;
+
+    const attachFirebase = () => {
+      if (attached || !window.CarromFirebase) return;
+      attached = true;
+      setFirebaseReady(true);
+      setPlayer((prev) => ({ ...prev, ...window.CarromFirebase.DEFAULT_PLAYER_DATA }));
+
+      if (window.CarromFirebase.subscribeToAuth) {
+        unsub = window.CarromFirebase.subscribeToAuth(async (user) => {
+          setAuthUser(user);
+          if (user && window.CarromFirebase.fetchPlayerProfile) {
+            const profile = await window.CarromFirebase.fetchPlayerProfile(user.uid).catch(() => null);
+            if (profile) {
+              setPlayer((prev) => ({ ...prev, ...profile }));
+            }
           }
-        }
-      });
-    }
+        });
+      }
+    };
+
+    const onReady = () => attachFirebase();
+    window.addEventListener("carrom-firebase-ready", onReady);
+    attachFirebase();
+
+    const interval = setInterval(() => {
+      if (window.CarromFirebase) {
+        attachFirebase();
+        clearInterval(interval);
+      }
+    }, 150);
 
     return () => {
+      clearInterval(interval);
       window.removeEventListener("carrom-firebase-ready", onReady);
       unsub();
     };
