@@ -1,17 +1,24 @@
+import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
+  getAuth,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signOut,
   onAuthStateChanged
-} from "firebase/auth";
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
+  getFirestore,
   doc,
-  setDoc,
   getDoc,
+  setDoc,
   updateDoc,
   serverTimestamp
-} from "firebase/firestore";
-import { auth, db } from "./firebaseConfig.js";
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { firebaseConfig } from "./firebaseConfig.js";
+
+const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
 
 export const DEFAULT_PLAYER_DATA = {
   username: "wasana",
@@ -34,112 +41,91 @@ export const DEFAULT_PLAYER_DATA = {
   }
 };
 
-export function usernameToAuthEmail(username) {
-  const cleaned = String(username || "")
+function usernameToEmail(username) {
+  const clean = String(username || "")
     .trim()
     .toLowerCase()
     .replace(/[^a-z0-9._-]/g, "");
-  if (!cleaned || cleaned.length < 2) {
-    throw new Error("Username අවම වශයෙන් අකුරු/ඉලක්කම් 2ක්වත් තිබිය යුතුය (a-z, 0-9).");
-  }
-  return `${cleaned}@carrompool.local`;
-}
-
-export function subscribeToAuth(callback) {
-  return onAuthStateChanged(auth, callback);
+  return `${clean || "player"}@carrompool.local`;
 }
 
 export async function createNewProfile(username, password) {
   const cleanName = String(username || "").trim();
-  const email = usernameToAuthEmail(cleanName);
+  const email = usernameToEmail(cleanName);
+  const cred = await createUserWithEmailAndPassword(auth, email, password);
+  const uid = cred.user.uid;
 
-  const credential = await createUserWithEmailAndPassword(auth, email, password);
-  const uid = credential.user.uid;
-  const tagNum = Math.floor(10000 + Math.random() * 90000);
-
-  const profileDoc = {
+  const profile = {
+    ...DEFAULT_PLAYER_DATA,
     uid,
     username: cleanName,
-    playerId: `${cleanName.toLowerCase().replace(/[^a-z0-9]/g, "") || "player"}_${tagNum}`,
-    rank: "Guru",
-    country: "LK",
-    coins: 2500,
-    gems: 50,
-    level: 1,
-    xp: 0,
-    nextLevelXp: 1000,
-    equippedStriker: "redline",
-    equippedPuck: "candy",
-    stats: {
-      gamesWon: 0,
-      gamesPlayed: 0,
-      winStreak: 0,
-      bestWinStreak: 0,
-      totalWinnings: 0
-    },
+    playerId: `${cleanName.toLowerCase().replace(/[^a-z0-9]/g, "") || "user"}_${Math.floor(10000 + Math.random() * 90000)}`,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp()
   };
 
-  await setDoc(doc(db, "players", uid), profileDoc);
-  return { uid, ...profileDoc };
+  await setDoc(doc(db, "players", uid), profile);
+  return profile;
 }
 
 export async function loginWithUsernamePassword(username, password) {
   const cleanName = String(username || "").trim();
-  const email = usernameToAuthEmail(cleanName);
+  const email = usernameToEmail(cleanName);
+  const cred = await signInWithEmailAndPassword(auth, email, password);
+  const uid = cred.user.uid;
 
-  const credential = await signInWithEmailAndPassword(auth, email, password);
-  const uid = credential.user.uid;
-  const docRef = doc(db, "players", uid);
-  const snap = await getDoc(docRef);
-
+  const snap = await getDoc(doc(db, "players", uid));
   if (snap.exists()) {
-    await updateDoc(docRef, { updatedAt: serverTimestamp() });
-    return { uid, ...snap.data() };
+    return { uid, ...DEFAULT_PLAYER_DATA, ...snap.data() };
   }
 
-  const fallbackDoc = {
+  const fallbackProfile = {
+    ...DEFAULT_PLAYER_DATA,
     uid,
-    username: cleanName,
-    playerId: `${cleanName.toLowerCase().replace(/[^a-z0-9]/g, "") || "player"}_${Math.floor(10000 + Math.random() * 90000)}`,
-    rank: "Guru",
-    country: "LK",
-    coins: 2500,
-    gems: 50,
-    level: 1,
-    xp: 0,
-    nextLevelXp: 1000,
-    equippedStriker: "redline",
-    equippedPuck: "candy",
-    stats: {
-      gamesWon: 0,
-      gamesPlayed: 0,
-      winStreak: 0,
-      bestWinStreak: 0,
-      totalWinnings: 0
-    },
-    createdAt: serverTimestamp(),
+    username: cleanName || DEFAULT_PLAYER_DATA.username,
     updatedAt: serverTimestamp()
   };
-
-  await setDoc(docRef, fallbackDoc);
-  return { uid, ...fallbackDoc };
+  await setDoc(doc(db, "players", uid), fallbackProfile, { merge: true });
+  return fallbackProfile;
 }
 
 export async function fetchPlayerProfile(uid) {
+  if (!uid) return null;
   const snap = await getDoc(doc(db, "players", uid));
-  return snap.exists() ? { uid, ...snap.data() } : null;
+  if (!snap.exists()) return null;
+  return { uid, ...DEFAULT_PLAYER_DATA, ...snap.data() };
 }
 
-export async function syncPlayerProfile(uid, patch) {
+export async function syncPlayerProfile(uid, data) {
   if (!uid) return;
+  const { createdAt, ...rest } = data || {};
   await updateDoc(doc(db, "players", uid), {
-    ...patch,
+    ...rest,
     updatedAt: serverTimestamp()
+  }).catch(async () => {
+    await setDoc(doc(db, "players", uid), {
+      ...rest,
+      updatedAt: serverTimestamp()
+    }, { merge: true });
   });
 }
 
 export async function logoutPlayer() {
   await signOut(auth);
 }
+
+export function subscribeToAuth(callback) {
+  return onAuthStateChanged(auth, callback);
+}
+
+window.CarromFirebase = {
+  DEFAULT_PLAYER_DATA,
+  createNewProfile,
+  loginWithUsernamePassword,
+  fetchPlayerProfile,
+  syncPlayerProfile,
+  logoutPlayer,
+  subscribeToAuth
+};
+
+window.dispatchEvent(new Event("carrom-firebase-ready"));
