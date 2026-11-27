@@ -1,0 +1,2213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Carrom Pool - Miniclip Style</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Pacifico&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #120402;
+      font-family: 'Fredoka', sans-serif;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .script-font {
+      font-family: 'Pacifico', cursive;
+    }
+    .text-outline {
+      text-shadow: 0px 2px 0px #2b0c04, -1.5px -1.5px 0 #2b0c04, 1.5px -1.5px 0 #2b0c04, -1.5px 1.5px 0 #2b0c04, 1.5px 1.5px 0 #2b0c04;
+    }
+    .text-outline-sm {
+      text-shadow: 0px 1.5px 0px #1e0803, -1px -1px 0 #1e0803, 1px -1px 0 #1e0803, -1px 1px 0 #1e0803, 1px 1px 0 #1e0803;
+    }
+    .wood-plank {
+      background: repeating-linear-gradient(
+        180deg,
+        #5e2b12 0px,
+        #6b3418 14px,
+        #4a2311 16px,
+        #5c2b14 32px
+      );
+      box-shadow: inset 0 2px 3px rgba(255, 200, 140, 0.25), inset 0 -3px 5px rgba(20, 6, 0, 0.7);
+    }
+    .wood-card {
+      background: linear-gradient(180deg, #74391a 0%, #4e230e 100%);
+      border: 2px solid #96522b;
+      box-shadow: 0 4px 0 #291005, inset 0 1px 1px rgba(255,220,170,0.35);
+    }
+    .gold-btn {
+      background: linear-gradient(180deg, #ffe249 0%, #f59e0b 60%, #d97706 100%);
+      border: 2px solid #fff3a1;
+      box-shadow: 0 4px 0 #78350f, 0 6px 10px rgba(0,0,0,0.5);
+    }
+    .gold-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #78350f;
+    }
+    .green-btn {
+      background: linear-gradient(180deg, #4ade80 0%, #16a34a 70%, #15803d 100%);
+      border: 2px solid #bbf7d0;
+      box-shadow: 0 4px 0 #052e16;
+    }
+    .green-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #052e16;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .animate-spin-slow {
+      animation: spinSlow 1.1s linear infinite;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); filter: brightness(1); }
+      50% { transform: scale(1.05); filter: brightness(1.15); }
+    }
+    .animate-pulse-glow {
+      animation: pulseGlow 2s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body>
+  <div id="root" class="w-full h-full flex items-center justify-center"></div>
+
+  <!-- React & Babel Standalone -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef, useCallback } = React;
+
+    // ==========================================
+    // WEB AUDIO API SOUND ENGINE
+    // ==========================================
+    class SoundEffects {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+      playClick() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(520, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(180, this.ctx.currentTime + 0.06);
+        gain.gain.setValueAtTime(0.18, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.06);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.06);
+      }
+      playCollision(intensity = 0.5) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const vol = Math.min(1, Math.max(0.05, intensity));
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(340 + vol * 260, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(95, this.ctx.currentTime + 0.055);
+        gain.gain.setValueAtTime(vol * 0.35, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.055);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.055);
+      }
+      playPocket() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        [440, 587.33, 880].forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + i * 0.05);
+          gain.gain.setValueAtTime(0.2, now + i * 0.05);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.05 + 0.18);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + i * 0.05);
+          osc.stop(now + i * 0.05 + 0.18);
+        });
+      }
+      playWin() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.1);
+          gain.gain.setValueAtTime(0.25, now + i * 0.1);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.1 + 0.35);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + i * 0.1);
+          osc.stop(now + i * 0.1 + 0.35);
+        });
+      }
+    }
+    const sfx = new SoundEffects();
+
+    // ==========================================
+    // GAME DATA & CONFIGS
+    // ==========================================
+    const STRIKERS_DATA = [
+      { id: 'redline', name: 'Redline', rarity: 'LEGENDARY', force: 8, aim: 9, time: 7, color1: '#ff3b1d', color2: '#ffd000', core: '#1e1b18' },
+      { id: 'astro', name: 'Astro', rarity: 'MYTHIC', force: 9, aim: 8, time: 9, color1: '#00f2fe', color2: '#4facfe', core: '#0f172a' },
+      { id: 'royal', name: 'Royal Gold', rarity: 'EPIC', force: 7, aim: 7, time: 6, color1: '#f59e0b', color2: '#fef08a', core: '#451a03' },
+      { id: 'classic', name: 'Ivory Star', rarity: 'COMMON', force: 5, aim: 5, time: 5, color1: '#f8fafc', color2: '#cbd5e1', core: '#dc2626' },
+    ];
+
+    const PUCKS_DATA = [
+      { id: 'candy', name: 'Candy', rarity: 'EPIC', primary: '#2563eb', secondary: '#facc15' },
+      { id: 'indigo', name: 'Indigo', rarity: 'RARE', primary: '#4f46e5', secondary: '#38bdf8' },
+      { id: 'emerald', name: 'Emerald', rarity: 'LEGENDARY', primary: '#059669', secondary: '#fde047' },
+    ];
+
+    const STAGES_DATA = [
+      {
+        id: 'paris',
+        name: 'PARIS Stage',
+        themeFrom: '#ea580c',
+        themeTo: '#9a3412',
+        border: '#fdba74',
+        prize: 400,
+        entry: 200,
+        tokens: 30,
+        xp: 10,
+        gems: 10,
+        landmark: 'paris',
+        ribbon: 'Get x2 CP / Ends in: 3d 11h'
+      },
+      {
+        id: 'delhi',
+        name: 'DELHI LOUNGE',
+        themeFrom: '#7e22ce',
+        themeTo: '#4c1d95',
+        border: '#d8b4fe',
+        prize: 1000,
+        entry: 500,
+        tokens: 30,
+        xp: 10,
+        gems: 10,
+        landmark: 'delhi',
+        ribbon: 'Special Event / Ends in: 2d 05h'
+      },
+      {
+        id: 'london',
+        name: 'LONDON PARK',
+        themeFrom: '#1d4ed8',
+        themeTo: '#1e3a8a',
+        border: '#93c5fd',
+        prize: 5000,
+        entry: 2500,
+        tokens: 60,
+        xp: 25,
+        gems: 20,
+        landmark: 'london',
+        ribbon: 'Pro Multiplier / Ends in: 1d 18h'
+      }
+    ];
+
+    const FRIENDS_LIST = [
+      { id: 'f1', name: 'Kusal Mendis', rank: 'Grandmaster', level: 34, striker: 'Astro MYTHIC', puck: 'Indigo RARE', winRate: '64%', winnings: '12.8M', online: true, flag: '🇱🇰' },
+      { id: 'f2', name: 'Dasun Shanaka', rank: 'Master', level: 28, striker: 'Redline LEGENDARY', puck: 'Candy EPIC', winRate: '59%', winnings: '8.2M', online: true, flag: '🇱🇰' },
+      { id: 'f3', name: 'Aarav Sharma', rank: 'Guru', level: 21, striker: 'Royal Gold EPIC', puck: 'Emerald LEGENDARY', winRate: '53%', winnings: '3.1M', online: false, flag: '🇮🇳' },
+      { id: 'f4', name: 'Nimal Perera', rank: 'Expert', level: 19, striker: 'Ivory Star COMMON', puck: 'Indigo RARE', winRate: '51%', winnings: '1.9M', online: true, flag: '🇱🇰' },
+    ];
+
+    // ==========================================
+    // SMALL REUSABLE UI COMPONENTS
+    // ==========================================
+    const CoinIcon = ({ size = 20 }) => (
+      <div style={{ width: size, height: size }} className="rounded-full bg-gradient-to-b from-yellow-200 via-yellow-400 to-amber-600 border border-amber-900 flex items-center justify-center shadow-md shrink-0">
+        <div className="w-[70%] h-[70%] rounded-full border border-amber-700/60 flex items-center justify-center text-[10px] font-black text-amber-900">$</div>
+      </div>
+    );
+
+    const GemIcon = ({ size = 20 }) => (
+      <svg width={size} height={size} viewBox="0 0 24 24" className="shrink-0 drop-shadow">
+        <polygon points="6,3 18,3 22,9 12,21 2,9" fill="#38bdf8" stroke="#0369a1" strokeWidth="1.8" />
+        <polygon points="6,3 12,9 2,9" fill="#bae6fd" />
+        <polygon points="18,3 22,9 12,9" fill="#0284c7" />
+        <polygon points="12,9 22,9 12,21" fill="#0369a1" />
+      </svg>
+    );
+
+    const SriLankaFlag = () => (
+      <div className="w-5 h-3.5 rounded-[2px] border border-amber-300 overflow-hidden flex shadow-sm shrink-0">
+        <div className="w-[15%] h-full bg-emerald-700"></div>
+        <div className="w-[15%] h-full bg-orange-500"></div>
+        <div className="w-[70%] h-full bg-red-900 flex items-center justify-center">
+          <div className="w-1.5 h-1.5 rounded-full bg-yellow-400"></div>
+        </div>
+      </div>
+    );
+
+    const TopProfileCurrencyBar = ({ coins, gems, onOpenProfile, onOpenSettings, onOpenInbox, onAddCurrency }) => (
+      <div className="w-full wood-plank px-2.5 py-2 flex items-center justify-between border-b-2 border-[#2d1206] z-20 shrink-0">
+        {/* Left Avatar + Level + Settings + Inbox */}
+        <div className="flex items-center gap-1.5">
+          <button
+            onClick={() => { sfx.playClick(); onOpenProfile(); }}
+            className="relative w-11 h-11 rounded-lg bg-gradient-to-b from-amber-300 to-amber-700 p-[2.5px] shadow-md active:scale-95 transition"
+          >
+            <div className="w-full h-full rounded-[6px] bg-gradient-to-tr from-sky-800 to-indigo-500 flex items-center justify-center overflow-hidden relative">
+              <span className="text-xl">😎</span>
+              <div className="absolute bottom-0 right-0"><SriLankaFlag /></div>
+            </div>
+            {/* Level Star Badge */}
+            <div className="absolute -bottom-1.5 -left-1.5 w-5 h-5 bg-gradient-to-b from-yellow-300 to-amber-600 rounded-full border border-amber-950 flex items-center justify-center shadow">
+              <span className="text-[10px] font-black text-white text-outline-sm">23</span>
+            </div>
+          </button>
+
+          <button
+            onClick={() => { sfx.playClick(); onOpenSettings(); }}
+            className="w-8 h-8 rounded-full wood-card flex items-center justify-center text-amber-200 hover:brightness-110 active:scale-95"
+            title="Settings"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 00.12-.61l-1.92-3.32a.488.488 0 00-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 00-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 00-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
+            </svg>
+          </button>
+
+          <button
+            onClick={() => { sfx.playClick(); onOpenInbox(); }}
+            className="relative w-8 h-8 rounded-full wood-card flex items-center justify-center text-amber-200 hover:brightness-110 active:scale-95"
+            title="Inbox"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
+            </svg>
+            <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-red-600 border border-white text-[9px] font-bold text-white flex items-center justify-center">2</span>
+          </button>
+        </div>
+
+        {/* Right Currency Pills */}
+        <div className="flex items-center gap-1.5">
+          {/* Gems */}
+          <div className="flex items-center bg-[#230c04]/90 border border-[#7c3f1d] rounded-full pl-1.5 pr-0.5 py-0.5 shadow-inner">
+            <GemIcon size={16} />
+            <span className="text-white font-bold text-[11px] px-1.5 tracking-tight">
+              {gems.toLocaleString('en-US').replace(/,/g, ' ')}
+            </span>
+            <button
+              onClick={() => { sfx.playClick(); onAddCurrency('gems'); }}
+              className="w-5 h-5 rounded-full green-btn flex items-center justify-center text-white font-black text-xs leading-none"
+            >+</button>
+          </div>
+
+          {/* Coins */}
+          <div className="flex items-center bg-[#230c04]/90 border border-[#7c3f1d] rounded-full pl-1.5 pr-0.5 py-0.5 shadow-inner">
+            <CoinIcon size={16} />
+            <span className="text-yellow-300 font-bold text-[11px] px-1.5 tracking-tight">
+              {coins.toLocaleString('en-US').replace(/,/g, ' ')}
+            </span>
+            <button
+              onClick={() => { sfx.playClick(); onAddCurrency('coins'); }}
+              className="w-5 h-5 rounded-full green-btn flex items-center justify-center text-white font-black text-xs leading-none"
+            >+</button>
+          </div>
+        </div>
+      </div>
+    );
+
+    const MiniIsometricBoard = ({ accent = '#3b82f6' }) => (
+      <div className="relative w-16 h-14 flex items-center justify-center shrink-0">
+        <div
+          style={{ transform: 'perspective(140px) rotateX(34deg) rotateZ(-25deg)' }}
+          className="w-12 h-12 rounded-lg bg-[#3c1908] p-1 shadow-xl border border-amber-300/50"
+        >
+          <div className="w-full h-full rounded bg-[#eab676] relative flex items-center justify-center border border-[#78350f]">
+            <div className="w-2 h-2 rounded-full bg-black absolute top-0.5 left-0.5"></div>
+            <div className="w-2 h-2 rounded-full bg-black absolute top-0.5 right-0.5"></div>
+            <div className="w-2 h-2 rounded-full bg-black absolute bottom-0.5 left-0.5"></div>
+            <div className="w-2 h-2 rounded-full bg-black absolute bottom-0.5 right-0.5"></div>
+            <div style={{ borderColor: accent }} className="w-5 h-5 rounded-full border-2 flex items-center justify-center">
+              <div className="w-2 h-2 rounded-full bg-red-600"></div>
+            </div>
+            <div className="w-1.5 h-1.5 rounded-full bg-blue-600 absolute top-2 left-3"></div>
+            <div className="w-1.5 h-1.5 rounded-full bg-slate-900 absolute bottom-2 right-3"></div>
+          </div>
+        </div>
+      </div>
+    );
+
+    // ==========================================
+    // SCREEN 1: SPLASH / LOADING SCREEN
+    // ==========================================
+    const SplashScreen = ({ onComplete }) => {
+      const [progress, setProgress] = useState(0);
+
+      useEffect(() => {
+        const start = Date.now();
+        const duration = 3000;
+        const timer = setInterval(() => {
+          const pct = Math.min(100, Math.round(((Date.now() - start) / duration) * 100));
+          setProgress(pct);
+          if (pct >= 100) {
+            clearInterval(timer);
+            setTimeout(onComplete, 180);
+          }
+        }, 40);
+        return () => clearInterval(timer);
+      }, [onComplete]);
+
+      return (
+        <div
+          style={{ background: 'radial-gradient(circle at 50% 42%, #8C2418 0%, #57130B 55%, #330B06 100%)' }}
+          className="w-full h-full flex flex-col items-center justify-between py-8 px-5 relative overflow-hidden"
+        >
+          {/* Warm Sunburst Rays */}
+          <div className="absolute inset-0 opacity-20 pointer-events-none flex items-center justify-center">
+            <div className="w-[600px] h-[600px] rounded-full bg-[repeating-conic-gradient(from_0deg,#fbbf24_0deg_10deg,transparent_10deg_20deg)] blur-sm"></div>
+          </div>
+
+          <div className="h-6"></div>
+
+          {/* Center Glossy Logo */}
+          <div className="flex flex-col items-center z-10 mt-4">
+            {/* Overlapping Black & White Carrom Pucks */}
+            <div className="flex items-center justify-center -mb-4 z-10">
+              <div className="w-14 h-14 rounded-full bg-gradient-to-br from-slate-700 via-slate-900 to-black border-2 border-slate-500 shadow-2xl flex items-center justify-center -rotate-12">
+                <div className="w-9 h-9 rounded-full border border-slate-600/70"></div>
+              </div>
+              <div className="w-14 h-14 rounded-full bg-gradient-to-br from-amber-50 via-amber-100 to-amber-300 border-2 border-white shadow-2xl flex items-center justify-center -ml-3 rotate-12">
+                <div className="w-9 h-9 rounded-full border border-amber-500/50 flex items-center justify-center">
+                  <div className="w-3 h-3 rounded-full bg-red-600"></div>
+                </div>
+              </div>
+            </div>
+
+            {/* CARROM Pill Badge */}
+            <div className="bg-gradient-to-b from-purple-700 via-purple-900 to-indigo-950 px-7 py-2.5 rounded-3xl border-[3.5px] border-yellow-400 shadow-[0_10px_25px_rgba(0,0,0,0.65)] relative">
+              <h1 className="text-4xl font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-b from-yellow-200 via-yellow-400 to-amber-500 drop-shadow-[0_3px_0_#3b0764]">
+                CARROM
+              </h1>
+            </div>
+
+            {/* Pool Cursive Script */}
+            <div className="-mt-3.5 z-20">
+              <span className="script-font text-5xl text-red-500 drop-shadow-[0_4px_2px_rgba(0,0,0,0.9)]" style={{ WebkitTextStroke: '1.5px #fff' }}>
+                Pool
+              </span>
+            </div>
+          </div>
+
+          {/* Circular Loader */}
+          <div className="flex flex-col items-center z-10">
+            <div className="relative w-14 h-14 flex items-center justify-center">
+              <div className="absolute inset-0 rounded-full border-4 border-white/20"></div>
+              <div className="absolute inset-0 rounded-full border-4 border-transparent border-t-white border-r-white animate-spin-slow"></div>
+              <div className="w-7 h-7 rounded-full bg-gradient-to-br from-amber-100 to-amber-300 border-2 border-red-600 flex items-center justify-center shadow">
+                <div className="w-2.5 h-2.5 rounded-full bg-red-600"></div>
+              </div>
+            </div>
+            <p className="text-white font-semibold text-sm mt-2.5 tracking-wide text-outline-sm">
+              Connecting... {progress}%
+            </p>
+          </div>
+
+          {/* Bottom Tip & Miniclip Style Footer */}
+          <div className="w-full flex flex-col items-center gap-4 z-10">
+            <div className="w-full bg-black/55 border border-amber-500/30 rounded-full py-2 px-4 text-center backdrop-blur-xs">
+              <p className="text-amber-200 text-xs font-medium">
+                Tip: Win exclusive rewards with <span className="text-yellow-400 font-bold">Carrom Pass</span>
+              </p>
+            </div>
+
+            <div className="flex flex-col items-center opacity-90">
+              <span className="text-white font-black tracking-[0.22em] text-base leading-none">MINICLIP</span>
+              <span className="text-amber-200/80 font-bold tracking-[0.3em] text-[8px] mt-0.5">PLAY GAMES</span>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // ==========================================
+    // SCREEN 5: LIVE HTML5 CANVAS GAMEPLAY
+    // ==========================================
+    const LiveGameplayScreen = ({ stage, mode, equippedStriker, equippedPuck, onExitMatch, onMatchComplete }) => {
+      const canvasRef = useRef(null);
+      const [playerScore, setPlayerScore] = useState(0);
+      const [oppScore, setOppScore] = useState(0);
+      const [turn, setTurn] = useState('player'); // 'player' | 'ai' | 'moving' | 'gameover'
+      const [bannerMsg, setBannerMsg] = useState('Pot all your pucks to win the match');
+      const [turnMsg, setTurnMsg] = useState("You go first, it's your turn");
+      const [sliderX, setSliderX] = useState(0.5);
+      const [chatOpen, setChatOpen] = useState(false);
+      const [pauseOpen, setPauseOpen] = useState(false);
+      const [chatBubble, setChatBubble] = useState(null);
+
+      // Mutable Physics State Ref for smooth 60FPS Canvas loop
+      const gameStateRef = useRef({
+        pucks: [],
+        striker: { x: 200, y: 318, vx: 0, vy: 0, r: 15, pocketed: false },
+        turn: 'player',
+        isDraggingAim: false,
+        dragCurrent: { x: 200, y: 318 },
+        pocketedThisTurn: [],
+        queenPendingCover: false,
+        queenCoveredBy: null,
+        aiScheduled: false,
+        boardSize: 400
+      });
+
+      const totalTarget = mode === 'disc' ? 6 : 6;
+
+      // Initialize Pucks on Board
+      const initBoard = useCallback(() => {
+        const S = 400;
+        const cx = S / 2;
+        const cy = S / 2;
+        const r = 11.2;
+        const pucks = [];
+
+        if (mode === 'carrom' || mode === 'freestyle') {
+          pucks.push({ id: 'queen', type: 'queen', x: cx, y: cy, vx: 0, vy: 0, r, pocketed: false });
+        }
+
+        // Inner ring of 6 pucks
+        for (let i = 0; i < 6; i++) {
+          const ang = (i * Math.PI) / 3;
+          const dist = r * 2.15;
+          pucks.push({
+            id: `in_${i}`,
+            type: i % 2 === 0 ? 'player' : 'opp',
+            x: cx + Math.cos(ang) * dist,
+            y: cy + Math.sin(ang) * dist,
+            vx: 0,
+            vy: 0,
+            r,
+            pocketed: false
+          });
+        }
+
+        // Outer ring of 6 pucks (total 6 player + 6 opp)
+        for (let i = 0; i < 6; i++) {
+          const ang = (i * Math.PI) / 3 + Math.PI / 6;
+          const dist = r * 4.15;
+          pucks.push({
+            id: `out_${i}`,
+            type: i % 2 === 0 ? 'opp' : 'player',
+            x: cx + Math.cos(ang) * dist,
+            y: cy + Math.sin(ang) * dist,
+            vx: 0,
+            vy: 0,
+            r,
+            pocketed: false
+          });
+        }
+
+        gameStateRef.current.pucks = pucks;
+        gameStateRef.current.striker = { x: cx, y: 318, vx: 0, vy: 0, r: 15, pocketed: false };
+        gameStateRef.current.turn = 'player';
+        gameStateRef.current.pocketedThisTurn = [];
+        gameStateRef.current.queenPendingCover = false;
+        gameStateRef.current.aiScheduled = false;
+      }, [mode]);
+
+      useEffect(() => {
+        initBoard();
+      }, [initBoard]);
+
+      // Handle Slider Move for Player Striker Positioning
+      const handleSliderChange = (e) => {
+        const val = parseFloat(e.target.value);
+        setSliderX(val);
+        const gs = gameStateRef.current;
+        if (gs.turn !== 'player') return;
+        const minX = 95;
+        const maxX = 305;
+        let nx = minX + val * (maxX - minX);
+        // Prevent overlapping existing pucks on baseline
+        for (const p of gs.pucks) {
+          if (p.pocketed) continue;
+          const dx = nx - p.x;
+          const dy = 318 - p.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < gs.striker.r + p.r + 2) {
+            nx += dx >= 0 ? 18 : -18;
+          }
+        }
+        gs.striker.x = Math.max(minX, Math.min(maxX, nx));
+        gs.striker.y = 318;
+      };
+
+      // AI Opponent Turn Logic
+      const triggerAITurn = useCallback(() => {
+        const gs = gameStateRef.current;
+        if (gs.turn !== 'ai') return;
+
+        const minX = 95;
+        const maxX = 305;
+        const aiY = 82;
+        const pockets = [
+          { x: 38, y: 38 },
+          { x: 362, y: 38 },
+          { x: 38, y: 362 },
+          { x: 362, y: 362 }
+        ];
+
+        const targets = gs.pucks.filter(p => !p.pocketed && (p.type === 'opp' || p.type === 'queen'));
+        if (targets.length === 0) return;
+
+        let bestShot = null;
+        let bestScore = -9999;
+
+        // Sample 14 baseline positions for AI
+        for (let i = 0; i <= 14; i++) {
+          const sx = minX + (i / 14) * (maxX - minX);
+          // Check clear placement
+          let blocked = false;
+          for (const p of gs.pucks) {
+            if (!p.pocketed && Math.hypot(sx - p.x, aiY - p.y) < gs.striker.r + p.r + 2) {
+              blocked = true;
+              break;
+            }
+          }
+          if (blocked) continue;
+
+          for (const target of targets) {
+            for (const pocket of pockets) {
+              const tpDx = pocket.x - target.x;
+              const tpDy = pocket.y - target.y;
+              const tpDist = Math.hypot(tpDx, tpDy);
+              if (tpDist < 1) continue;
+
+              // Ghost ball impact point behind target
+              const ghostX = target.x - (tpDx / tpDist) * (target.r + gs.striker.r);
+              const ghostY = target.y - (tpDy / tpDist) * (target.r + gs.striker.r);
+
+              const stDx = ghostX - sx;
+              const stDy = ghostY - aiY;
+              const stDist = Math.hypot(stDx, stDy);
+              if (stDist < 1) continue;
+
+              // Alignment dot product
+              const dot = (tpDx / tpDist) * (stDx / stDist) + (tpDy / tpDist) * (stDy / stDist);
+              if (dot > 0.25) {
+                const score = dot * 120 - tpDist * 0.15 - stDist * 0.08 + (target.type === 'queen' ? 20 : 0);
+                if (score > bestScore) {
+                  bestScore = score;
+                  bestShot = { sx, dx: stDx / stDist, dy: stDy / stDist, power: Math.min(18, Math.max(11, (stDist + tpDist) * 0.042)) };
+                }
+              }
+            }
+          }
+        }
+
+        if (!bestShot) {
+          const fallback = targets[0];
+          const sx = 200;
+          const dx = fallback.x - sx;
+          const dy = fallback.y - aiY;
+          const dist = Math.hypot(dx, dy) || 1;
+          bestShot = { sx, dx: dx / dist, dy: dy / dist, power: 14 };
+        }
+
+        // Slight human-like angular variance
+        const jitter = (Math.random() - 0.5) * 0.05;
+        const angle = Math.atan2(bestShot.dy, bestShot.dx) + jitter;
+
+        gs.striker.x = bestShot.sx;
+        gs.striker.y = aiY;
+        gs.striker.pocketed = false;
+        gs.striker.vx = Math.cos(angle) * bestShot.power;
+        gs.striker.vy = Math.sin(angle) * bestShot.power;
+        gs.pocketedThisTurn = [];
+        gs.turn = 'moving';
+        setTurn('moving');
+        sfx.playCollision(0.7);
+      }, []);
+
+      // Main 60FPS Physics & Canvas Render Loop
+      useEffect(() => {
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        let animId;
+
+        const S = 400;
+        const borderW = 28;
+        const pocketR = 21;
+        const pockets = [
+          { x: borderW + 11, y: borderW + 11 },
+          { x: S - borderW - 11, y: borderW + 11 },
+          { x: borderW + 11, y: S - borderW - 11 },
+          { x: S - borderW - 11, y: S - borderW - 11 }
+        ];
+
+        const resolveTurnEnd = () => {
+          const gs = gameStateRef.current;
+          const pocketed = gs.pocketedThisTurn;
+          const activeActor = gs.lastShooter || 'player';
+
+          const pLeft = gs.pucks.filter(p => !p.pocketed && p.type === 'player').length;
+          const oLeft = gs.pucks.filter(p => !p.pocketed && p.type === 'opp').length;
+          const qLeft = gs.pucks.filter(p => !p.pocketed && p.type === 'queen').length;
+
+          const pScored = totalTarget - pLeft;
+          const oScored = totalTarget - oLeft;
+          setPlayerScore(pScored);
+          setOppScore(oScored);
+
+          // Check Win Condition
+          if (pLeft === 0 && (mode === 'disc' || qLeft === 0)) {
+            gs.turn = 'gameover';
+            setTurn('gameover');
+            sfx.playWin();
+            setTimeout(() => onMatchComplete(true, pScored, oScored), 900);
+            return;
+          }
+          if (oLeft === 0 && (mode === 'disc' || qLeft === 0)) {
+            gs.turn = 'gameover';
+            setTurn('gameover');
+            setTimeout(() => onMatchComplete(false, pScored, oScored), 900);
+            return;
+          }
+
+          let keepTurn = false;
+          const ownType = activeActor === 'player' ? 'player' : 'opp';
+          const pottedOwn = pocketed.some(t => t === ownType);
+          const pottedQueen = pocketed.some(t => t === 'queen');
+          const strikerFoul = gs.striker.pocketed;
+
+          if (strikerFoul) {
+            setBannerMsg('Foul! Striker pocketed!');
+            // Return one own puck to center if available
+            const returned = gs.pucks.find(p => p.pocketed && p.type === ownType);
+            if (returned) {
+              returned.pocketed = false;
+              returned.x = 200;
+              returned.y = 200;
+              returned.vx = 0;
+              returned.vy = 0;
+            }
+            if (gs.queenPendingCover) {
+              const q = gs.pucks.find(p => p.type === 'queen');
+              if (q) { q.pocketed = false; q.x = 200; q.y = 200; }
+              gs.queenPendingCover = false;
+            }
+            keepTurn = false;
+          } else {
+            if (pottedQueen) {
+              if (pottedOwn) {
+                setBannerMsg('Queen Covered! Extra turn!');
+                gs.queenPendingCover = false;
+                keepTurn = true;
+              } else {
+                setBannerMsg('Queen potted! Cover it on next shot!');
+                gs.queenPendingCover = true;
+                keepTurn = true;
+              }
+            } else if (gs.queenPendingCover) {
+              if (pottedOwn) {
+                setBannerMsg('Queen Covered!');
+                gs.queenPendingCover = false;
+                keepTurn = true;
+              } else {
+                setBannerMsg('Failed to cover Queen! Queen returned.');
+                const q = gs.pucks.find(p => p.type === 'queen');
+                if (q) { q.pocketed = false; q.x = 200; q.y = 200; }
+                gs.queenPendingCover = false;
+                keepTurn = false;
+              }
+            } else if (pottedOwn) {
+              setBannerMsg(activeActor === 'player' ? 'Nice shot! Shoot again!' : 'Opponent scored! Opponent shoots again.');
+              keepTurn = true;
+            } else {
+              setBannerMsg('Pot all your pucks to win the match');
+            }
+          }
+
+          const nextTurn = keepTurn ? activeActor : (activeActor === 'player' ? 'ai' : 'player');
+          gs.turn = nextTurn;
+          gs.striker.pocketed = false;
+          gs.striker.vx = 0;
+          gs.striker.vy = 0;
+
+          if (nextTurn === 'player') {
+            gs.striker.x = 200;
+            gs.striker.y = 318;
+            setSliderX(0.5);
+            setTurn('player');
+            setTurnMsg("It's your turn! Drag striker to aim");
+          } else {
+            gs.striker.x = 200;
+            gs.striker.y = 82;
+            setTurn('ai');
+            setTurnMsg("Kusal Mendis is aiming...");
+            setTimeout(() => triggerAITurn(), 1100);
+          }
+        };
+
+        const stepPhysics = () => {
+          const gs = gameStateRef.current;
+          if (gs.turn !== 'moving') return;
+
+          const allBodies = [gs.striker, ...gs.pucks].filter(b => !b.pocketed);
+          const friction = 0.985;
+          const minWall = borderW + 2;
+          const maxWall = S - borderW - 2;
+
+          // Sub-steps for accurate high-speed collisions
+          for (let step = 0; step < 3; step++) {
+            for (const b of allBodies) {
+              if (b.pocketed) continue;
+              b.x += b.vx / 3;
+              b.y += b.vy / 3;
+
+              // Wall bounce
+              if (b.x - b.r < minWall) {
+                b.x = minWall + b.r;
+                b.vx = Math.abs(b.vx) * 0.84;
+                if (Math.abs(b.vx) > 1.2) sfx.playCollision(Math.abs(b.vx) / 18);
+              } else if (b.x + b.r > maxWall) {
+                b.x = maxWall - b.r;
+                b.vx = -Math.abs(b.vx) * 0.84;
+                if (Math.abs(b.vx) > 1.2) sfx.playCollision(Math.abs(b.vx) / 18);
+              }
+
+              if (b.y - b.r < minWall) {
+                b.y = minWall + b.r;
+                b.vy = Math.abs(b.vy) * 0.84;
+                if (Math.abs(b.vy) > 1.2) sfx.playCollision(Math.abs(b.vy) / 18);
+              } else if (b.y + b.r > maxWall) {
+                b.y = maxWall - b.r;
+                b.vy = -Math.abs(b.vy) * 0.84;
+                if (Math.abs(b.vy) > 1.2) sfx.playCollision(Math.abs(b.vy) / 18);
+              }
+
+              // Pocket check
+              for (const pk of pockets) {
+                if (Math.hypot(b.x - pk.x, b.y - pk.y) < pocketR - 3) {
+                  b.pocketed = true;
+                  b.vx = 0;
+                  b.vy = 0;
+                  sfx.playPocket();
+                  if (b !== gs.striker) {
+                    gs.pocketedThisTurn.push(b.type);
+                  }
+                  break;
+                }
+              }
+            }
+
+            // Pairwise Elastic Collisions
+            for (let i = 0; i < allBodies.length; i++) {
+              for (let j = i + 1; j < allBodies.length; j++) {
+                const a = allBodies[i];
+                const b = allBodies[j];
+                if (a.pocketed || b.pocketed) continue;
+                const dx = b.x - a.x;
+                const dy = b.y - a.y;
+                const dist = Math.hypot(dx, dy);
+                const minDist = a.r + b.r;
+                if (dist > 0 && dist < minDist) {
+                  const nx = dx / dist;
+                  const ny = dy / dist;
+                  const overlap = minDist - dist;
+                  const massA = a === gs.striker ? 1.45 : 1.0;
+                  const massB = b === gs.striker ? 1.45 : 1.0;
+                  const totalM = massA + massB;
+
+                  a.x -= nx * overlap * (massB / totalM);
+                  a.y -= ny * overlap * (massB / totalM);
+                  b.x += nx * overlap * (massA / totalM);
+                  b.y += ny * overlap * (massA / totalM);
+
+                  const rvx = b.vx - a.vx;
+                  const rvy = b.vy - a.vy;
+                  const velAlongNormal = rvx * nx + rvy * ny;
+                  if (velAlongNormal < 0) {
+                    const restitution = 0.91;
+                    const imp = (-(1 + restitution) * velAlongNormal) / (1 / massA + 1 / massB);
+                    a.vx -= (imp / massA) * nx;
+                    a.vy -= (imp / massA) * ny;
+                    b.vx += (imp / massB) * nx;
+                    b.vy += (imp / massB) * ny;
+                    if (Math.abs(velAlongNormal) > 0.8) {
+                      sfx.playCollision(Math.min(1, Math.abs(velAlongNormal) / 14));
+                    }
+                  }
+                }
+              }
+            }
+          }
+
+          // Apply Friction & Check Stop
+          let anyMoving = false;
+          for (const b of allBodies) {
+            if (b.pocketed) continue;
+            b.vx *= friction;
+            b.vy *= friction;
+            if (Math.hypot(b.vx, b.vy) < 0.14) {
+              b.vx = 0;
+              b.vy = 0;
+            } else {
+              anyMoving = true;
+            }
+          }
+
+          if (!anyMoving) {
+            resolveTurnEnd();
+          }
+        };
+
+        const renderBoard = () => {
+          const gs = gameStateRef.current;
+          ctx.clearRect(0, 0, S, S);
+
+          // 1. Rounded Dark Mahogany Outer Frame
+          ctx.fillStyle = '#3b1708';
+          ctx.beginPath();
+          ctx.roundRect(0, 0, S, S, 24);
+          ctx.fill();
+
+          ctx.strokeStyle = '#6d3115';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.roundRect(2, 2, S - 4, S - 4, 22);
+          ctx.stroke();
+
+          // Bright Orange Corner Bumpers
+          ctx.fillStyle = '#f97316';
+          const bSize = 36;
+          // Top-left
+          ctx.beginPath(); ctx.roundRect(4, 4, bSize, bSize, [20, 4, 4, 4]); ctx.fill();
+          // Top-right
+          ctx.beginPath(); ctx.roundRect(S - 4 - bSize, 4, bSize, bSize, [4, 20, 4, 4]); ctx.fill();
+          // Bottom-left
+          ctx.beginPath(); ctx.roundRect(4, S - 4 - bSize, bSize, bSize, [4, 4, 4, 20]); ctx.fill();
+          // Bottom-right
+          ctx.beginPath(); ctx.roundRect(S - 4 - bSize, S - 4 - bSize, bSize, bSize, [4, 4, 20, 4]); ctx.fill();
+
+          // 2. Warm Birch/Maple Wood Playing Surface (#D9A773)
+          const playS = S - borderW * 2;
+          const surfGrad = ctx.createRadialGradient(S / 2, S / 2, 20, S / 2, S / 2, 240);
+          surfGrad.addColorStop(0, '#e6ba8a');
+          surfGrad.addColorStop(1, '#d19b63');
+          ctx.fillStyle = surfGrad;
+          ctx.beginPath();
+          ctx.roundRect(borderW, borderW, playS, playS, 10);
+          ctx.fill();
+
+          // Subtle Wood Grain Lines
+          ctx.strokeStyle = 'rgba(139, 82, 34, 0.08)';
+          ctx.lineWidth = 1.5;
+          for (let y = borderW + 12; y < S - borderW; y += 14) {
+            ctx.beginPath();
+            ctx.moveTo(borderW, y);
+            ctx.bezierCurveTo(S * 0.33, y + 3, S * 0.66, y - 3, S - borderW, y);
+            ctx.stroke();
+          }
+
+          // 3. Center Mandala / Circle & Outer Ring
+          ctx.strokeStyle = '#9a3412';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(S / 2, S / 2, 54, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.strokeStyle = '#c2410c';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(S / 2, S / 2, 48, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.fillStyle = '#dc2626';
+          ctx.beginPath();
+          ctx.arc(S / 2, S / 2, 13, 0, Math.PI * 2);
+          ctx.fill();
+
+          // 4. Double Baselines & Orange End-Circles on all 4 sides
+          const drawBaseline = (x1, y1, x2, y2, perpX, perpY) => {
+            ctx.strokeStyle = '#5c2810';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(x1 + perpX * 16, y1 + perpY * 16);
+            ctx.lineTo(x2 + perpX * 16, y2 + perpY * 16);
+            ctx.stroke();
+
+            // End circles
+            [ { x: x1 + perpX * 8, y: y1 + perpY * 8 }, { x: x2 + perpX * 8, y: y2 + perpY * 8 } ].forEach(pt => {
+              ctx.fillStyle = '#E07A16';
+              ctx.beginPath();
+              ctx.arc(pt.x, pt.y, 8, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.strokeStyle = '#5c2810';
+              ctx.lineWidth = 1.2;
+              ctx.stroke();
+            });
+          };
+
+          // Bottom baseline (y = 310..326, center 318)
+          drawBaseline(95, 310, 305, 310, 0, 1);
+          // Top baseline (y = 74..90, center 82)
+          drawBaseline(95, 74, 305, 74, 0, 1);
+          // Left baseline
+          drawBaseline(74, 95, 74, 305, 1, 0);
+          // Right baseline
+          drawBaseline(310, 95, 310, 305, 1, 0);
+
+          // Diagonal Foul Arrows
+          ctx.strokeStyle = 'rgba(92, 40, 16, 0.55)';
+          ctx.lineWidth = 1.3;
+          [
+            [62, 62, 135, 135],
+            [S - 62, 62, S - 135, 135],
+            [62, S - 62, 135, S - 135],
+            [S - 62, S - 62, S - 135, S - 135]
+          ].forEach(([ax, ay, bx, by]) => {
+            ctx.beginPath();
+            ctx.moveTo(ax, ay);
+            ctx.lineTo(bx, by);
+            ctx.stroke();
+          });
+
+          // 5. 4 Large Black Corner Pockets
+          for (const pk of pockets) {
+            ctx.fillStyle = '#090504';
+            ctx.beginPath();
+            ctx.arc(pk.x, pk.y, pocketR, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#451a03';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+          }
+
+          // 6. Pucks
+          for (const p of gs.pucks) {
+            if (p.pocketed) continue;
+            // Drop Shadow
+            ctx.fillStyle = 'rgba(0,0,0,0.35)';
+            ctx.beginPath();
+            ctx.arc(p.x + 2, p.y + 3, p.r, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (p.type === 'player') {
+              // Blue & Yellow Striped Puck
+              ctx.fillStyle = equippedPuck.primary;
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+              ctx.fill();
+
+              ctx.strokeStyle = equippedPuck.secondary;
+              ctx.lineWidth = 3;
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, p.r * 0.62, 0, Math.PI * 2);
+              ctx.stroke();
+
+              ctx.fillStyle = equippedPuck.secondary;
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, p.r * 0.25, 0, Math.PI * 2);
+              ctx.fill();
+            } else if (p.type === 'opp') {
+              // Glossy Black Puck
+              const bGrad = ctx.createRadialGradient(p.x - 3, p.y - 3, 1, p.x, p.y, p.r);
+              bGrad.addColorStop(0, '#475569');
+              bGrad.addColorStop(0.5, '#0f172a');
+              bGrad.addColorStop(1, '#020617');
+              ctx.fillStyle = bGrad;
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+              ctx.fill();
+
+              ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+              ctx.lineWidth = 1.4;
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, p.r * 0.65, 0, Math.PI * 2);
+              ctx.stroke();
+            } else {
+              // Red Queen Puck
+              const qGrad = ctx.createRadialGradient(p.x - 3, p.y - 3, 1, p.x, p.y, p.r);
+              qGrad.addColorStop(0, '#fca5a5');
+              qGrad.addColorStop(0.4, '#dc2626');
+              qGrad.addColorStop(1, '#7f1d1d');
+              ctx.fillStyle = qGrad;
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+              ctx.fill();
+
+              ctx.strokeStyle = '#fde047';
+              ctx.lineWidth = 1.8;
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, p.r * 0.55, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+          }
+
+          // 7. Aiming Trajectory Line & Power Ring (when player is dragging)
+          if (gs.isDraggingAim && gs.turn === 'player') {
+            const dx = gs.striker.x - gs.dragCurrent.x;
+            const dy = gs.striker.y - gs.dragCurrent.y;
+            const pullDist = Math.min(115, Math.hypot(dx, dy));
+            if (pullDist > 10) {
+              const nx = dx / Math.hypot(dx, dy);
+              const ny = dy / Math.hypot(dx, dy);
+              const aimLen = 65 + (pullDist / 115) * (120 + equippedStriker.aim * 14);
+
+              // Power circle ring around striker
+              ctx.strokeStyle = 'rgba(255, 225, 65, 0.85)';
+              ctx.lineWidth = 3;
+              ctx.beginPath();
+              ctx.arc(gs.striker.x, gs.striker.y, 18 + pullDist * 0.38, 0, Math.PI * 2);
+              ctx.stroke();
+
+              // Pullback handle line
+              ctx.strokeStyle = 'rgba(239, 68, 68, 0.85)';
+              ctx.lineWidth = 3;
+              ctx.beginPath();
+              ctx.moveTo(gs.striker.x, gs.striker.y);
+              ctx.lineTo(gs.striker.x - nx * pullDist, gs.striker.y - ny * pullDist);
+              ctx.stroke();
+
+              // Dotted forward aiming line
+              ctx.save();
+              ctx.setLineDash([6, 6]);
+              ctx.strokeStyle = '#ffffff';
+              ctx.lineWidth = 2.8;
+              ctx.beginPath();
+              ctx.moveTo(gs.striker.x + nx * 18, gs.striker.y + ny * 18);
+              ctx.lineTo(gs.striker.x + nx * aimLen, gs.striker.y + ny * aimLen);
+              ctx.stroke();
+              ctx.restore();
+
+              // End reticle dot
+              ctx.fillStyle = '#fde047';
+              ctx.beginPath();
+              ctx.arc(gs.striker.x + nx * aimLen, gs.striker.y + ny * aimLen, 4.5, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+
+          // 8. Ornate Striker
+          if (!gs.striker.pocketed) {
+            const st = gs.striker;
+            ctx.fillStyle = 'rgba(0,0,0,0.4)';
+            ctx.beginPath();
+            ctx.arc(st.x + 2.5, st.y + 3.5, st.r, 0, Math.PI * 2);
+            ctx.fill();
+
+            const stGrad = ctx.createRadialGradient(st.x - 4, st.y - 4, 2, st.x, st.y, st.r);
+            stGrad.addColorStop(0, equippedStriker.color2);
+            stGrad.addColorStop(0.65, equippedStriker.color1);
+            stGrad.addColorStop(1, equippedStriker.core);
+            ctx.fillStyle = stGrad;
+            ctx.beginPath();
+            ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(st.x, st.y, st.r - 1, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Inner Mandala Star
+            ctx.strokeStyle = equippedStriker.color2;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(st.x, st.y, st.r * 0.5, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        };
+
+        const loop = () => {
+          stepPhysics();
+          renderBoard();
+          animId = requestAnimationFrame(loop);
+        };
+        animId = requestAnimationFrame(loop);
+        return () => cancelAnimationFrame(animId);
+      }, [equippedStriker, equippedPuck, mode, onMatchComplete, totalTarget, triggerAITurn]);
+
+      // Pointer Events for Aiming & Shooting on Canvas
+      const getCanvasCoords = (e) => {
+        const rect = canvasRef.current.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: ((clientX - rect.left) / rect.width) * 400,
+          y: ((clientY - rect.top) / rect.height) * 400
+        };
+      };
+
+      const handlePointerDown = (e) => {
+        const gs = gameStateRef.current;
+        if (gs.turn !== 'player') return;
+        const pt = getCanvasCoords(e);
+        if (Math.hypot(pt.x - gs.striker.x, pt.y - gs.striker.y) < 38) {
+          gs.isDraggingAim = true;
+          gs.dragCurrent = pt;
+        }
+      };
+
+      const handlePointerMove = (e) => {
+        const gs = gameStateRef.current;
+        if (!gs.isDraggingAim || gs.turn !== 'player') return;
+        gs.dragCurrent = getCanvasCoords(e);
+      };
+
+      const handlePointerUp = () => {
+        const gs = gameStateRef.current;
+        if (!gs.isDraggingAim || gs.turn !== 'player') return;
+        gs.isDraggingAim = false;
+
+        const dx = gs.striker.x - gs.dragCurrent.x;
+        const dy = gs.striker.y - gs.dragCurrent.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 12) {
+          const maxPull = 115;
+          const powerRatio = Math.min(1, dist / maxPull);
+          const maxSpeed = 14 + equippedStriker.force * 0.85;
+          const speed = 4 + powerRatio * maxSpeed;
+
+          gs.striker.vx = (dx / dist) * speed;
+          gs.striker.vy = (dy / dist) * speed;
+          gs.pocketedThisTurn = [];
+          gs.lastShooter = 'player';
+          gs.turn = 'moving';
+          setTurn('moving');
+          setTurnMsg('Shot fired!');
+          sfx.playCollision(0.75);
+        }
+      };
+
+      const sendQuickChat = (msg) => {
+        sfx.playClick();
+        setChatOpen(false);
+        setChatBubble(msg);
+        setTimeout(() => setChatBubble(null), 2400);
+      };
+
+      return (
+        <div
+          style={{ background: 'radial-gradient(circle at 50% 45%, #6E1B11 0%, #3E0C07 65%, #260704 100%)' }}
+          className="w-full h-full flex flex-col justify-between p-3 relative overflow-hidden"
+        >
+          {/* Top Match HUD */}
+          <div className="w-full flex items-center justify-between pt-1">
+            {/* Player Left */}
+            <div className="flex items-center gap-2 bg-black/45 border border-amber-500/40 rounded-xl px-2 py-1.5 relative">
+              <div className={`w-10 h-10 rounded-lg p-[2px] ${turn === 'player' ? 'bg-yellow-400 animate-pulse' : 'bg-amber-800'}`}>
+                <div className="w-full h-full rounded-[6px] bg-sky-700 flex items-center justify-center text-lg">😎</div>
+              </div>
+              <div>
+                <div className="text-white font-bold text-xs leading-tight">wasana</div>
+                <div className="flex items-center gap-1 mt-0.5">
+                  <div className="w-3.5 h-3.5 rounded-full bg-blue-600 border border-yellow-300"></div>
+                  <span className="text-yellow-300 font-black text-sm">{playerScore}</span>
+                </div>
+              </div>
+              {chatBubble && (
+                <div className="absolute -bottom-9 left-0 bg-white text-slate-900 font-bold text-[11px] px-2.5 py-1 rounded-xl shadow-lg whitespace-nowrap z-30">
+                  {chatBubble}
+                </div>
+              )}
+            </div>
+
+            {/* Center Coin Pot */}
+            <div className="flex flex-col items-center bg-black/55 border border-yellow-500/50 rounded-2xl px-3 py-1 shadow-lg">
+              <span className="text-[9px] uppercase tracking-wider text-amber-200 font-bold">{stage.name}</span>
+              <div className="flex items-center gap-1">
+                <CoinIcon size={16} />
+                <span className="text-yellow-300 font-black text-sm text-outline-sm">{stage.prize.toLocaleString()}</span>
+              </div>
+            </div>
+
+            {/* Opponent Right */}
+            <div className="flex items-center gap-2 bg-black/45 border border-amber-500/40 rounded-xl px-2 py-1.5">
+              <div className="text-right">
+                <div className="text-white font-bold text-xs leading-tight">Kusal</div>
+                <div className="flex items-center justify-end gap-1 mt-0.5">
+                  <span className="text-yellow-300 font-black text-sm">{oppScore}</span>
+                  <div className="w-3.5 h-3.5 rounded-full bg-slate-900 border border-slate-400"></div>
+                </div>
+              </div>
+              <div className={`w-10 h-10 rounded-lg p-[2px] ${turn === 'ai' ? 'bg-yellow-400 animate-pulse' : 'bg-amber-800'}`}>
+                <div className="w-full h-full rounded-[6px] bg-emerald-800 flex items-center justify-center text-lg">🏏</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Toast Notification Banner */}
+          <div className="w-full flex justify-center my-1">
+            <div className="bg-black/60 border border-amber-400/30 rounded-full px-3.5 py-1 text-[11px] font-semibold text-amber-100 shadow">
+              {bannerMsg}
+            </div>
+          </div>
+
+          {/* Center Carrom Board Canvas */}
+          <div className="w-full aspect-square max-w-[375px] mx-auto relative shadow-[0_14px_30px_rgba(0,0,0,0.85)] rounded-[24px]">
+            <canvas
+              ref={canvasRef}
+              width={400}
+              height={400}
+              onMouseDown={handlePointerDown}
+              onMouseMove={handlePointerMove}
+              onMouseUp={handlePointerUp}
+              onMouseLeave={handlePointerUp}
+              onTouchStart={handlePointerDown}
+              onTouchMove={handlePointerMove}
+              onTouchEnd={handlePointerUp}
+              className="w-full h-full rounded-[24px] touch-none cursor-grab active:cursor-grabbing"
+            />
+          </div>
+
+          {/* Turn Status Bar */}
+          <div className="text-center">
+            <span className="text-xs font-bold text-yellow-300 tracking-wide text-outline-sm">{turnMsg}</span>
+          </div>
+
+          {/* Bottom Striker Slider + Corner Chat & Pause Buttons */}
+          <div className="w-full flex items-center justify-between gap-3 pb-1">
+            {/* Chat Bubble Button */}
+            <button
+              onClick={() => { sfx.playClick(); setChatOpen(!chatOpen); }}
+              className="w-11 h-11 rounded-full gold-btn flex items-center justify-center text-amber-950 shrink-0"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/>
+              </svg>
+            </button>
+
+            {/* Wooden Striker Slider Track */}
+            <div className="flex-1 wood-card rounded-full h-11 px-4 flex items-center relative">
+              <div className="w-full h-2.5 bg-[#291005] rounded-full border border-amber-600/40 relative flex items-center">
+                <input
+                  type="range"
+                  min="0"
+                  max="1"
+                  step="0.01"
+                  value={sliderX}
+                  disabled={turn !== 'player'}
+                  onChange={handleSliderChange}
+                  className="w-full h-8 opacity-0 cursor-pointer z-20"
+                />
+                {/* Visual Striker Knob */}
+                <div
+                  style={{ left: `calc(${sliderX * 100}% - 16px)` }}
+                  className="w-8 h-8 rounded-full bg-gradient-to-b from-yellow-300 via-amber-500 to-amber-700 border-2 border-white shadow-lg absolute pointer-events-none flex items-center justify-center"
+                >
+                  <div className="w-3 h-3 rounded-full bg-red-600"></div>
+                </div>
+              </div>
+            </div>
+
+            {/* Pause / Hamburger Button */}
+            <button
+              onClick={() => { sfx.playClick(); setPauseOpen(true); }}
+              className="w-11 h-11 rounded-full gold-btn flex items-center justify-center text-amber-950 shrink-0"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M3 6h18v2.5H3V6zm0 4.75h18v2.5H3v-2.5zm0 4.75h18V18H3v-2.5z"/>
+              </svg>
+            </button>
+          </div>
+
+          {/* Quick Chat Popover */}
+          {chatOpen && (
+            <div className="absolute bottom-16 left-3 wood-card rounded-2xl p-2.5 grid grid-cols-2 gap-1.5 z-40 w-60 shadow-2xl">
+              {['Good luck!', 'Nice shot! 👏', 'Oops! 😅', 'Well played!', 'Hurry up! ⏱️', 'Thanks!'].map(txt => (
+                <button
+                  key={txt}
+                  onClick={() => sendQuickChat(txt)}
+                  className="bg-[#361607] hover:bg-amber-800 text-amber-100 text-xs font-bold py-1.5 px-2 rounded-lg text-left"
+                >
+                  {txt}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Pause / Leave Modal */}
+          {pauseOpen && (
+            <div className="absolute inset-0 bg-black/75 flex items-center justify-center p-5 z-50">
+              <div className="wood-card w-full max-w-xs rounded-3xl p-5 text-center">
+                <h3 className="text-xl font-black text-yellow-300 text-outline mb-2">Match Paused</h3>
+                <p className="text-xs text-amber-100 mb-5">Leaving now will forfeit your entry fee of {stage.entry} coins.</p>
+                <div className="flex flex-col gap-2.5">
+                  <button
+                    onClick={() => { sfx.playClick(); setPauseOpen(false); }}
+                    className="green-btn w-full py-2.5 rounded-xl text-white font-black text-sm text-outline-sm"
+                  >
+                    Resume Match
+                  </button>
+                  <button
+                    onClick={() => { sfx.playClick(); onExitMatch(); }}
+                    className="bg-gradient-to-b from-red-500 to-red-800 border-2 border-red-300 w-full py-2.5 rounded-xl text-white font-black text-sm text-outline-sm"
+                  >
+                    Leave Match
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    };
+
+    // ==========================================
+    // MAIN APPLICATION SHELL (9:16 PORTRAIT)
+    // ==========================================
+    function CarromPoolApp() {
+      const [screen, setScreen] = useState('splash'); // 'splash' | 'home' | 'stages' | 'game' | 'result'
+      const [activeTab, setActiveTab] = useState('home'); // 'home' | 'friends' | 'equipment' | 'events' | 'shop'
+      const [selectedMode, setSelectedMode] = useState('disc'); // 'disc' | 'carrom' | 'freestyle'
+      const [selectedStage, setSelectedStage] = useState(STAGES_DATA[0]);
+
+      // Player Persistent State
+      const [coins, setCoins] = useState(2628279);
+      const [gems, setGems] = useState(2639);
+      const [equippedStriker, setEquippedStriker] = useState(STRIKERS_DATA[0]);
+      const [equippedPuck, setEquippedPuck] = useState(PUCKS_DATA[0]);
+      const [gamesWon, setGamesWon] = useState(459);
+      const [gamesPlayed, setGamesPlayed] = useState(784);
+
+      // Modals
+      const [profileModalOpen, setProfileModalOpen] = useState(false);
+      const [profileSubTab, setProfileSubTab] = useState('Info');
+      const [selectedFriend, setSelectedFriend] = useState(null);
+      const [friendsSubTab, setFriendsSubTab] = useState('Challenge');
+      const [toast, setToast] = useState(null);
+      const [matchResult, setMatchResult] = useState(null);
+
+      const showToast = (msg) => {
+        setToast(msg);
+        setTimeout(() => setToast(null), 2200);
+      };
+
+      const handleSelectMode = (mode) => {
+        sfx.playClick();
+        setSelectedMode(mode);
+        setScreen('stages');
+      };
+
+      const handleStartStage = (stage) => {
+        sfx.playClick();
+        if (coins < stage.entry) {
+          showToast('Not enough coins!');
+          return;
+        }
+        setCoins(c => c - stage.entry);
+        setSelectedStage(stage);
+        setScreen('game');
+      };
+
+      const handleMatchComplete = (didWin, pScore, oScore) => {
+        setGamesPlayed(g => g + 1);
+        if (didWin) {
+          setGamesWon(w => w + 1);
+          setCoins(c => c + selectedStage.prize);
+          setGems(g => g + selectedStage.gems);
+        }
+        setMatchResult({ didWin, pScore, oScore, stage: selectedStage });
+        setScreen('result');
+      };
+
+      return (
+        <div className="w-full h-full max-w-[430px] max-h-[932px] aspect-[9/16] bg-[#1e0904] relative overflow-hidden shadow-[0_0_50px_rgba(0,0,0,0.95)] sm:rounded-[32px] sm:border-[3px] sm:border-[#5e2b12] flex flex-col">
+          {/* Global Toast */}
+          {toast && (
+            <div className="absolute top-16 left-1/2 -translate-x-1/2 bg-black/85 border border-yellow-400 text-yellow-300 font-bold text-xs px-4 py-2 rounded-full shadow-xl z-50 whitespace-nowrap">
+              {toast}
+            </div>
+          )}
+
+          {/* SCREEN 1: SPLASH */}
+          {screen === 'splash' && (
+            <SplashScreen onComplete={() => setScreen('home')} />
+          )}
+
+          {/* SCREEN 2: MAIN LOBBY (HOME & BOTTOM TABS) */}
+          {screen === 'home' && (
+            <div className="w-full h-full flex flex-col justify-between relative overflow-hidden bg-gradient-to-b from-[#0b1e48] via-[#173b82] to-[#1e1b4b]">
+              {/* Top Header Bar */}
+              <TopProfileCurrencyBar
+                coins={coins}
+                gems={gems}
+                onOpenProfile={() => setProfileModalOpen(true)}
+                onOpenSettings={() => showToast('Sound & Vibration: ON')}
+                onOpenInbox={() => showToast('2 Free Gifts ready in Inbox!')}
+                onAddCurrency={(type) => {
+                  sfx.playClick();
+                  if (type === 'coins') { setCoins(c => c + 1000); showToast('+1,000 Free Coins!'); }
+                  else { setGems(g => g + 50); showToast('+50 Free Gems!'); }
+                }}
+              />
+
+              {/* TAB: HOME */}
+              {activeTab === 'home' && (
+                <div className="flex-1 flex flex-col justify-between relative overflow-hidden">
+                  {/* Illustrated Paris / Rome Royal-Blue Night Skyline Backdrop */}
+                  <svg viewBox="0 0 400 420" className="absolute inset-0 w-full h-full object-cover pointer-events-none opacity-45">
+                    {/* Moon & Stars */}
+                    <circle cx="330" cy="70" r="24" fill="#fef08a" opacity="0.25" />
+                    <circle cx="70" cy="50" r="2" fill="#fff" />
+                    <circle cx="150" cy="35" r="2.5" fill="#fff" />
+                    <circle cx="260" cy="45" r="2" fill="#fff" />
+                    {/* Eiffel Tower Silhouette */}
+                    <path d="M185,360 L196,170 L204,170 L215,360 M190,280 L210,280 M193,230 L207,230" stroke="#091534" strokeWidth="5" fill="none" />
+                    {/* Colosseum & City Buildings */}
+                    <rect x="20" y="250" width="90" height="110" rx="6" fill="#091534" />
+                    <rect x="280" y="240" width="100" height="120" rx="6" fill="#091534" />
+                    <path d="M110,360 L110,290 Q145,260 180,290 L180,360 Z" fill="#0c1d47" />
+                  </svg>
+
+                  {/* Top Sub-Bar: 3 Wooden Cards */}
+                  <div className="grid grid-cols-3 gap-1.5 px-2.5 pt-2 z-10">
+                    <button
+                      onClick={() => { sfx.playClick(); setCoins(c => c + 500); showToast('Collected 500 Free Coins!'); }}
+                      className="wood-card rounded-xl p-1.5 text-center relative active:scale-95 transition"
+                    >
+                      <span className="absolute -top-1.5 -right-1 w-4 h-4 rounded-full bg-red-600 border border-white text-[9px] font-black text-white flex items-center justify-center">5</span>
+                      <div className="text-[10px] font-black text-yellow-300 leading-tight">Free Rewards</div>
+                      <div className="text-[9px] font-bold text-emerald-300">Collect Now!</div>
+                    </button>
+
+                    <button
+                      onClick={() => { sfx.playClick(); showToast('Lucky Shot ready in 05h 13m!'); }}
+                      className="wood-card rounded-xl p-1.5 text-center active:scale-95 transition"
+                    >
+                      <div className="text-[10px] font-black text-amber-100 leading-tight">Lucky Shot</div>
+                      <div className="text-[9px] font-bold text-amber-300">in 05h 13m 56s</div>
+                    </button>
+
+                    <button
+                      onClick={() => { sfx.playClick(); showToast('You are #4 in Sri Lanka League!'); }}
+                      className="wood-card rounded-xl p-1.5 text-center active:scale-95 transition"
+                    >
+                      <div className="text-[10px] font-black text-amber-100 leading-tight">Leaderboards</div>
+                      <div className="text-[9px] font-bold text-sky-300">Ends: 2d 17h</div>
+                    </button>
+                  </div>
+
+                  {/* Wide Golden Carrom Pass Banner */}
+                  <div className="px-3 pt-1.5 z-10">
+                    <button
+                      onClick={() => { sfx.playClick(); setGems(g => g + 15); showToast('Carrom Pass Reward: +15 Gems!'); }}
+                      className="w-full gold-btn rounded-2xl py-2 px-3.5 flex items-center justify-between"
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-8 h-8 rounded-lg bg-gradient-to-b from-purple-600 to-indigo-900 border-2 border-yellow-200 flex items-center justify-center text-base shadow">
+                          🛡️
+                        </div>
+                        <div className="text-left">
+                          <div className="text-[10px] font-black uppercase text-amber-950 tracking-wider leading-none">Carrom Pass</div>
+                          <div className="text-sm font-black text-white text-outline-sm leading-tight">Collect Rewards</div>
+                        </div>
+                      </div>
+                      <span className="bg-red-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full border border-white">CLAIM</span>
+                    </button>
+                  </div>
+
+                  {/* Main Action Area: Left Badges + Center 3 Game Mode Cards + Right Badges */}
+                  <div className="flex-1 flex items-center justify-between px-2 py-1 z-10">
+                    {/* Left Sidebar Badges */}
+                    <div className="flex flex-col gap-2 w-[62px] shrink-0">
+                      {[
+                        { icon: '🎁', label: 'GIFT BOX', badge: '11' },
+                        { icon: '🎟️', label: 'PRIZE SHOP 1410' },
+                        { icon: '🔥', label: 'STRIKERS Fever (3d 11h)' },
+                        { icon: '🃏', label: 'STICKER RUSH (3d 11h)' },
+                        { icon: '🎬', label: 'CINEMA Party (3d 11h)' },
+                      ].map((item, idx) => (
+                        <button
+                          key={idx}
+                          onClick={() => { sfx.playClick(); showToast(item.label); }}
+                          className="relative bg-black/50 border border-amber-400/40 rounded-xl p-1 flex flex-col items-center text-center active:scale-95"
+                        >
+                          {item.badge && (
+                            <span className="absolute -top-1 -right-1 bg-red-600 text-white text-[8px] font-black px-1 rounded-full border border-white">{item.badge}</span>
+                          )}
+                          <span className="text-base leading-none">{item.icon}</span>
+                          <span className="text-[7.5px] font-bold text-amber-100 leading-tight mt-0.5">{item.label}</span>
+                        </button>
+                      ))}
+                    </div>
+
+                    {/* Center 3 Game Mode Cards */}
+                    <div className="flex-1 flex flex-col gap-2.5 px-2">
+                      {/* 1. Play Disc Pool (Dark Blue Card) */}
+                      <button
+                        onClick={() => handleSelectMode('disc')}
+                        className="w-full rounded-2xl bg-gradient-to-r from-[#1d4ed8] via-[#2563eb] to-[#1e3a8a] border-2 border-sky-300 shadow-[0_5px_0_#172554] px-3 py-2 flex items-center justify-between active:translate-y-0.5 transition"
+                      >
+                        <div className="text-left">
+                          <div className="text-[10px] font-bold text-sky-200 uppercase tracking-wider">1v1 Classic</div>
+                          <div className="text-base font-black text-white text-outline-sm leading-tight">Play Disc Pool</div>
+                        </div>
+                        <MiniIsometricBoard accent="#38bdf8" />
+                      </button>
+
+                      {/* 2. Play Carrom (Forest Green Card) */}
+                      <button
+                        onClick={() => handleSelectMode('carrom')}
+                        className="w-full rounded-2xl bg-gradient-to-r from-[#15803d] via-[#16a34a] to-[#14532d] border-2 border-emerald-300 shadow-[0_5px_0_#052e16] px-3 py-2 flex items-center justify-between active:translate-y-0.5 transition"
+                      >
+                        <div className="text-left">
+                          <div className="text-[10px] font-bold text-emerald-200 uppercase tracking-wider">Queen Rules</div>
+                          <div className="text-base font-black text-white text-outline-sm leading-tight">Play Carrom</div>
+                        </div>
+                        <MiniIsometricBoard accent="#4ade80" />
+                      </button>
+
+                      {/* 3. Play Freestyle (Golden Orange Card) */}
+                      <button
+                        onClick={() => handleSelectMode('freestyle')}
+                        className="w-full rounded-2xl bg-gradient-to-r from-[#ea580c] via-[#f59e0b] to-[#b45309] border-2 border-yellow-200 shadow-[0_5px_0_#78350f] px-3 py-2 flex items-center justify-between active:translate-y-0.5 transition"
+                      >
+                        <div className="text-left">
+                          <div className="text-[10px] font-bold text-yellow-100 uppercase tracking-wider">Points Rush</div>
+                          <div className="text-base font-black text-white text-outline-sm leading-tight">Play Freestyle</div>
+                        </div>
+                        <MiniIsometricBoard accent="#fde047" />
+                      </button>
+                    </div>
+
+                    {/* Right Sidebar Badges */}
+                    <div className="flex flex-col gap-2 w-[62px] shrink-0">
+                      {[
+                        { icon: '🎡', label: 'SPIN' },
+                        { icon: '🏪', label: 'ULTIMATE BAZAAR' },
+                        { icon: '⚡', label: 'STRIKERS Fever' },
+                        { icon: '🛡️', label: 'CLUB' },
+                        { icon: '📖', label: 'ALBUM' },
+                      ].map((item, idx) => (
+                        <button
+                          key={idx}
+                          onClick={() => { sfx.playClick(); showToast(item.label); }}
+                          className="bg-black/50 border border-amber-400/40 rounded-xl p-1 flex flex-col items-center text-center active:scale-95"
+                        >
+                          <span className="text-base leading-none">{item.icon}</span>
+                          <span className="text-[7.5px] font-bold text-amber-100 leading-tight mt-0.5">{item.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Chest Slots Row (4 Wooden Slots) */}
+                  <div className="grid grid-cols-4 gap-1.5 px-2.5 pb-2 z-10">
+                    {[
+                      { type: 'gold', time: '01h 30m', ready: true },
+                      { type: 'silver', time: '08h 00m', ready: false },
+                      { type: 'silver', time: '08h 00m', ready: false },
+                      { type: 'empty', time: 'Empty', ready: false },
+                    ].map((chest, i) => (
+                      <button
+                        key={i}
+                        onClick={() => {
+                          sfx.playClick();
+                          if (chest.ready) { setCoins(c => c + 350); showToast('Opened Victory Chest: +350 Coins!'); }
+                          else showToast(chest.type === 'empty' ? 'Win matches to earn Chests!' : `Unlocking in ${chest.time}`);
+                        }}
+                        className={`wood-card rounded-xl p-1.5 flex flex-col items-center justify-between h-16 ${chest.ready ? 'border-yellow-300 animate-pulse-glow' : ''}`}
+                      >
+                        <span className="text-[8px] font-black text-yellow-300 leading-none">
+                          {chest.type === 'empty' ? 'Chest Slot' : 'Tap to Unlock'}
+                        </span>
+                        <span className="text-xl leading-none my-0.5">
+                          {chest.type === 'gold' ? '🧰' : chest.type === 'silver' ? '🧳' : '🔒'}
+                        </span>
+                        <span className="text-[8.5px] font-bold text-amber-100 bg-black/50 px-1.5 rounded-full">
+                          {chest.time}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* TAB: FRIENDS (SCREEN 4 PART B) */}
+              {activeTab === 'friends' && (
+                <div className="flex-1 flex flex-col p-3 overflow-y-auto no-scrollbar bg-[#2b0f06]">
+                  <div className="flex gap-1.5 mb-3">
+                    {['Challenge', 'Gifts', 'Inbox'].map(sub => (
+                      <button
+                        key={sub}
+                        onClick={() => { sfx.playClick(); setFriendsSubTab(sub); }}
+                        className={`flex-1 py-2 rounded-xl font-black text-xs border ${friendsSubTab === sub ? 'gold-btn text-amber-950' : 'wood-card text-amber-200'}`}
+                      >
+                        {sub}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Create / Join Room */}
+                  <div className="grid grid-cols-2 gap-2.5 mb-3">
+                    <button
+                      onClick={() => { sfx.playClick(); showToast('Room Code: #CP8492 Created!'); }}
+                      className="green-btn py-2.5 rounded-xl text-white font-black text-xs text-outline-sm"
+                    >
+                      Create Room
+                    </button>
+                    <button
+                      onClick={() => { sfx.playClick(); showToast('Enter Friend Room ID to Join'); }}
+                      className="gold-btn py-2.5 rounded-xl text-white font-black text-xs text-outline-sm"
+                    >
+                      Join Room
+                    </button>
+                  </div>
+
+                  {/* Friend List */}
+                  <div className="flex flex-col gap-2">
+                    {FRIENDS_LIST.map(friend => (
+                      <div
+                        key={friend.id}
+                        onClick={() => { sfx.playClick(); setSelectedFriend(friend); }}
+                        className="wood-card rounded-2xl p-2.5 flex items-center justify-between cursor-pointer active:scale-[0.99]"
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <div className="relative w-11 h-11 rounded-xl bg-gradient-to-b from-amber-300 to-amber-700 p-[2px]">
+                            <div className="w-full h-full rounded-[9px] bg-slate-800 flex items-center justify-center text-lg">
+                              {friend.flag}
+                            </div>
+                            <span className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border border-black ${friend.online ? 'bg-green-500' : 'bg-slate-500'}`}></span>
+                          </div>
+                          <div>
+                            <div className="text-white font-black text-sm leading-tight">{friend.name}</div>
+                            <div className="text-amber-300 text-[10px] font-bold">Rank: {friend.rank} • Lvl {friend.level}</div>
+                          </div>
+                        </div>
+
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            sfx.playClick();
+                            handleStartStage(STAGES_DATA[0]);
+                          }}
+                          className="green-btn px-3 py-1.5 rounded-xl text-white font-black text-xs text-outline-sm"
+                        >
+                          Challenge
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* TAB: EQUIPMENT (STRIKERS & PUCKS CUSTOMIZATION) */}
+              {activeTab === 'equipment' && (
+                <div className="flex-1 flex flex-col p-3 overflow-y-auto no-scrollbar bg-[#2b0f06]">
+                  <h2 className="text-base font-black text-yellow-300 text-outline mb-2">Strikers</h2>
+                  <div className="grid grid-cols-2 gap-2.5 mb-4">
+                    {STRIKERS_DATA.map(st => {
+                      const isEquipped = equippedStriker.id === st.id;
+                      return (
+                        <div
+                          key={st.id}
+                          onClick={() => { sfx.playClick(); setEquippedStriker(st); showToast(`Equipped ${st.name}!`); }}
+                          className={`wood-card rounded-2xl p-2.5 flex flex-col items-center cursor-pointer ${isEquipped ? 'border-yellow-300 ring-2 ring-yellow-400/50' : ''}`}
+                        >
+                          <span className="text-[9px] font-black text-amber-300 uppercase">{st.rarity}</span>
+                          <div
+                            style={{ background: `radial-gradient(circle, ${st.color2}, ${st.color1}, ${st.core})` }}
+                            className="w-12 h-12 rounded-full border-2 border-white shadow-lg my-1.5 flex items-center justify-center"
+                          >
+                            <div className="w-5 h-5 rounded-full border border-white/80"></div>
+                          </div>
+                          <div className="text-white font-black text-xs">{st.name}</div>
+                          <div className="w-full mt-1.5 space-y-1 text-[9px] text-amber-100">
+                            <div className="flex justify-between"><span>Force</span><span>{st.force}/10</span></div>
+                            <div className="flex justify-between"><span>Aim</span><span>{st.aim}/10</span></div>
+                          </div>
+                          <div className={`mt-2 w-full py-1 rounded-lg text-center text-[10px] font-black ${isEquipped ? 'bg-emerald-600 text-white' : 'bg-black/40 text-amber-200'}`}>
+                            {isEquipped ? 'EQUIPPED' : 'EQUIP'}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <h2 className="text-base font-black text-yellow-300 text-outline mb-2">Pucks</h2>
+                  <div className="grid grid-cols-3 gap-2">
+                    {PUCKS_DATA.map(pk => {
+                      const isEq = equippedPuck.id === pk.id;
+                      return (
+                        <button
+                          key={pk.id}
+                          onClick={() => { sfx.playClick(); setEquippedPuck(pk); showToast(`Equipped ${pk.name} Puck!`); }}
+                          className={`wood-card rounded-xl p-2 flex flex-col items-center ${isEq ? 'border-yellow-300' : ''}`}
+                        >
+                          <div style={{ backgroundColor: pk.primary, borderColor: pk.secondary }} className="w-9 h-9 rounded-full border-4 shadow my-1"></div>
+                          <span className="text-white font-bold text-[11px]">{pk.name}</span>
+                          <span className="text-[8px] text-amber-300">{isEq ? 'Equipped' : pk.rarity}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* TAB: EVENTS / SHOP */}
+              {(activeTab === 'events' || activeTab === 'shop') && (
+                <div className="flex-1 flex flex-col p-3 overflow-y-auto no-scrollbar bg-[#2b0f06] gap-2.5">
+                  <div className="wood-card rounded-2xl p-4 text-center">
+                    <div className="text-2xl mb-1">{activeTab === 'events' ? '🏆' : '💎'}</div>
+                    <h3 className="text-base font-black text-yellow-300 text-outline">
+                      {activeTab === 'events' ? 'STRIKERS FEVER EVENT' : 'ROYAL TREASURE SHOP'}
+                    </h3>
+                    <p className="text-xs text-amber-100 mt-1">
+                      {activeTab === 'events'
+                        ? 'Win 3 consecutive matches in Paris or Delhi to unlock the Mythic Astro Chest!'
+                        : 'Claim your daily free bundle of Coins and Gems.'}
+                    </p>
+                    <button
+                      onClick={() => {
+                        sfx.playClick();
+                        setCoins(c => c + 2500);
+                        setGems(g => g + 25);
+                        showToast('Claimed +2,500 Coins & +25 Gems!');
+                      }}
+                      className="gold-btn mt-3 px-6 py-2 rounded-xl text-white font-black text-xs text-outline-sm"
+                    >
+                      Claim Daily Bundle
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Bottom Navigation Bar (5 Tabs) */}
+              <div className="w-full wood-plank px-1.5 py-1.5 grid grid-cols-5 gap-1 border-t-2 border-[#2d1206] shrink-0 z-20">
+                {[
+                  { id: 'home', label: 'Home', icon: '🏠' },
+                  { id: 'friends', label: 'Friends', icon: '👥', badge: '2' },
+                  { id: 'equipment', label: 'Equipment', icon: '🎯', badge: '27' },
+                  { id: 'events', label: 'Events', icon: '🎪', badge: '8', highlight: true },
+                  { id: 'shop', label: 'Shop', icon: '🛒' },
+                ].map(tab => {
+                  const isActive = activeTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      onClick={() => { sfx.playClick(); setActiveTab(tab.id); }}
+                      className={`relative rounded-xl py-1.5 flex flex-col items-center justify-center transition ${
+                        isActive
+                          ? 'bg-gradient-to-b from-amber-500/40 to-amber-900/60 border border-yellow-300'
+                          : tab.highlight
+                          ? 'bg-yellow-400/20 border border-yellow-400/60'
+                          : 'hover:bg-white/5'
+                      }`}
+                    >
+                      {tab.badge && (
+                        <span className="absolute -top-1 right-1.5 bg-red-600 text-white text-[8px] font-black px-1 rounded-full border border-white">
+                          {tab.badge}
+                        </span>
+                      )}
+                      <span className="text-base leading-none">{tab.icon}</span>
+                      <span className={`text-[9.5px] font-black mt-0.5 ${tab.highlight || isActive ? 'text-yellow-300' : 'text-amber-100'}`}>
+                        {tab.label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* SCREEN 3: ARENA / STAGE SELECTION */}
+          {screen === 'stages' && (
+            <div className="w-full h-full flex flex-col justify-between bg-gradient-to-b from-[#3d1409] via-[#5a1c0d] to-[#240903] relative">
+              <TopProfileCurrencyBar
+                coins={coins}
+                gems={gems}
+                onOpenProfile={() => setProfileModalOpen(true)}
+                onOpenSettings={() => showToast('Settings')}
+                onOpenInbox={() => showToast('Inbox')}
+                onAddCurrency={() => setCoins(c => c + 1000)}
+              />
+
+              {/* Daily Goal & Prize Shop Row */}
+              <div className="px-3 pt-2.5 flex items-center justify-between gap-2">
+                <div className="wood-card rounded-xl px-2.5 py-1.5 flex items-center gap-1.5 shrink-0">
+                  <span className="text-sm">🎟️</span>
+                  <div>
+                    <div className="text-[8px] font-bold text-amber-200 uppercase">Prize Shop</div>
+                    <div className="text-xs font-black text-yellow-300 leading-none">1440</div>
+                  </div>
+                </div>
+
+                {/* Purple/Blue Daily Goal Bar */}
+                <div className="flex-1 bg-gradient-to-r from-indigo-900 to-purple-800 border-2 border-indigo-400 rounded-xl px-3 py-1.5 flex items-center justify-between shadow">
+                  <div className="flex-1 pr-2">
+                    <div className="flex justify-between text-[10px] font-black text-white mb-1">
+                      <span>Daily Goal</span>
+                      <span className="text-yellow-300">10/100</span>
+                    </div>
+                    <div className="w-full h-2 bg-black/50 rounded-full overflow-hidden">
+                      <div className="w-[18%] h-full bg-gradient-to-r from-yellow-300 to-amber-500 rounded-full"></div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1 bg-black/40 px-2 py-1 rounded-lg border border-yellow-400/50">
+                    <span className="text-xs">🎫</span>
+                    <span className="text-[10px] font-black text-yellow-300">x15</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Mode Header */}
+              <div className="text-center pt-1">
+                <span className="bg-black/45 border border-amber-400/40 px-4 py-1 rounded-full text-xs font-black text-yellow-300 uppercase tracking-wider">
+                  {selectedMode === 'disc' ? 'Disc Pool Mode' : selectedMode === 'carrom' ? 'Classic Carrom Mode' : 'Freestyle Mode'}
+                </span>
+              </div>
+
+              {/* Horizontal Swipeable Arena Cards */}
+              <div className="flex-1 flex items-center gap-3.5 px-5 overflow-x-auto no-scrollbar snap-x snap-mandatory py-2">
+                {STAGES_DATA.map(stage => (
+                  <div
+                    key={stage.id}
+                    style={{
+                      background: `linear-gradient(180deg, ${stage.themeFrom} 0%, ${stage.themeTo} 100%)`,
+                      borderColor: stage.border
+                    }}
+                    className="w-[275px] shrink-0 snap-center rounded-[28px] border-[3px] shadow-[0_12px_25px_rgba(0,0,0,0.75)] flex flex-col justify-between overflow-hidden"
+                  >
+                    {/* Landmark Illustration Header */}
+                    <div className="pt-3 px-4 text-center relative">
+                      <div className="text-4xl mb-1 drop-shadow">
+                        {stage.landmark === 'paris' ? '🗼' : stage.landmark === 'delhi' ? '🕌' : '🌉'}
+                      </div>
+                      <h3 className="text-xl font-black text-white text-outline tracking-wide">{stage.name}</h3>
+                    </div>
+
+                    {/* Rewards Box */}
+                    <div className="mx-3 my-2 bg-black/35 rounded-2xl p-3 border border-white/15 text-center">
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-amber-200 mb-1">Rewards</div>
+                      <div className="flex items-center justify-center gap-1.5 mb-2">
+                        <CoinIcon size={24} />
+                        <span className="text-2xl font-black text-yellow-300 text-outline">
+                          {stage.prize.toLocaleString('en-US').replace(/,/g, ' ')}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-1.5 text-[10px] font-black text-white mb-2">
+                        <div className="bg-black/40 rounded-lg py-1">🎟️ {stage.tokens}</div>
+                        <div className="bg-black/40 rounded-lg py-1">⭐ +{stage.xp} XP</div>
+                        <div className="bg-black/40 rounded-lg py-1">💎 +{stage.gems}</div>
+                      </div>
+
+                      <div className="text-[10px] font-bold text-emerald-300">50% Chance To receive a pack!</div>
+                      <div className="text-[10px] font-bold text-yellow-200">Play & Earn Jackpot Tickets!</div>
+                    </div>
+
+                    {/* Entry Button & Rules */}
+                    <div className="px-4 pb-2 text-center">
+                      <button
+                        onClick={() => handleStartStage(stage)}
+                        className="green-btn w-full py-2.5 rounded-2xl flex items-center justify-center gap-2 mb-1.5"
+                      >
+                        <span className="text-xs font-black text-white text-outline-sm">Entry fee:</span>
+                        <CoinIcon size={16} />
+                        <span className="text-sm font-black text-yellow-200 text-outline-sm">
+                          {stage.entry.toLocaleString('en-US').replace(/,/g, ' ')}
+                        </span>
+                      </button>
+                      <div className="text-[10px] font-bold text-white/90">
+                        Rules: 6 pieces {selectedMode === 'disc' ? 'Disc Pool' : selectedMode === 'carrom' ? 'Carrom' : 'Freestyle'}
+                      </div>
+                    </div>
+
+                    {/* Bottom Yellow Ribbon */}
+                    <div className="bg-gradient-to-r from-yellow-400 via-amber-300 to-yellow-400 py-1.5 text-center border-t border-amber-700">
+                      <span className="text-[10px] font-black text-amber-950">{stage.ribbon}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Bottom Left Square Wooden Back Button */}
+              <div className="px-4 pb-4 pt-1 flex items-center justify-between">
+                <button
+                  onClick={() => { sfx.playClick(); setScreen('home'); }}
+                  className="w-12 h-12 wood-card rounded-2xl flex items-center justify-center text-yellow-300 active:scale-95"
+                >
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
+                  </svg>
+                </button>
+                <span className="text-[11px] font-bold text-amber-200/80">Swipe cards to select Arena →</span>
+              </div>
+            </div>
+          )}
+
+          {/* SCREEN 5: LIVE GAMEPLAY */}
+          {screen === 'game' && (
+            <LiveGameplayScreen
+              stage={selectedStage}
+              mode={selectedMode}
+              equippedStriker={equippedStriker}
+              equippedPuck={equippedPuck}
+              onExitMatch={() => setScreen('home')}
+              onMatchComplete={handleMatchComplete}
+            />
+          )}
+
+          {/* MATCH RESULT OVERLAY */}
+          {screen === 'result' && matchResult && (
+            <div
+              style={{ background: 'radial-gradient(circle at 50% 40%, #7f1d1d 0%, #260704 100%)' }}
+              className="w-full h-full flex flex-col items-center justify-center p-5 text-center"
+            >
+              <div className="wood-card w-full rounded-3xl p-6 flex flex-col items-center">
+                <div className="text-5xl mb-2">{matchResult.didWin ? '🏆' : '💔'}</div>
+                <h2 className={`text-3xl font-black text-outline ${matchResult.didWin ? 'text-yellow-300' : 'text-red-400'}`}>
+                  {matchResult.didWin ? 'VICTORY!' : 'DEFEAT'}
+                </h2>
+                <p className="text-xs font-bold text-amber-200 mt-1">{matchResult.stage.name}</p>
+
+                <div className="w-full bg-black/45 rounded-2xl p-4 my-4 flex items-center justify-around border border-amber-500/30">
+                  <div>
+                    <div className="text-xs font-bold text-sky-300">wasana</div>
+                    <div className="text-2xl font-black text-white">{matchResult.pScore}</div>
+                  </div>
+                  <div className="text-amber-400 font-black text-sm">VS</div>
+                  <div>
+                    <div className="text-xs font-bold text-emerald-300">Kusal</div>
+                    <div className="text-2xl font-black text-white">{matchResult.oScore}</div>
+                  </div>
+                </div>
+
+                {matchResult.didWin && (
+                  <div className="flex items-center gap-3 bg-emerald-950/80 border border-emerald-400 rounded-xl px-4 py-2 mb-4">
+                    <div className="flex items-center gap-1 text-yellow-300 font-black text-sm">
+                      <CoinIcon size={18} /> +{matchResult.stage.prize}
+                    </div>
+                    <div className="flex items-center gap-1 text-sky-300 font-black text-sm">
+                      <GemIcon size={18} /> +{matchResult.stage.gems}
+                    </div>
+                  </div>
+                )}
+
+                <div className="w-full flex gap-2.5">
+                  <button
+                    onClick={() => { sfx.playClick(); setScreen('home'); }}
+                    className="flex-1 wood-card py-3 rounded-2xl text-amber-100 font-black text-xs"
+                  >
+                    Home
+                  </button>
+                  <button
+                    onClick={() => handleStartStage(matchResult.stage)}
+                    className="flex-1 green-btn py-3 rounded-2xl text-white font-black text-xs text-outline-sm"
+                  >
+                    Play Again
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* SCREEN 4 PART A: PROFILE MODAL */}
+          {profileModalOpen && (
+            <div className="absolute inset-0 bg-black/80 flex items-center justify-center p-3 z-50">
+              <div className="wood-card w-full max-h-[90%] rounded-3xl overflow-hidden flex flex-col">
+                {/* Wooden Header */}
+                <div className="wood-plank px-4 py-2.5 flex items-center justify-between border-b border-amber-700">
+                  <span className="text-base font-black text-yellow-300 text-outline">Profile</span>
+                  <button
+                    onClick={() => { sfx.playClick(); setProfileModalOpen(false); }}
+                    className="w-7 h-7 rounded-full bg-red-600 border border-white text-white font-black text-xs flex items-center justify-center"
+                  >✕</button>
+                </div>
+
+                <div className="p-3.5 overflow-y-auto no-scrollbar space-y-3">
+                  {/* Avatar + Sri Lankan Flag + Rank + XP Bar */}
+                  <div className="flex items-center gap-3 bg-black/35 p-2.5 rounded-2xl border border-amber-500/30">
+                    <div className="relative w-16 h-16 rounded-2xl bg-gradient-to-b from-yellow-300 to-amber-700 p-[3px] shrink-0">
+                      <div className="w-full h-full rounded-[12px] bg-sky-800 flex items-center justify-center text-3xl relative">
+                        😎
+                        <div className="absolute bottom-1 right-1"><SriLankaFlag /></div>
+                      </div>
+                    </div>
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2">
+                        <span className="text-base font-black text-white">wasana</span>
+                        <SriLankaFlag />
+                      </div>
+                      <div className="text-[10px] text-amber-200 font-semibold">ID: shan_40910</div>
+                      <div className="flex items-center justify-between text-[11px] font-black text-yellow-300 mt-1">
+                        <span>Rank: Guru</span>
+                        <span>Lvl 23</span>
+                      </div>
+                      <div className="w-full h-2.5 bg-black/60 rounded-full overflow-hidden mt-1 border border-amber-500/40 relative">
+                        <div className="w-[87%] h-full bg-gradient-to-r from-sky-400 to-blue-600"></div>
+                      </div>
+                      <div className="text-[9px] text-right text-sky-200 font-bold mt-0.5">9289 / 10623 XP</div>
+                    </div>
+                  </div>
+
+                  {/* Tabs: Info, Avatars, Frames */}
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {['Info', 'Avatars', 'Frames'].map(t => (
+                      <button
+                        key={t}
+                        onClick={() => { sfx.playClick(); setProfileSubTab(t); }}
+                        className={`py-1.5 rounded-xl text-xs font-black ${profileSubTab === t ? 'gold-btn text-amber-950' : 'bg-black/40 text-amber-200'}`}
+                      >{t}</button>
+                    ))}
+                  </div>
+
+                  {/* Club + Equipped Striker & Puck */}
+                  <div className="bg-black/35 rounded-2xl p-2.5 border border-amber-500/30 space-y-2">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-amber-200 font-bold">Club Status:</span>
+                      <span className="bg-black/50 px-2.5 py-0.5 rounded-full text-slate-300 font-bold text-[10px]">No Club</span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 pt-1">
+                      {/* Equipped Striker with Segmented Stat Bars */}
+                      <div className="bg-black/45 rounded-xl p-2 border border-red-500/40">
+                        <div className="text-[9px] font-black text-red-400 uppercase">{equippedStriker.name} {equippedStriker.rarity}</div>
+                        <div className="space-y-1 mt-1.5 text-[9px] font-bold text-white">
+                          <div>
+                            <div className="flex justify-between"><span>Force</span><span>{equippedStriker.force}</span></div>
+                            <div className="flex gap-0.5 mt-0.5">
+                              {[...Array(10)].map((_, i) => (
+                                <div key={i} className={`h-1.5 flex-1 rounded-xs ${i < equippedStriker.force ? 'bg-emerald-400' : 'bg-white/15'}`}></div>
+                              ))}
+                            </div>
+                          </div>
+                          <div>
+                            <div className="flex justify-between"><span>Aim</span><span>{equippedStriker.aim}</span></div>
+                            <div className="flex gap-0.5 mt-0.5">
+                              {[...Array(10)].map((_, i) => (
+                                <div key={i} className={`h-1.5 flex-1 rounded-xs ${i < equippedStriker.aim ? 'bg-sky-400' : 'bg-white/15'}`}></div>
+                              ))}
+                            </div>
+                          </div>
+                          <div>
+                            <div className="flex justify-between"><span>Time</span><span>{equippedStriker.time}</span></div>
+                            <div className="flex gap-0.5 mt-0.5">
+                              {[...Array(10)].map((_, i) => (
+                                <div key={i} className={`h-1.5 flex-1 rounded-xs ${i < equippedStriker.time ? 'bg-emerald-400' : 'bg-white/15'}`}></div>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Equipped Puck */}
+                      <div className="bg-black/45 rounded-xl p-2 border border-purple-500/40 flex flex-col items-center justify-center text-center">
+                        <div className="text-[9px] font-black text-purple-300 uppercase">{equippedPuck.name} {equippedPuck.rarity}</div>
+                        <div style={{ backgroundColor: equippedPuck.primary, borderColor: equippedPuck.secondary }} className="w-10 h-10 rounded-full border-4 my-2 shadow"></div>
+                        <span className="text-[9px] text-amber-200 font-bold">Active Puck</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Career Match Stats */}
+                  <div className="bg-black/35 rounded-2xl p-3 border border-amber-500/30 grid grid-cols-2 gap-2 text-xs">
+                    <div>
+                      <div className="text-[10px] text-amber-200">Total Winnings</div>
+                      <div className="text-sm font-black text-yellow-300">5.4M</div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] text-amber-200">Daily Streak</div>
+                      <div className="text-sm font-black text-orange-400">🔥 7 Days</div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] text-amber-200">Games Won</div>
+                      <div className="text-sm font-black text-white">{gamesWon} / {gamesPlayed}</div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] text-amber-200">Win Rate</div>
+                      <div className="text-sm font-black text-emerald-400">{Math.round((gamesWon / gamesPlayed) * 100)}%</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* FRIEND STATS POPUP MODAL */}
+          {selectedFriend && (
+            <div className="absolute inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
+              <div className="wood-card w-full max-w-xs rounded-3xl p-4 text-center relative">
+                <button
+                  onClick={() => { sfx.playClick(); setSelectedFriend(null); }}
+                  className="absolute top-3 right-3 w-7 h-7 rounded-full bg-red-600 border border-white text-white font-black text-xs"
+                >✕</button>
+                <div className="text-3xl mb-1">{selectedFriend.flag}</div>
+                <h3 className="text-lg font-black text-white">{selectedFriend.name}</h3>
+                <p className="text-xs font-bold text-yellow-300">Rank: {selectedFriend.rank} • Level {selectedFriend.level}</p>
+
+                <div className="bg-black/40 rounded-2xl p-3 my-3 space-y-1.5 text-xs text-left">
+                  <div className="flex justify-between"><span className="text-amber-200">Striker:</span><span className="text-sky-300 font-bold">{selectedFriend.striker}</span></div>
+                  <div className="flex justify-between"><span className="text-amber-200">Puck:</span><span className="text-indigo-300 font-bold">{selectedFriend.puck}</span></div>
+                  <div className="flex justify-between"><span className="text-amber-200">Win Rate:</span><span className="text-emerald-400 font-bold">{selectedFriend.winRate}</span></div>
+                  <div className="flex justify-between"><span className="text-amber-200">Winnings:</span><span className="text-yellow-300 font-bold">{selectedFriend.winnings}</span></div>
+                </div>
+
+                <button
+                  onClick={() => {
+                    sfx.playClick();
+                    setSelectedFriend(null);
+                    handleStartStage(STAGES_DATA[0]);
+                  }}
+                  className="green-btn w-full py-2.5 rounded-xl text-white font-black text-xs text-outline-sm"
+                >
+                  Challenge to 1v1 Match
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<CarromPoolApp />);
+  </script>
+</body>
+</html>
