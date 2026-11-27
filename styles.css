@@ -1,0 +1,135 @@
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Noto+Sans+Sinhala:wght@500;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
+
+* {
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body, #root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: #0d0504;
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Sinhala', sans-serif;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.phone-frame {
+  position: relative;
+  width: min(100vw, calc(100vh * 9 / 16));
+  height: min(100vh, calc(100vw * 16 / 9));
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  box-shadow: 0 25px 80px rgba(0, 0, 0, 0.85), 0 0 0 2px #3c1b0c;
+  background: #2b0905;
+}
+
+.font-arcade {
+  font-family: 'Fredoka', 'Noto Sans Sinhala', sans-serif;
+}
+
+.text-stroke-dark {
+  text-shadow:
+    -1.5px -1.5px 0 #1e0902,
+     1.5px -1.5px 0 #1e0902,
+    -1.5px  1.5px 0 #1e0902,
+     1.5px  1.5px 0 #1e0902,
+     0px    3px   0 #140501;
+}
+
+.text-stroke-sm {
+  text-shadow:
+    -1px -1px 0 #1b0702,
+     1px -1px 0 #1b0702,
+    -1px  1px 0 #1b0702,
+     1px  1px 0 #1b0702,
+     0px  2px   0 #120401;
+}
+
+.wood-header {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 200, 140, 0.06) 0px,
+      rgba(255, 200, 140, 0.06) 2px,
+      transparent 2px,
+      transparent 14px
+    ),
+    linear-gradient(180deg, #7c3f1d 0%, #582911 52%, #3d1b0a 100%);
+  border-bottom: 2px solid #261006;
+  box-shadow: inset 0 1px 0 rgba(255, 215, 165, 0.35), 0 4px 10px rgba(0, 0, 0, 0.45);
+}
+
+.wood-panel {
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 195, 130, 0.04) 0px,
+      rgba(255, 195, 130, 0.04) 3px,
+      transparent 3px,
+      transparent 16px
+    ),
+    linear-gradient(180deg, #673216 0%, #4b220e 55%, #371708 100%);
+  border: 2px solid #8a4923;
+  box-shadow: inset 0 1px 0 rgba(255, 210, 155, 0.25), 0 4px 10px rgba(0, 0, 0, 0.45);
+}
+
+.gold-glossy-btn {
+  background: linear-gradient(180deg, #ffe97d 0%, #ffbe2e 48%, #e08400 100%);
+  border: 2px solid #3c1804;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 220, 0.75), 0 4px 0 #7a3c00, 0 7px 14px rgba(0, 0, 0, 0.45);
+  transition: transform 0.08s ease;
+}
+
+.gold-glossy-btn:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 220, 0.6), 0 2px 0 #7a3c00;
+}
+
+.green-glossy-btn {
+  background: linear-gradient(180deg, #7be84b 0%, #37b41c 50%, #1e7c0a 100%);
+  border: 2px solid #133b06;
+  box-shadow: inset 0 2px 0 rgba(215, 255, 195, 0.65), 0 4px 0 #0e4a04, 0 6px 12px rgba(0, 0, 0, 0.4);
+  transition: transform 0.08s ease;
+}
+
+.green-glossy-btn:active {
+  transform: translateY(2px);
+}
+
+.pill-counter {
+  background: linear-gradient(180deg, #2a130a 0%, #170904 100%);
+  border: 1.5px solid #8c4d27;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.7);
+}
+
+@keyframes spinSlow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.loader-spin {
+  animation: spinSlow 1.05s linear infinite;
+}
+
+@keyframes pulseGlow {
+  0%, 100% { filter: drop-shadow(0 0 8px rgba(255, 200, 80, 0.55)); }
+  50% { filter: drop-shadow(0 0 16px rgba(255, 220, 120, 0.9)); }
+}
+
+.logo-glow {
+  animation: pulseGlow 2.4s ease-in-out infinite;
+}
+
+.custom-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+.custom-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 190, 110, 0.35);
+  border-radius: 999px;
+}
