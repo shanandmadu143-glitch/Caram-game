@@ -131,6 +131,8 @@ const FALLBACK_DEFAULT_PLAYER = {
   }
 };
 
+const DEFAULT_OPPONENT = { name: "Kusal Mendis", level: 28, country: "LK" };
+
 function formatSpaceNum(num) {
   return Math.max(0, Math.floor(Number(num) || 0))
     .toString()
@@ -1516,7 +1518,7 @@ function GameplayScreen({ player, arena, mode, opponentInfo, onMatchEnd, onExitM
   const [matchResult, setMatchResult] = useState(null);
 
   const potAmount = arena?.rewardCoins || 400;
-  const opponentName = opponentInfo?.name || "Kusal Mendis";
+  const opponentName = opponentInfo?.name || DEFAULT_OPPONENT.name;
 
   const stateRef = useRef({
     pieces: [],
@@ -1602,12 +1604,15 @@ function GameplayScreen({ player, arena, mode, opponentInfo, onMatchEnd, onExitM
     setAiScore(0);
     setTurn("player");
     setSliderX(0.5);
+    setShowPause(false);
+    setChatBubble("");
     setStatusText("You go first, it's your turn");
     setMatchResult(null);
   }, [mode, arena]);
 
   const resetStrikerForTurn = (nextTurn) => {
     const s = stateRef.current;
+    s.draggingAim = false;
     s.striker.vx = 0;
     s.striker.vy = 0;
     s.striker.pocketed = false;
@@ -1623,7 +1628,7 @@ function GameplayScreen({ player, arena, mode, opponentInfo, onMatchEnd, onExitM
 
   const triggerAiShot = () => {
     const s = stateRef.current;
-    if (s.finished || s.turn !== "ai" || s.moving) return;
+    if (s.finished || s.turn !== "ai" || s.moving || showPause) return;
 
     const aiTargets = s.pieces.filter((p) => !p.pocketed && (p.kind === "ai" || p.kind === "queen"));
     const fallbackTargets = s.pieces.filter((p) => !p.pocketed);
@@ -1632,7 +1637,7 @@ function GameplayScreen({ player, arena, mode, opponentInfo, onMatchEnd, onExitM
     if (!targetPool.length) return;
     const target = targetPool[Math.floor(Math.random() * targetPool.length)];
 
-    const bx = 85 + Math.random() * 170;
+    const bx = 92 + Math.random() * (340 - 184);
     s.striker.x = bx;
     s.striker.y = 82;
 
@@ -1973,8 +1978,8 @@ function GameplayScreen({ player, arena, mode, opponentInfo, onMatchEnd, onExitM
 
   const getCanvasPos = (e) => {
     const rect = canvasRef.current.getBoundingClientRect();
-    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    const clientX = e.touches && e.touches[0] ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches && e.touches[0] ? e.touches[0].clientY : e.clientY;
     return {
       x: ((clientX - rect.left) / rect.width) * 340,
       y: ((clientY - rect.top) / rect.height) * 340
@@ -1983,7 +1988,7 @@ function GameplayScreen({ player, arena, mode, opponentInfo, onMatchEnd, onExitM
 
   const handlePointerDown = (e) => {
     const s = stateRef.current;
-    if (s.finished || s.moving || s.turn !== "player" || s.striker.pocketed) return;
+    if (s.finished || s.moving || showPause || s.turn !== "player" || s.striker.pocketed) return;
     const pos = getCanvasPos(e);
     s.draggingAim = true;
     s.aimStart = pos;
@@ -2016,10 +2021,10 @@ function GameplayScreen({ player, arena, mode, opponentInfo, onMatchEnd, onExitM
   };
 
   const handleSliderChange = (e) => {
-    const val = Number(e.target.value);
+    const val = Math.max(0, Math.min(1, Number(e.target.value)));
     setSliderX(val);
     const s = stateRef.current;
-    if (!s.moving && s.turn === "player" && !s.striker.pocketed) {
+    if (!s.moving && !showPause && s.turn === "player" && !s.striker.pocketed) {
       s.striker.x = 92 + val * (340 - 184);
       s.striker.y = 258;
     }
@@ -2063,7 +2068,7 @@ function GameplayScreen({ player, arena, mode, opponentInfo, onMatchEnd, onExitM
               <span className="font-arcade text-base font-bold text-white">{aiScore}</span>
             </div>
           </div>
-          <AvatarBadge level={opponentInfo?.level || 28} flag={opponentInfo?.country || "LK"} />
+          <AvatarBadge level={opponentInfo?.level || DEFAULT_OPPONENT.level} flag={opponentInfo?.country || DEFAULT_OPPONENT.country} />
         </div>
       </div>
 
@@ -2101,7 +2106,7 @@ function GameplayScreen({ player, arena, mode, opponentInfo, onMatchEnd, onExitM
             step="0.01"
             value={sliderX}
             onChange={handleSliderChange}
-            disabled={turn !== "player"}
+            disabled={turn !== "player" || showPause}
             className="w-full accent-amber-400 cursor-pointer"
           />
         </div>
@@ -2204,7 +2209,7 @@ function App() {
   const [activeTab, setActiveTab] = useState("Home");
   const [selectedMode, setSelectedMode] = useState("disc");
   const [selectedArena, setSelectedArena] = useState(ARENAS[0]);
-  const [opponentInfo, setOpponentInfo] = useState({ name: "Kusal Mendis", level: 28, country: "LK" });
+  const [opponentInfo, setOpponentInfo] = useState(DEFAULT_OPPONENT);
   const [showProfile, setShowProfile] = useState(false);
   const [showFriends, setShowFriends] = useState(false);
 
@@ -2223,7 +2228,10 @@ function App() {
       if (attached || !window.CarromFirebase) return;
       attached = true;
       setFirebaseReady(true);
-      setPlayer((prev) => ({ ...prev, ...window.CarromFirebase.DEFAULT_PLAYER_DATA }));
+      setPlayer((prev) => ({
+        ...(window.CarromFirebase.DEFAULT_PLAYER_DATA || FALLBACK_DEFAULT_PLAYER),
+        ...prev
+      }));
 
       if (window.CarromFirebase.subscribeToAuth) {
         unsub = window.CarromFirebase.subscribeToAuth(async (user) => {
@@ -2232,6 +2240,8 @@ function App() {
             const profile = await window.CarromFirebase.fetchPlayerProfile(user.uid).catch(() => null);
             if (profile) {
               setPlayer((prev) => ({ ...prev, ...profile }));
+              setScreen((cur) => (cur === "auth" ? "lobby" : cur));
+              setActiveTab("Home");
             }
           }
         });
@@ -2281,12 +2291,15 @@ function App() {
     if (window.CarromFirebase?.logoutPlayer) {
       await window.CarromFirebase.logoutPlayer().catch(() => {});
     }
+    setAuthUser(null);
+    setOpponentInfo(DEFAULT_OPPONENT);
+    setActiveTab("Home");
     setShowProfile(false);
     setShowFriends(false);
     setScreen("auth");
   };
 
-  const handleStartMatch = (arenaObj, modeName) => {
+  const handleStartMatch = (arenaObj, modeName, customOpponent = null) => {
     const fee = arenaObj.entryFee || 200;
     if ((player.coins || 0) < fee) {
       showToast(`Entry fee (${formatSpaceNum(fee)}) සඳහා Coins මදි!`);
@@ -2295,6 +2308,7 @@ function App() {
     persistUpdate((prev) => ({
       coins: Math.max(0, (prev.coins || 0) - fee)
     }));
+    setOpponentInfo(customOpponent || DEFAULT_OPPONENT);
     setSelectedArena(arenaObj);
     setSelectedMode(modeName);
     setScreen("gameplay");
@@ -2383,7 +2397,7 @@ function App() {
             setActiveTab("Home");
             setScreen("lobby");
           }}
-          onStartMatch={handleStartMatch}
+          onStartMatch={(arenaObj, modeName) => handleStartMatch(arenaObj, modeName, DEFAULT_OPPONENT)}
           onOpenShop={() => {
             setActiveTab("Shop");
             setScreen("shop");
@@ -2431,6 +2445,7 @@ function App() {
           opponentInfo={opponentInfo}
           onMatchEnd={handleMatchEnd}
           onExitMatch={() => {
+            setOpponentInfo(DEFAULT_OPPONENT);
             setActiveTab("Home");
             setScreen("lobby");
           }}
@@ -2491,8 +2506,11 @@ function App() {
           onClose={() => setShowFriends(false)}
           onChallengeFriend={(f) => {
             setShowFriends(false);
-            setOpponentInfo({ name: f.name, level: f.level, country: f.country });
-            handleStartMatch(ARENAS[0], "disc");
+            handleStartMatch(ARENAS[0], "disc", {
+              name: f.name,
+              level: f.level,
+              country: f.country
+            });
           }}
         />
       )}
