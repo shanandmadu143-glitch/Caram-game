@@ -1,47 +1,20 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="si">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Carrom Pool — Miniclip Edition (Firebase)</title>
+  <title>Carrom Pool</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
-  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
-  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
   <link rel="stylesheet" href="./styles.css" />
 </head>
-<body>
+<body class="bg-[#180704] text-white overflow-hidden select-none">
   <div id="root"></div>
 
-  <script type="module">
-    import { firebaseConfig, app, auth, db, analytics } from "./firebaseConfig.js";
-    import {
-      DEFAULT_PLAYER_DATA,
-      subscribeToAuth,
-      createNewProfile,
-      loginWithUsernamePassword,
-      fetchPlayerProfile,
-      syncPlayerProfile,
-      logoutPlayer
-    } from "./authService.js";
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
-    window.CarromFirebase = {
-      firebaseConfig,
-      app,
-      auth,
-      db,
-      analytics,
-      DEFAULT_PLAYER_DATA,
-      subscribeToAuth,
-      createNewProfile,
-      loginWithUsernamePassword,
-      fetchPlayerProfile,
-      syncPlayerProfile,
-      logoutPlayer
-    };
-    window.dispatchEvent(new Event("carrom-firebase-ready"));
-  </script>
-
-  <script type="text/babel" src="./game.jsx"></script>
+  <script type="module" src="./authService.js"></script>
+  <script type="text/babel" data-presets="react" src="./game.jsx"></script>
 </body>
 </html>
