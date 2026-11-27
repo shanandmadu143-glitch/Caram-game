@@ -530,7 +530,6 @@
           style={{ background: 'radial-gradient(circle at 50% 45%, #6E1B11 0%, #3E0C07 65%, #260704 100%)' }}
           className="w-full h-full flex flex-col justify-between p-3 relative overflow-hidden"
         >
-          {/* Top Match HUD */}
           <div className="w-full flex items-center justify-between pt-1">
             <div className="flex items-center gap-2 bg-black/45 border border-amber-500/40 rounded-xl px-2 py-1.5 relative">
               <div className={`w-10 h-10 rounded-lg p-[2px] ${turn === 'player' ? 'bg-yellow-400 animate-pulse' : 'bg-amber-800'}`}>
@@ -572,14 +571,12 @@
             </div>
           </div>
 
-          {/* Toast Notification Banner */}
           <div className="w-full flex justify-center my-1">
             <div className="bg-black/60 border border-amber-400/30 rounded-full px-3.5 py-1 text-[11px] font-semibold text-amber-100 shadow">
               {bannerMsg}
             </div>
           </div>
 
-          {/* Center Carrom Board Canvas */}
           <div className="w-full aspect-square max-w-[375px] mx-auto relative shadow-[0_14px_30px_rgba(0,0,0,0.85)] rounded-[24px]">
             <canvas
               ref={canvasRef}
@@ -589,12 +586,10 @@
             />
           </div>
 
-          {/* Turn Status Bar */}
           <div className="text-center">
             <span className="text-xs font-bold text-yellow-300 tracking-wide text-outline-sm">{turnMsg}</span>
           </div>
 
-          {/* Bottom Striker Slider + Corner Chat & Pause Buttons */}
           <div className="w-full flex items-center justify-between gap-3 pb-1">
             <button
               onClick={() => { sfx.playClick(); setChatOpen(!chatOpen); }}
@@ -760,7 +755,8 @@
               />
 
               {activeTab === 'home' && (
-                <div className="flex-1 flex flex-col justify-between relative overflow-hidden">
+                <div className="flex-1 flex flex-col justify-between relative overflow-hidden px-4 py-4">
+                  {/* Illustrated Royal-Blue Night Skyline Backdrop */}
                   <svg viewBox="0 0 400 420" className="absolute inset-0 w-full h-full object-cover pointer-events-none opacity-45">
                     <circle cx="330" cy="70" r="24" fill="#fef08a" opacity="0.25" />
                     <circle cx="70" cy="50" r="2" fill="#fff" />
@@ -772,130 +768,44 @@
                     <path d="M110,360 L110,290 Q145,260 180,290 L180,360 Z" fill="#0c1d47" />
                   </svg>
 
-                  <div className="grid grid-cols-3 gap-1.5 px-2.5 pt-2 z-10">
+                  {/* Center 3 Game Mode Cards */}
+                  <div className="flex-1 flex flex-col justify-center gap-3.5 z-10">
                     <button
-                      onClick={() => { sfx.playClick(); setCoins(c => c + 500); showToast('Collected 500 Free Coins!'); }}
-                      className="wood-card rounded-xl p-1.5 text-center relative active:scale-95 transition"
+                      onClick={() => handleSelectMode('disc')}
+                      className="w-full rounded-2xl bg-gradient-to-r from-[#1d4ed8] via-[#2563eb] to-[#1e3a8a] border-2 border-sky-300 shadow-[0_5px_0_#172554] px-4 py-3 flex items-center justify-between active:translate-y-0.5 transition"
                     >
-                      <span className="absolute -top-1.5 -right-1 w-4 h-4 rounded-full bg-red-600 border border-white text-[9px] font-black text-white flex items-center justify-center">5</span>
-                      <div className="text-[10px] font-black text-yellow-300 leading-tight">Free Rewards</div>
-                      <div className="text-[9px] font-bold text-emerald-300">Collect Now!</div>
-                    </button>
-
-                    <button
-                      onClick={() => { sfx.playClick(); showToast('Lucky Shot ready in 05h 13m!'); }}
-                      className="wood-card rounded-xl p-1.5 text-center active:scale-95 transition"
-                    >
-                      <div className="text-[10px] font-black text-amber-100 leading-tight">Lucky Shot</div>
-                      <div className="text-[9px] font-bold text-amber-300">in 05h 13m 56s</div>
-                    </button>
-
-                    <button
-                      onClick={() => { sfx.playClick(); showToast('You are #4 in Sri Lanka League!'); }}
-                      className="wood-card rounded-xl p-1.5 text-center active:scale-95 transition"
-                    >
-                      <div className="text-[10px] font-black text-amber-100 leading-tight">Leaderboards</div>
-                      <div className="text-[9px] font-bold text-sky-300">Ends: 2d 17h</div>
-                    </button>
-                  </div>
-
-                  <div className="px-3 pt-1.5 z-10">
-                    <button
-                      onClick={() => { sfx.playClick(); setGems(g => g + 15); showToast('Carrom Pass Reward: +15 Gems!'); }}
-                      className="w-full gold-btn rounded-2xl py-2 px-3.5 flex items-center justify-between"
-                    >
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-lg bg-gradient-to-b from-purple-600 to-indigo-900 border-2 border-yellow-200 flex items-center justify-center text-base shadow">
-                          🛡️
-                        </div>
-                        <div className="text-left">
-                          <div className="text-[10px] font-black uppercase text-amber-950 tracking-wider leading-none">Carrom Pass</div>
-                          <div className="text-sm font-black text-white text-outline-sm leading-tight">Collect Rewards</div>
-                        </div>
+                      <div className="text-left">
+                        <div className="text-[11px] font-bold text-sky-200 uppercase tracking-wider">1v1 Classic</div>
+                        <div className="text-lg font-black text-white text-outline-sm leading-tight">Play Disc Pool</div>
                       </div>
-                      <span className="bg-red-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full border border-white">CLAIM</span>
+                      <MiniIsometricBoard accent="#38bdf8" />
+                    </button>
+
+                    <button
+                      onClick={() => handleSelectMode('carrom')}
+                      className="w-full rounded-2xl bg-gradient-to-r from-[#15803d] via-[#16a34a] to-[#14532d] border-2 border-emerald-300 shadow-[0_5px_0_#052e16] px-4 py-3 flex items-center justify-between active:translate-y-0.5 transition"
+                    >
+                      <div className="text-left">
+                        <div className="text-[11px] font-bold text-emerald-200 uppercase tracking-wider">Queen Rules</div>
+                        <div className="text-lg font-black text-white text-outline-sm leading-tight">Play Carrom</div>
+                      </div>
+                      <MiniIsometricBoard accent="#4ade80" />
+                    </button>
+
+                    <button
+                      onClick={() => handleSelectMode('freestyle')}
+                      className="w-full rounded-2xl bg-gradient-to-r from-[#ea580c] via-[#f59e0b] to-[#b45309] border-2 border-yellow-200 shadow-[0_5px_0_#78350f] px-4 py-3 flex items-center justify-between active:translate-y-0.5 transition"
+                    >
+                      <div className="text-left">
+                        <div className="text-[11px] font-bold text-yellow-100 uppercase tracking-wider">Points Rush</div>
+                        <div className="text-lg font-black text-white text-outline-sm leading-tight">Play Freestyle</div>
+                      </div>
+                      <MiniIsometricBoard accent="#fde047" />
                     </button>
                   </div>
 
-                  <div className="flex-1 flex items-center justify-between px-2 py-1 z-10">
-                    <div className="flex flex-col gap-2 w-[62px] shrink-0">
-                      {[
-                        { icon: '🎁', label: 'GIFT BOX', badge: '11' },
-                        { icon: '🎟️', label: 'PRIZE SHOP 1410' },
-                        { icon: '🔥', label: 'STRIKERS Fever (3d 11h)' },
-                        { icon: '🃏', label: 'STICKER RUSH (3d 11h)' },
-                        { icon: '🎬', label: 'CINEMA Party (3d 11h)' },
-                      ].map((item, idx) => (
-                        <button
-                          key={idx}
-                          onClick={() => { sfx.playClick(); showToast(item.label); }}
-                          className="relative bg-black/50 border border-amber-400/40 rounded-xl p-1 flex flex-col items-center text-center active:scale-95"
-                        >
-                          {item.badge && (
-                            <span className="absolute -top-1 -right-1 bg-red-600 text-white text-[8px] font-black px-1 rounded-full border border-white">{item.badge}</span>
-                          )}
-                          <span className="text-base leading-none">{item.icon}</span>
-                          <span className="text-[7.5px] font-bold text-amber-100 leading-tight mt-0.5">{item.label}</span>
-                        </button>
-                      ))}
-                    </div>
-
-                    <div className="flex-1 flex flex-col gap-2.5 px-2">
-                      <button
-                        onClick={() => handleSelectMode('disc')}
-                        className="w-full rounded-2xl bg-gradient-to-r from-[#1d4ed8] via-[#2563eb] to-[#1e3a8a] border-2 border-sky-300 shadow-[0_5px_0_#172554] px-3 py-2 flex items-center justify-between active:translate-y-0.5 transition"
-                      >
-                        <div className="text-left">
-                          <div className="text-[10px] font-bold text-sky-200 uppercase tracking-wider">1v1 Classic</div>
-                          <div className="text-base font-black text-white text-outline-sm leading-tight">Play Disc Pool</div>
-                        </div>
-                        <MiniIsometricBoard accent="#38bdf8" />
-                      </button>
-
-                      <button
-                        onClick={() => handleSelectMode('carrom')}
-                        className="w-full rounded-2xl bg-gradient-to-r from-[#15803d] via-[#16a34a] to-[#14532d] border-2 border-emerald-300 shadow-[0_5px_0_#052e16] px-3 py-2 flex items-center justify-between active:translate-y-0.5 transition"
-                      >
-                        <div className="text-left">
-                          <div className="text-[10px] font-bold text-emerald-200 uppercase tracking-wider">Queen Rules</div>
-                          <div className="text-base font-black text-white text-outline-sm leading-tight">Play Carrom</div>
-                        </div>
-                        <MiniIsometricBoard accent="#4ade80" />
-                      </button>
-
-                      <button
-                        onClick={() => handleSelectMode('freestyle')}
-                        className="w-full rounded-2xl bg-gradient-to-r from-[#ea580c] via-[#f59e0b] to-[#b45309] border-2 border-yellow-200 shadow-[0_5px_0_#78350f] px-3 py-2 flex items-center justify-between active:translate-y-0.5 transition"
-                      >
-                        <div className="text-left">
-                          <div className="text-[10px] font-bold text-yellow-100 uppercase tracking-wider">Points Rush</div>
-                          <div className="text-base font-black text-white text-outline-sm leading-tight">Play Freestyle</div>
-                        </div>
-                        <MiniIsometricBoard accent="#fde047" />
-                      </button>
-                    </div>
-
-                    <div className="flex flex-col gap-2 w-[62px] shrink-0">
-                      {[
-                        { icon: '🎡', label: 'SPIN' },
-                        { icon: '🏪', label: 'ULTIMATE BAZAAR' },
-                        { icon: '⚡', label: 'STRIKERS Fever' },
-                        { icon: '🛡️', label: 'CLUB' },
-                        { icon: '📖', label: 'ALBUM' },
-                      ].map((item, idx) => (
-                        <button
-                          key={idx}
-                          onClick={() => { sfx.playClick(); showToast(item.label); }}
-                          className="bg-black/50 border border-amber-400/40 rounded-xl p-1 flex flex-col items-center text-center active:scale-95"
-                        >
-                          <span className="text-base leading-none">{item.icon}</span>
-                          <span className="text-[7.5px] font-bold text-amber-100 leading-tight mt-0.5">{item.label}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-4 gap-1.5 px-2.5 pb-2 z-10">
+                  {/* Chest Slots Row (4 Wooden Slots) */}
+                  <div className="grid grid-cols-4 gap-2 pt-2 z-10">
                     {[
                       { type: 'gold', time: '01h 30m', ready: true },
                       { type: 'silver', time: '08h 00m', ready: false },
