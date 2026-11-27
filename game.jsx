@@ -110,6 +110,27 @@ const FRIENDS_LIST = [
   }
 ];
 
+const FALLBACK_DEFAULT_PLAYER = {
+  username: "wasana",
+  playerId: "shan_40910",
+  rank: "Guru",
+  country: "LK",
+  coins: 2628279,
+  gems: 2639,
+  level: 23,
+  xp: 9289,
+  nextLevelXp: 10623,
+  equippedStriker: "redline",
+  equippedPuck: "candy",
+  stats: {
+    gamesWon: 459,
+    gamesPlayed: 784,
+    winStreak: 7,
+    bestWinStreak: 9,
+    totalWinnings: 5400000
+  }
+};
+
 function formatSpaceNum(num) {
   return Math.max(0, Math.floor(Number(num) || 0))
     .toString()
@@ -228,9 +249,15 @@ function SplashAndAuthScreen({ firebaseReady, authUser, onEnterLobby }) {
   useEffect(() => {
     const timer = setTimeout(() => {
       setSplashDone(true);
-    }, 2400);
+    }, 2200);
     return () => clearTimeout(timer);
   }, []);
+
+  useEffect(() => {
+    if (firebaseReady && window.CarromFirebase && errorMsg.includes("Firebase SDK")) {
+      setErrorMsg("");
+    }
+  }, [firebaseReady, errorMsg]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -273,26 +300,7 @@ function SplashAndAuthScreen({ firebaseReady, authUser, onEnterLobby }) {
   const handleQuickDemo = () => {
     onEnterLobby({
       uid: authUser?.uid || null,
-      ...(window.CarromFirebase?.DEFAULT_PLAYER_DATA || {
-        username: "wasana",
-        playerId: "shan_40910",
-        rank: "Guru",
-        country: "LK",
-        coins: 2628279,
-        gems: 2639,
-        level: 23,
-        xp: 9289,
-        nextLevelXp: 10623,
-        equippedStriker: "redline",
-        equippedPuck: "candy",
-        stats: {
-          gamesWon: 459,
-          gamesPlayed: 784,
-          winStreak: 7,
-          bestWinStreak: 9,
-          totalWinnings: 5400000
-        }
-      })
+      ...(window.CarromFirebase?.DEFAULT_PLAYER_DATA || FALLBACK_DEFAULT_PLAYER)
     });
   };
 
@@ -728,7 +736,7 @@ function LobbyScreen({ player, onSelectMode, onOpenProfile, onOpenShop, onLogout
   );
 }
 
-function ArenaSelectionScreen({ player, mode, onBack, onStartMatch, onOpenShop, onLogout }) {
+function ArenaSelectionScreen({ player, mode, onBack, onStartMatch, onOpenShop, onLogout, onOpenProfile }) {
   const [index, setIndex] = useState(0);
   const arena = ARENAS[index];
 
@@ -742,7 +750,7 @@ function ArenaSelectionScreen({ player, mode, onBack, onStartMatch, onOpenShop, 
       <div>
         <TopHudBar
           player={player}
-          onOpenProfile={() => {}}
+          onOpenProfile={onOpenProfile}
           onOpenShop={onOpenShop}
           onLogout={onLogout}
         />
@@ -1031,19 +1039,19 @@ function ProfileModal({ player, onClose, onEquipStriker, onEquipPuck }) {
             </div>
 
             <div className="wood-panel rounded-xl px-3 py-2 text-center text-xs font-extrabold text-amber-200">
-              Total Winnings: {(player.stats?.totalWinnings / 1000000).toFixed(1)}M 🪙
+              Total Winnings: {((player.stats?.totalWinnings || 0) / 1000000).toFixed(1)}M 🪙
             </div>
             <div className="wood-panel rounded-xl px-3 py-2 text-center text-xs font-extrabold text-amber-200">
-              Daily Streak: {player.stats?.winStreak || 7} 🔥
+              Daily Streak: {player.stats?.winStreak || 0} 🔥
             </div>
 
             <div className="wood-panel rounded-xl p-2.5 space-y-1 text-[11px] font-bold text-amber-100">
               <div>
-                Games Won: {player.stats?.gamesWon ?? 459} out of {player.stats?.gamesPlayed ?? 784}
+                Games Won: {player.stats?.gamesWon ?? 0} out of {player.stats?.gamesPlayed ?? 0}
               </div>
               <div>Win Rate: {winRate}%</div>
-              <div>Current Win Streak: {player.stats?.winStreak ?? 7}</div>
-              <div>Best Win Streak: {player.stats?.bestWinStreak ?? 9}</div>
+              <div>Current Win Streak: {player.stats?.winStreak ?? 0}</div>
+              <div>Best Win Streak: {player.stats?.bestWinStreak ?? 0}</div>
             </div>
           </>
         )}
@@ -1512,7 +1520,7 @@ function GameplayScreen({ player, arena, mode, opponentInfo, onMatchEnd, onExitM
 
   const stateRef = useRef({
     pieces: [],
-    striker: { x: 170, y: 256, vx: 0, vy: 0, r: 15, pocketed: false },
+    striker: { x: 170, y: 258, vx: 0, vy: 0, r: 14.5, pocketed: false },
     draggingAim: false,
     aimStart: { x: 0, y: 0 },
     aimCurrent: { x: 0, y: 0 },
@@ -1593,6 +1601,7 @@ function GameplayScreen({ player, arena, mode, opponentInfo, onMatchEnd, onExitM
     setPlayerScore(0);
     setAiScore(0);
     setTurn("player");
+    setSliderX(0.5);
     setStatusText("You go first, it's your turn");
     setMatchResult(null);
   }, [mode, arena]);
@@ -2169,31 +2178,27 @@ function GameplayScreen({ player, arena, mode, opponentInfo, onMatchEnd, onExitM
   );
 }
 
+function applyXpAndLevel(prevPlayer, addedXp) {
+  let level = Number(prevPlayer.level) || 1;
+  let xp = (Number(prevPlayer.xp) || 0) + (Number(addedXp) || 0);
+  let nextLevelXp = Number(prevPlayer.nextLevelXp) || 10623;
+
+  while (xp >= nextLevelXp) {
+    xp -= nextLevelXp;
+    level += 1;
+    nextLevelXp = Math.round(nextLevelXp * 1.15);
+  }
+
+  return { level, xp, nextLevelXp };
+}
+
 function App() {
   const [firebaseReady, setFirebaseReady] = useState(Boolean(window.CarromFirebase));
   const [authUser, setAuthUser] = useState(null);
   const [player, setPlayer] = useState(
-    window.CarromFirebase?.DEFAULT_PLAYER_DATA || {
-      username: "wasana",
-      playerId: "shan_40910",
-      rank: "Guru",
-      country: "LK",
-      coins: 2628279,
-      gems: 2639,
-      level: 23,
-      xp: 9289,
-      nextLevelXp: 10623,
-      equippedStriker: "redline",
-      equippedPuck: "candy",
-      stats: {
-        gamesWon: 459,
-        gamesPlayed: 784,
-        winStreak: 7,
-        bestWinStreak: 9,
-        totalWinnings: 5400000
-      }
-    }
+    window.CarromFirebase?.DEFAULT_PLAYER_DATA || FALLBACK_DEFAULT_PLAYER
   );
+  const [toastMsg, setToastMsg] = useState("");
 
   const [screen, setScreen] = useState("auth");
   const [activeTab, setActiveTab] = useState("Home");
@@ -2202,6 +2207,13 @@ function App() {
   const [opponentInfo, setOpponentInfo] = useState({ name: "Kusal Mendis", level: 28, country: "LK" });
   const [showProfile, setShowProfile] = useState(false);
   const [showFriends, setShowFriends] = useState(false);
+
+  const showToast = (msg) => {
+    setToastMsg(msg);
+    setTimeout(() => {
+      setToastMsg((cur) => (cur === msg ? "" : cur));
+    }, 2200);
+  };
 
   useEffect(() => {
     let unsub = () => {};
@@ -2244,15 +2256,16 @@ function App() {
     };
   }, []);
 
-  const persistUpdate = async (patch) => {
+  const persistUpdate = (patchOrFn) => {
     setPlayer((prev) => {
+      const patch = typeof patchOrFn === "function" ? patchOrFn(prev) : patchOrFn;
       const next = {
         ...prev,
         ...patch,
         stats: patch.stats ? { ...prev.stats, ...patch.stats } : prev.stats
       };
-      if (player.uid && window.CarromFirebase?.syncPlayerProfile) {
-        window.CarromFirebase.syncPlayerProfile(player.uid, next).catch(() => {});
+      if (prev.uid && window.CarromFirebase?.syncPlayerProfile) {
+        window.CarromFirebase.syncPlayerProfile(prev.uid, next).catch(() => {});
       }
       return next;
     });
@@ -2275,27 +2288,34 @@ function App() {
 
   const handleStartMatch = (arenaObj, modeName) => {
     const fee = arenaObj.entryFee || 200;
-    const nextCoins = Math.max(0, (player.coins || 0) - fee);
-    persistUpdate({ coins: nextCoins });
+    if ((player.coins || 0) < fee) {
+      showToast(`Entry fee (${formatSpaceNum(fee)}) සඳහා Coins මදි!`);
+      return;
+    }
+    persistUpdate((prev) => ({
+      coins: Math.max(0, (prev.coins || 0) - fee)
+    }));
     setSelectedArena(arenaObj);
     setSelectedMode(modeName);
     setScreen("gameplay");
   };
 
   const handleMatchEnd = (won, prize) => {
-    const prevStats = player.stats || {};
-    const gamesPlayed = (prevStats.gamesPlayed || 0) + 1;
-    const gamesWon = (prevStats.gamesWon || 0) + (won ? 1 : 0);
-    const winStreak = won ? (prevStats.winStreak || 0) + 1 : 0;
-    const bestWinStreak = Math.max(prevStats.bestWinStreak || 0, winStreak);
-    const totalWinnings = (prevStats.totalWinnings || 0) + (won ? prize : 0);
-    const coins = (player.coins || 0) + (won ? prize : 0);
-    const xp = (player.xp || 0) + (won ? 120 : 35);
+    persistUpdate((prev) => {
+      const prevStats = prev.stats || {};
+      const gamesPlayed = (prevStats.gamesPlayed || 0) + 1;
+      const gamesWon = (prevStats.gamesWon || 0) + (won ? 1 : 0);
+      const winStreak = won ? (prevStats.winStreak || 0) + 1 : 0;
+      const bestWinStreak = Math.max(prevStats.bestWinStreak || 0, winStreak);
+      const totalWinnings = (prevStats.totalWinnings || 0) + (won ? prize : 0);
+      const coins = (prev.coins || 0) + (won ? prize : 0);
+      const xpState = applyXpAndLevel(prev, won ? 120 : 35);
 
-    persistUpdate({
-      coins,
-      xp,
-      stats: { gamesPlayed, gamesWon, winStreak, bestWinStreak, totalWinnings }
+      return {
+        coins,
+        ...xpState,
+        stats: { gamesPlayed, gamesWon, winStreak, bestWinStreak, totalWinnings }
+      };
     });
   };
 
@@ -2317,7 +2337,13 @@ function App() {
   };
 
   return (
-    <div className="phone-frame">
+    <div className="phone-frame relative">
+      {toastMsg && (
+        <div className="fixed top-14 left-1/2 -translate-x-1/2 z-50 px-3.5 py-1.5 rounded-full bg-amber-300 text-[#2b0905] text-xs font-extrabold shadow-lg border border-[#451a03]">
+          {toastMsg}
+        </div>
+      )}
+
       {screen === "auth" && (
         <SplashAndAuthScreen
           firebaseReady={firebaseReady}
@@ -2339,12 +2365,13 @@ function App() {
             setScreen("shop");
           }}
           onLogout={handleLogout}
-          onClaimReward={(addCoins, addGems) =>
-            persistUpdate({
-              coins: (player.coins || 0) + addCoins,
-              gems: (player.gems || 0) + addGems
-            })
-          }
+          onClaimReward={(addCoins, addGems) => {
+            persistUpdate((prev) => ({
+              coins: (prev.coins || 0) + addCoins,
+              gems: (prev.gems || 0) + addGems
+            }));
+            showToast(`+${formatSpaceNum(addCoins)} Coins • +${addGems} Gems`);
+          }}
         />
       )}
 
@@ -2361,6 +2388,7 @@ function App() {
             setActiveTab("Shop");
             setScreen("shop");
           }}
+          onOpenProfile={() => setShowProfile(true)}
           onLogout={handleLogout}
         />
       )}
@@ -2380,8 +2408,14 @@ function App() {
       {screen === "shop" && (
         <ShopScreen
           player={player}
-          onBuyCoins={(amt) => persistUpdate({ coins: (player.coins || 0) + amt })}
-          onBuyGems={(amt) => persistUpdate({ gems: (player.gems || 0) + amt })}
+          onBuyCoins={(amt) => {
+            persistUpdate((prev) => ({ coins: (prev.coins || 0) + amt }));
+            showToast(`+${formatSpaceNum(amt)} Coins added!`);
+          }}
+          onBuyGems={(amt) => {
+            persistUpdate((prev) => ({ gems: (prev.gems || 0) + amt }));
+            showToast(`+${amt} Gems added!`);
+          }}
           onBack={() => {
             setActiveTab("Home");
             setScreen("lobby");
