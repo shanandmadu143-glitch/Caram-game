@@ -32,11 +32,9 @@ const GameData = {
       border: "border-[#f6b93b]",
       badgeBg: "from-[#2758a8] to-[#132f63]",
       landmark: "🏛️",
-      landmarkTitle: "Arc de Triomphe",
       prizeCoins: 400,
       entryFee: 200,
       cp: 30,
-      rules: "6 pieces Disc Pool",
       puckCount: 6,
       opponent: { name: "Assamese Ace", level: 26 }
     },
@@ -48,11 +46,9 @@ const GameData = {
       border: "border-[#e056fd]",
       badgeBg: "from-[#00a8ff] to-[#005a8d]",
       landmark: "🪷",
-      landmarkTitle: "Lotus Temple",
       prizeCoins: 1000,
       entryFee: 500,
       cp: 30,
-      rules: "6 pieces Disc Pool",
       puckCount: 6,
       opponent: { name: "Kusal Mendis", level: 29 }
     },
@@ -64,25 +60,18 @@ const GameData = {
       border: "border-[#70a1ff]",
       badgeBg: "from-[#c23616] to-[#711806]",
       landmark: "🌉",
-      landmarkTitle: "Tower Bridge",
       prizeCoins: 5000,
       entryFee: 2500,
       cp: 30,
-      rules: "9 pieces",
       puckCount: 9,
       opponent: { name: "Ramesh", level: 34 }
     }
   ],
 
   strikers: [
-    { id: "redline", name: "Redline", rarity: "LEGENDARY", force: 8, aim: 9, time: 8, color1: "#ff4757", color2: "#ffa502", unlocked: true },
-    { id: "astro", name: "Astro", rarity: "MYTHIC", force: 9, aim: 9, time: 9, color1: "#8c7ae6", color2: "#e84118", unlocked: true },
-    { id: "vortex", name: "Vortex", rarity: "EPIC", force: 7, aim: 8, time: 7, color1: "#00a8ff", color2: "#0097e6", unlocked: true }
-  ],
-
-  pucks: [
-    { id: "candy", name: "Candy", rarity: "EPIC", primary: "#1e90ff", stripe: "#ffd32a", unlocked: true },
-    { id: "indigo", name: "Indigo", rarity: "RARE", primary: "#3742fa", stripe: "#70a1ff", unlocked: true }
+    { id: "redline", name: "Redline", rarity: "LEGENDARY", force: 8, aim: 9, time: 8, color1: "#ff4757", color2: "#ffa502" },
+    { id: "astro", name: "Astro", rarity: "MYTHIC", force: 9, aim: 9, time: 9, color1: "#8c7ae6", color2: "#e84118" },
+    { id: "vortex", name: "Vortex", rarity: "EPIC", force: 7, aim: 8, time: 7, color1: "#00a8ff", color2: "#0097e6" }
   ],
 
   friends: [
@@ -131,9 +120,9 @@ const GameData = {
   ],
 
   chests: [
-    { id: 0, type: "Wooden", time: "01h 30m", unlocked: false, color: "from-[#c58940] to-[#7a491d]" },
-    { id: 1, type: "Silver", time: "08h 00m", unlocked: false, color: "from-[#dcdde1] to-[#7f8fa6]" },
-    { id: 2, type: "Wooden", time: "01h 30m", unlocked: false, color: "from-[#c58940] to-[#7a491d]" },
-    { id: 3, type: "Wooden", time: "01h 30m", unlocked: false, color: "from-[#c58940] to-[#7a491d]" }
+    { id: 0, type: "Wooden", time: "01h 30m", color: "from-[#c58940] to-[#7a491d]" },
+    { id: 1, type: "Silver", time: "08h 00m", color: "from-[#dcdde1] to-[#7f8fa6]" },
+    { id: 2, type: "Wooden", time: "01h 30m", color: "from-[#c58940] to-[#7a491d]" },
+    { id: 3, type: "Wooden", time: "01h 30m", color: "from-[#c58940] to-[#7a491d]" }
   ]
 };
