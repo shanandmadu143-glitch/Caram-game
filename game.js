@@ -5,17 +5,15 @@ const CarromGame = {
   arena: null,
   mode: "Disc Pool",
 
-  // Board Geometry (Logical 360x360 coordinates scaled cleanly to screen)
   size: 360,
   frameWidth: 24,
   pocketRadius: 19,
   puckRadius: 10.5,
   strikerRadius: 14,
 
-  // Match State
   pucks: [],
   striker: null,
-  turn: "player", // 'player' or 'ai'
+  turn: "player",
   isMoving: false,
   isAiming: false,
   aimStart: null,
@@ -43,11 +41,10 @@ const CarromGame = {
     this.queenNeedsCover = false;
 
     container.innerHTML = `
-      <div class="relative flex-1 crimson-bg flex flex-col justify-between py-2.5 px-3 select-none overflow-hidden">
+      <div class="relative flex-1 w-full crimson-bg flex flex-col justify-between py-2.5 px-3 select-none overflow-hidden">
         
         <!-- Top Match HUD -->
-        <div class="flex items-start justify-between z-20">
-          <!-- Left: Player (wasana) -->
+        <div class="w-full max-w-xl mx-auto flex items-start justify-between z-20">
           <div class="flex flex-col items-start">
             <div class="flex items-center space-x-2">
               <div id="hud-player-box" class="relative w-12 h-12 rounded-xl p-0.5 bg-gradient-to-b from-amber-300 to-amber-600 ring-2 ring-green-400 shadow-lg">
@@ -64,13 +61,11 @@ const CarromGame = {
             </div>
           </div>
 
-          <!-- Center: Prize Pot -->
           <div class="flex flex-col items-center">
             <div class="text-2xl leading-none drop-shadow">🪙</div>
             <div class="text-base font-black text-white tracking-wide drop-shadow">${arena.prizeCoins.toLocaleString()}</div>
           </div>
 
-          <!-- Right: Opponent -->
           <div class="flex flex-col items-end">
             <div class="flex items-center space-x-2">
               <div class="text-right">
@@ -92,25 +87,23 @@ const CarromGame = {
           Pot all your pucks to win the match
         </div>
 
-        <!-- Center 2D Carrom Board Canvas -->
-        <div class="relative mx-auto my-auto flex items-center justify-center">
-          <canvas id="carrom-canvas" width="360" height="360" class="rounded-[24px] shadow-[0_14px_30px_rgba(0,0,0,0.85)] touch-none"></canvas>
-          
-          <!-- Quick Chat Bubble -->
+        <!-- Responsive 2D Carrom Board Canvas -->
+        <div id="board-wrapper" class="relative mx-auto my-auto flex items-center justify-center w-full flex-1 max-h-[62dvh]">
+          <canvas id="carrom-canvas" width="360" height="360" class="rounded-[24px] shadow-[0_14px_30px_rgba(0,0,0,0.85)] touch-none max-w-full max-h-full aspect-square"></canvas>
           <div id="chat-bubble" class="hidden absolute top-2 left-4 bg-white text-gray-900 font-bold text-xs px-3 py-1.5 rounded-2xl shadow-lg border-2 border-amber-400 animate-bounce"></div>
         </div>
 
-        <!-- Striker Horizontal Slider Track -->
-        <div class="w-full max-w-[280px] mx-auto my-1 z-20">
-          <div id="striker-slider-track" class="relative h-8 rounded-full bg-gradient-to-b from-[#4a2511] to-[#6e3b1e] border-2 border-[#9e623c] shadow-inner flex items-center px-2 cursor-pointer">
-            <div id="striker-slider-knob" class="w-7 h-7 rounded-full bg-gradient-to-tr from-[#ff4757] via-[#ffa502] to-[#fff] border-2 border-white shadow-md flex items-center justify-center transition-transform duration-75" style="transform: translateX(114px);">
+        <!-- Striker Horizontal Slider -->
+        <div class="w-full max-w-[300px] mx-auto my-1 z-20">
+          <div id="striker-slider-track" class="relative h-8 rounded-full bg-gradient-to-b from-[#4a2511] to-[#6e3b1e] border-2 border-[#9e623c] shadow-inner flex items-center px-1 cursor-pointer">
+            <div id="striker-slider-knob" class="w-7 h-7 rounded-full bg-gradient-to-tr from-[#ff4757] via-[#ffa502] to-[#fff] border-2 border-white shadow-md flex items-center justify-center transition-transform duration-75" style="transform: translateX(132px);">
               <div class="w-3.5 h-3.5 rounded-full bg-[#1e272e] border border-cyan-300"></div>
             </div>
           </div>
         </div>
 
-        <!-- Bottom Bar: Chat Button + Turn Status Pill + Menu Button -->
-        <div class="flex items-center justify-between z-20 pt-1">
+        <!-- Bottom Controls -->
+        <div class="w-full max-w-xl mx-auto flex items-center justify-between z-20 pt-1">
           <button onclick="CarromGame.toggleChatMenu()" class="w-12 h-12 rounded-full bg-gradient-to-b from-[#ffeaa7] via-[#f6b93b] to-[#e58e26] border-2 border-white shadow-[0_0_15px_rgba(246,185,59,0.6)] flex items-center justify-center text-[#4a2305] font-black text-lg active:scale-90">
             💬
           </button>
@@ -124,7 +117,7 @@ const CarromGame = {
           </button>
         </div>
 
-        <!-- Quick Chat Emotes Drawer -->
+        <!-- Chat Drawer -->
         <div id="chat-drawer" class="hidden absolute bottom-16 left-3 bg-[#3d1e0d]/95 border-2 border-amber-400 rounded-2xl p-2.5 grid grid-cols-2 gap-1.5 z-30 shadow-2xl">
           ${["Well played!", "Nice shot! 🔥", "Oops! 😅", "Good luck!", "Hurry up! ⏱️", "Thanks! 🙌"].map(msg => `
             <button onclick="CarromGame.sendChat('${msg}')" class="bg-[#5c3018] hover:bg-[#7a4222] text-white text-xs font-bold px-2.5 py-1.5 rounded-lg text-left">${msg}</button>
@@ -136,6 +129,7 @@ const CarromGame = {
 
     this.canvas = document.getElementById("carrom-canvas");
     this.ctx = this.canvas.getContext("2d");
+    this.fitCanvasToScreen();
 
     this.setupBoardPucks();
     this.resetStriker("player");
@@ -151,18 +145,26 @@ const CarromGame = {
     this.loop();
   },
 
+  fitCanvasToScreen() {
+    const wrapper = document.getElementById("board-wrapper");
+    if (!wrapper || !this.canvas) return;
+    const minSide = Math.min(wrapper.clientWidth - 8, wrapper.clientHeight - 8, 520);
+    if (minSide > 180) {
+      this.canvas.style.width = `${minSide}px`;
+      this.canvas.style.height = `${minSide}px`;
+    }
+  },
+
   setupBoardPucks() {
     this.pucks = [];
     const cx = this.size / 2;
     const cy = this.size / 2;
     const r = this.puckRadius * 2.08;
 
-    // Include Red Queen in Carrom / Freestyle modes
     if (this.mode !== "Disc Pool") {
       this.pucks.push({ x: cx, y: cy, vx: 0, vy: 0, type: "queen", active: true });
     }
 
-    // Inner ring (6 pucks alternating player & ai)
     for (let i = 0; i < 6; i++) {
       const angle = (i * Math.PI) / 3;
       const type = i % 2 === 0 ? "player" : "ai";
@@ -176,7 +178,6 @@ const CarromGame = {
       });
     }
 
-    // Outer ring if 6 or 9 pieces
     const remaining = this.targetCount * 2 - 6;
     for (let i = 0; i < remaining; i++) {
       const angle = (i * 2 * Math.PI) / remaining + 0.25;
@@ -206,11 +207,13 @@ const CarromGame = {
       active: true
     };
 
-    // Update Slider Knob to center
+    const track = document.getElementById("striker-slider-track");
     const knob = document.getElementById("striker-slider-knob");
-    if (knob) knob.style.transform = `translateX(114px)`;
+    if (track && knob) {
+      const centerX = (track.clientWidth - 36) / 2;
+      knob.style.transform = `translateX(${Math.max(0, centerX)}px)`;
+    }
 
-    // Update Turn HUD
     const pBox = document.getElementById("hud-player-box");
     const aBox = document.getElementById("hud-ai-box");
     const statusPill = document.getElementById("turn-status-pill");
@@ -238,7 +241,7 @@ const CarromGame = {
     const handleSlide = (clientX) => {
       if (this.turn !== "player" || this.isMoving || this.gameOver) return;
       const rect = track.getBoundingClientRect();
-      const maxKnobX = rect.width - 36;
+      const maxKnobX = Math.max(1, rect.width - 36);
       let relX = clientX - rect.left - 18;
       relX = Math.max(0, Math.min(maxKnobX, relX));
       knob.style.transform = `translateX(${relX}px)`;
@@ -248,74 +251,68 @@ const CarromGame = {
     };
 
     let draggingSlider = false;
-    track.addEventListener("pointerdown", (e) => {
+    track.onpointerdown = (e) => {
       draggingSlider = true;
       handleSlide(e.clientX);
-    });
-    window.addEventListener("pointermove", (e) => {
+    };
+    window.onpointermove = (e) => {
       if (draggingSlider) handleSlide(e.clientX);
-    });
-    window.addEventListener("pointerup", () => {
+      if (this.isAiming) this.aimCurrent = this.getCanvasPos(e);
+    };
+    window.onpointerup = () => {
       draggingSlider = false;
-    });
+      this.releaseAim();
+    };
+  },
+
+  getCanvasPos(e) {
+    const rect = this.canvas.getBoundingClientRect();
+    const scaleX = this.size / rect.width;
+    const scaleY = this.size / rect.height;
+    return {
+      x: (e.clientX - rect.left) * scaleX,
+      y: (e.clientY - rect.top) * scaleY
+    };
   },
 
   bindControls() {
-    const getPos = (e) => {
-      const rect = this.canvas.getBoundingClientRect();
-      const scaleX = this.size / rect.width;
-      const scaleY = this.size / rect.height;
-      return {
-        x: (e.clientX - rect.left) * scaleX,
-        y: (e.clientY - rect.top) * scaleY
-      };
-    };
-
-    this.canvas.addEventListener("pointerdown", (e) => {
+    this.canvas.onpointerdown = (e) => {
       if (this.turn !== "player" || this.isMoving || this.gameOver) return;
-      const pos = getPos(e);
+      const pos = this.getCanvasPos(e);
       const dist = Math.hypot(pos.x - this.striker.x, pos.y - this.striker.y);
-      if (dist <= 36) {
+      if (dist <= 38) {
         this.isAiming = true;
         this.aimStart = { x: this.striker.x, y: this.striker.y };
         this.aimCurrent = pos;
       }
-    });
+    };
+  },
 
-    window.addEventListener("pointermove", (e) => {
-      if (!this.isAiming) return;
-      this.aimCurrent = getPos(e);
-    });
+  releaseAim() {
+    if (!this.isAiming) return;
+    this.isAiming = false;
 
-    window.addEventListener("pointerup", () => {
-      if (!this.isAiming) return;
-      this.isAiming = false;
+    const dx = this.aimStart.x - this.aimCurrent.x;
+    const dy = this.aimStart.y - this.aimCurrent.y;
+    const pullDist = Math.hypot(dx, dy);
 
-      const dx = this.aimStart.x - this.aimCurrent.x;
-      const dy = this.aimStart.y - this.aimCurrent.y;
-      const pullDist = Math.hypot(dx, dy);
-
-      if (pullDist > 12) {
-        const power = Math.min(pullDist, 110) * 0.21;
-        const angle = Math.atan2(dy, dx);
-        this.striker.vx = Math.cos(angle) * power;
-        this.striker.vy = Math.sin(angle) * power;
-        this.isMoving = true;
-        App.playSound("strike");
-      }
-    });
+    if (pullDist > 12) {
+      const power = Math.min(pullDist, 110) * 0.21;
+      const angle = Math.atan2(dy, dx);
+      this.striker.vx = Math.cos(angle) * power;
+      this.striker.vy = Math.sin(angle) * power;
+      this.isMoving = true;
+      App.playSound("strike");
+    }
   },
 
   executeAITurn() {
     if (this.turn !== "ai" || this.gameOver) return;
 
-    // Pick an active AI puck or Queen
     const targets = this.pucks.filter(p => p.active && (p.type === "ai" || p.type === "queen"));
     const target = targets.length > 0 ? targets[Math.floor(Math.random() * targets.length)] : this.pucks.find(p => p.active);
-
     if (!target) return;
 
-    // Position AI striker on top baseline
     this.striker.x = Math.max(80, Math.min(this.size - 80, target.x + (Math.random() * 40 - 20)));
     this.striker.y = 62;
 
@@ -342,7 +339,6 @@ const CarromGame = {
       ...this.pucks.filter(p => p.active).map(p => ({ obj: p, r: this.puckRadius, isStriker: false }))
     ];
 
-    // Move & Wall Bounce
     allBodies.forEach(b => {
       b.obj.x += b.obj.vx;
       b.obj.y += b.obj.vy;
@@ -371,7 +367,6 @@ const CarromGame = {
       }
     });
 
-    // Elastic Circle-Circle Collisions
     for (let i = 0; i < allBodies.length; i++) {
       for (let j = i + 1; j < allBodies.length; j++) {
         const A = allBodies[i];
@@ -408,7 +403,6 @@ const CarromGame = {
       }
     }
 
-    // Pocket Detection
     const pockets = [
       { x: minBound + 11, y: minBound + 11 },
       { x: maxBound - 11, y: minBound + 11 },
@@ -417,7 +411,6 @@ const CarromGame = {
     ];
 
     pockets.forEach(pk => {
-      // Check Striker Foul
       if (this.striker.active && Math.hypot(this.striker.x - pk.x, this.striker.y - pk.y) < this.pocketRadius) {
         this.striker.active = false;
         this.striker.vx = 0;
@@ -426,7 +419,6 @@ const CarromGame = {
         App.playSound("pocket");
       }
 
-      // Check Pucks
       this.pucks.forEach(p => {
         if (p.active && Math.hypot(p.x - pk.x, p.y - pk.y) < this.pocketRadius) {
           p.active = false;
@@ -438,7 +430,6 @@ const CarromGame = {
       });
     });
 
-    // Check if everything stopped
     const anyMoving = allBodies.some(b => b.obj.active && (Math.abs(b.obj.vx) > 0 || Math.abs(b.obj.vy) > 0));
     if (!anyMoving) {
       this.isMoving = false;
@@ -449,10 +440,8 @@ const CarromGame = {
   evaluateTurnRules() {
     let keepTurn = false;
 
-    // Handle Foul (Striker potted)
     if (this.foulCommitted) {
       App.showToast("FOUL! Striker pocketed!");
-      // Return one pocketed puck back to center
       const returnType = this.turn;
       const pocketedPuck = this.pucks.find(p => !p.active && p.type === returnType);
       if (pocketedPuck) {
@@ -462,7 +451,6 @@ const CarromGame = {
       }
       keepTurn = false;
     } else {
-      // Check Queen logic
       if (this.pocketedThisTurn.includes("queen")) {
         this.queenPocketedBy = this.turn;
         this.queenNeedsCover = true;
@@ -470,15 +458,13 @@ const CarromGame = {
         App.showToast("Queen Pocketed! Cover it now!");
       }
 
-      // Check if own puck was pocketed
       if (this.pocketedThisTurn.includes(this.turn)) {
         keepTurn = true;
         if (this.queenNeedsCover && this.queenPocketedBy === this.turn) {
           this.queenNeedsCover = false;
-          App.showToast("Queen Covered! +3 Bonus!");
+          App.showToast("Queen Covered!");
         }
       } else if (this.queenNeedsCover && !this.pocketedThisTurn.includes("queen")) {
-        // Failed to cover queen -> return queen to center
         const q = this.pucks.find(p => p.type === "queen");
         if (q) {
           q.active = true;
@@ -491,7 +477,6 @@ const CarromGame = {
       }
     }
 
-    // Update Scores
     const playerRemaining = this.pucks.filter(p => p.active && p.type === "player").length;
     const aiRemaining = this.pucks.filter(p => p.active && p.type === "ai").length;
 
@@ -501,7 +486,6 @@ const CarromGame = {
     document.getElementById("hud-player-score").textContent = this.playerScore;
     document.getElementById("hud-ai-score").textContent = this.aiScore;
 
-    // Check Win Condition
     if (playerRemaining === 0 && !this.queenNeedsCover) {
       this.endMatch(true);
       return;
@@ -530,14 +514,12 @@ const CarromGame = {
           ${playerWon ? "VICTORY!" : "DEFEAT"}
         </h2>
         <p class="text-sm text-gray-200 mt-1">${playerWon ? `You defeated ${this.arena.opponent.name}!` : `${this.arena.opponent.name} won the match.`}</p>
-        
         <div class="my-4 bg-black/40 rounded-2xl py-3 px-4 border border-amber-400/30">
           <div class="text-xs text-gray-300">Match Prize</div>
           <div class="text-2xl font-black text-amber-300 mt-0.5">
             ${playerWon ? `+${this.arena.prizeCoins.toLocaleString()} 🪙` : "0 🪙"}
           </div>
         </div>
-
         <button onclick="App.closeModal(); App.navigate('lobby');" class="w-full py-3 rounded-xl gold-banner-btn font-extrabold text-[#4a2305] text-base">
           Back to Lobby
         </button>
@@ -552,11 +534,9 @@ const CarromGame = {
 
     ctx.clearRect(0, 0, S, S);
 
-    // 1. Dark Outer Wooden Frame
     ctx.fillStyle = "#2b1307";
     ctx.fillRect(0, 0, S, S);
 
-    // 2. Bright Orange Corner Bumpers
     ctx.fillStyle = "#ff7f00";
     const bumperSize = 38;
     ctx.fillRect(0, 0, bumperSize, bumperSize);
@@ -564,7 +544,6 @@ const CarromGame = {
     ctx.fillRect(0, S - bumperSize, bumperSize, bumperSize);
     ctx.fillRect(S - bumperSize, S - bumperSize, bumperSize, bumperSize);
 
-    // 3. Light Wood Playing Surface
     const woodGrad = ctx.createRadialGradient(S / 2, S / 2, 20, S / 2, S / 2, S * 0.7);
     woodGrad.addColorStop(0, "#ebd0b0");
     woodGrad.addColorStop(0.7, "#d9b38c");
@@ -572,7 +551,6 @@ const CarromGame = {
     ctx.fillStyle = woodGrad;
     ctx.fillRect(F, F, S - F * 2, S - F * 2);
 
-    // Subtle Wood Grain Lines
     ctx.strokeStyle = "rgba(139, 90, 43, 0.08)";
     ctx.lineWidth = 1;
     for (let y = F; y < S - F; y += 6) {
@@ -582,7 +560,6 @@ const CarromGame = {
       ctx.stroke();
     }
 
-    // 4. Four Corner Pockets
     const pockets = [
       { x: F + 11, y: F + 11 },
       { x: S - F - 11, y: F + 11 },
@@ -599,7 +576,6 @@ const CarromGame = {
       ctx.stroke();
     });
 
-    // 5. Center Decorative Circle
     ctx.beginPath();
     ctx.arc(S / 2, S / 2, 54, 0, Math.PI * 2);
     ctx.strokeStyle = "#7a4422";
@@ -612,7 +588,6 @@ const CarromGame = {
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    // 6. Four Double Baselines with Orange Circles
     const drawBaseline = (x1, y1, x2, y2, horizontal) => {
       ctx.strokeStyle = "#6e3b1e";
       ctx.lineWidth = 1.4;
@@ -627,7 +602,6 @@ const CarromGame = {
       }
       ctx.stroke();
 
-      // End Orange Circles
       [{ x: x1, y: y1 }, { x: x2, y: y2 }].forEach(pt => {
         ctx.beginPath();
         ctx.arc(pt.x, pt.y, offset, 0, Math.PI * 2);
@@ -639,18 +613,16 @@ const CarromGame = {
       });
     };
 
-    drawBaseline(76, 62, S - 76, 62, true);       // Top
-    drawBaseline(76, S - 62, S - 76, S - 62, true); // Bottom
-    drawBaseline(62, 76, 62, S - 76, false);      // Left
-    drawBaseline(S - 62, 76, S - 62, S - 76, false);// Right
+    drawBaseline(76, 62, S - 76, 62, true);
+    drawBaseline(76, S - 62, S - 76, S - 62, true);
+    drawBaseline(62, 76, 62, S - 76, false);
+    drawBaseline(S - 62, 76, S - 62, S - 76, false);
 
-    // 7. Draw Pucks (Blue/Yellow Candy vs Black vs Red Queen)
     this.pucks.forEach(p => {
       if (!p.active) return;
       ctx.save();
       ctx.translate(p.x, p.y);
 
-      // Shadow
       ctx.beginPath();
       ctx.arc(1.5, 2, this.puckRadius, 0, Math.PI * 2);
       ctx.fillStyle = "rgba(0,0,0,0.35)";
@@ -660,14 +632,12 @@ const CarromGame = {
       ctx.arc(0, 0, this.puckRadius, 0, Math.PI * 2);
 
       if (p.type === "player") {
-        // Candy Blue & Yellow Striped Puck
         ctx.fillStyle = "#1e90ff";
         ctx.fill();
         ctx.fillStyle = "#ffd32a";
         ctx.fillRect(-4.5, -this.puckRadius + 1, 9, (this.puckRadius - 1) * 2);
         ctx.strokeStyle = "#0c2461";
       } else if (p.type === "ai") {
-        // Glossy Black Puck
         const g = ctx.createRadialGradient(-3, -3, 1, 0, 0, this.puckRadius);
         g.addColorStop(0, "#57606f");
         g.addColorStop(1, "#1e272e");
@@ -675,7 +645,6 @@ const CarromGame = {
         ctx.fill();
         ctx.strokeStyle = "#000";
       } else {
-        // Red Queen
         const g = ctx.createRadialGradient(-3, -3, 1, 0, 0, this.puckRadius);
         g.addColorStop(0, "#ff6b81");
         g.addColorStop(1, "#b33939");
@@ -687,7 +656,6 @@ const CarromGame = {
       ctx.lineWidth = 1.5;
       ctx.stroke();
 
-      // Inner Ring
       ctx.beginPath();
       ctx.arc(0, 0, this.puckRadius * 0.55, 0, Math.PI * 2);
       ctx.strokeStyle = "rgba(255,255,255,0.45)";
@@ -697,21 +665,18 @@ const CarromGame = {
       ctx.restore();
     });
 
-    // 8. Draw Aiming Trajectory & Power Circle
     if (this.isAiming && this.aimStart && this.aimCurrent) {
       const dx = this.aimStart.x - this.aimCurrent.x;
       const dy = this.aimStart.y - this.aimCurrent.y;
       const pull = Math.min(Math.hypot(dx, dy), 110);
       const angle = Math.atan2(dy, dx);
 
-      // Power Ring around Striker
       ctx.beginPath();
       ctx.arc(this.striker.x, this.striker.y, 18 + pull * 0.35, 0, Math.PI * 2);
       ctx.strokeStyle = "rgba(255, 165, 2, 0.75)";
       ctx.lineWidth = 3;
       ctx.stroke();
 
-      // Dotted Aim Line
       ctx.save();
       ctx.setLineDash([6, 6]);
       ctx.beginPath();
@@ -723,12 +688,10 @@ const CarromGame = {
       ctx.restore();
     }
 
-    // 9. Draw Redline Glowing Striker
     if (this.striker && this.striker.active) {
       ctx.save();
       ctx.translate(this.striker.x, this.striker.y);
 
-      // Fiery Aura
       const aura = ctx.createRadialGradient(0, 0, 6, 0, 0, this.strikerRadius + 5);
       aura.addColorStop(0, "#ff4757");
       aura.addColorStop(0.7, "#ffa502");
@@ -738,7 +701,6 @@ const CarromGame = {
       ctx.fillStyle = aura;
       ctx.fill();
 
-      // Striker Core
       ctx.beginPath();
       ctx.arc(0, 0, this.strikerRadius, 0, Math.PI * 2);
       ctx.fillStyle = "#fff";
