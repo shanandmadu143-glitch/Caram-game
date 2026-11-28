@@ -24,11 +24,6 @@ const App = {
       if (bottombar) bottombar.classList.remove("hidden");
 
       this.navigate("lobby");
-
-      const currentUser = window.firebase?.auth?.()?.currentUser;
-      if (!currentUser && window.FirebaseGameAuth && typeof FirebaseGameAuth.showAuthModal === "function") {
-        FirebaseGameAuth.showAuthModal();
-      }
     }, 1300);
   },
 
@@ -108,16 +103,6 @@ const App = {
     if (tab === "lobby") {
       if (window.LobbyView && typeof LobbyView.renderHome === "function") {
         LobbyView.renderHome(viewport);
-      } else {
-        viewport.innerHTML = `
-          <div class="flex-1 w-full flex flex-col items-center justify-center p-4 space-y-4 crimson-bg">
-            <h2 class="font-lilita text-3xl text-amber-300">Carrom Lobby</h2>
-            <button type="button" onclick="App.startMatch('paris', 'Carrom')"
-              class="px-6 py-3 rounded-2xl bg-gradient-to-b from-amber-300 to-amber-500 text-[#3b1c0b] font-black text-base shadow-lg active:scale-95">
-              ▶ Play Match
-            </button>
-          </div>
-        `;
       }
       return;
     }
@@ -132,8 +117,6 @@ const App = {
     if (tab === "friends") {
       if (window.ProfileViews && typeof ProfileViews.renderFriends === "function") {
         ProfileViews.renderFriends(viewport);
-      } else {
-        viewport.innerHTML = `<div class="p-4 text-center text-amber-200">Friends module loading...</div>`;
       }
       return;
     }
@@ -141,16 +124,6 @@ const App = {
     if (tab === "profile") {
       if (window.ProfileViews && typeof ProfileViews.renderProfile === "function") {
         ProfileViews.renderProfile(viewport);
-      } else {
-        const p = window.GameData.player;
-        viewport.innerHTML = `
-          <div class="flex-1 w-full overflow-y-auto p-4 space-y-4 bg-gradient-to-b from-[#3d160b] to-[#1e0803]">
-            <div class="rounded-3xl bg-black/45 border-2 border-amber-400/50 p-5 text-center space-y-3">
-              <div class="text-2xl font-black text-amber-300">${this.escapeHtml(p.name)}</div>
-              <div class="text-xs text-amber-100/80">${p.isGuest ? "Guest Account" : (p.email || "Player Account")}</div>
-            </div>
-          </div>
-        `;
       }
       return;
     }
