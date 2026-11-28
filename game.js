@@ -1,3 +1,36 @@
+function getSafeAvatarSrc(avatarValue) {
+  if (!avatarValue) {
+    return "data:image/svg+xml;utf8," + encodeURIComponent(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">
+        <defs>
+          <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#f59e0b"/>
+            <stop offset="100%" stop-color="#78350f"/>
+          </linearGradient>
+        </defs>
+        <rect width="80" height="80" rx="14" fill="url(#bg)"/>
+        <circle cx="40" cy="30" r="14" fill="#fde68a"/>
+        <path d="M16 72c2-15 12-23 24-23s22 8 24 23" fill="#1e293b"/>
+        <path d="M18 24l22-12 22 12-22 6z" fill="#111827"/>
+      </svg>
+    `);
+  }
+
+  const trimmed = String(avatarValue).trim();
+  if (trimmed.startsWith("<svg")) {
+    return "data:image/svg+xml;utf8," + encodeURIComponent(trimmed);
+  }
+  return trimmed.replace(/"/g, "&quot;");
+}
+
+function escapeHtmlText(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
 const CarromGame = {
   canvas: null,
   ctx: null,
@@ -62,54 +95,56 @@ const CarromGame = {
     this.queenCovered = false;
     this.tick = 0;
 
+    const playerAvatarSrc = getSafeAvatarSrc(GameData?.player?.avatarSvg);
+    const playerNameEscaped = escapeHtmlText(GameData?.player?.name || "wasana");
+    const opponentNameEscaped = escapeHtmlText(arena?.opponent?.name || "Opponent");
+    const modeEscaped = escapeHtmlText(mode);
+    const prizeCoinsFormatted = Number(arena?.prizeCoins || 0).toLocaleString();
+
     container.innerHTML = `
       <div class="relative flex-1 w-full crimson-bg flex flex-col justify-between py-2.5 px-3 select-none overflow-hidden">
 
         <!-- Top Match HUD -->
-        <div class="w-full max-w-xl mx-auto flex items-start justify-between z-20 shrink-0 gap-2">
+        <div class="w-full max-w-xl mx-auto flex items-center justify-between z-20 shrink-0 gap-1.5">
           <!-- Player HUD -->
-          <div class="flex flex-col items-start min-w-0">
-            <div class="flex items-center space-x-2">
-              <div id="hud-player-box" class="relative w-12 h-12 rounded-xl p-0.5 bg-gradient-to-b from-amber-300 via-amber-500 to-amber-800 ring-2 ring-emerald-400 shadow-[0_4px_12px_rgba(16,185,129,0.45)] shrink-0">
-                <img src="${GameData.player.avatarSvg}" class="w-full h-full rounded-[10px] object-cover" />
-                <span class="absolute -bottom-1 -left-1 text-xs drop-shadow">🎃</span>
-                <span id="queen-badge-player" class="hidden absolute -top-1.5 -right-1.5 px-1.5 py-0.2 rounded-full bg-rose-600 text-[9px] font-black text-white border border-amber-200 shadow">👑Q</span>
-              </div>
-              <div class="min-w-0">
-                <div class="text-xs font-extrabold text-white drop-shadow truncate">${GameData.player.name}</div>
-                <div class="flex items-center space-x-1.5 mt-0.5">
-                  <span id="hud-player-score" class="text-lg font-black text-white leading-none drop-shadow">0</span>
-                  <span class="w-4 h-4 rounded-full bg-gradient-to-r from-sky-500 via-amber-300 to-sky-500 border border-white inline-block shadow"></span>
-                  <span id="hud-player-rem" class="text-[10px] font-bold text-amber-200/80"></span>
-                </div>
+          <div class="flex items-center space-x-1.5 min-w-0 flex-1">
+            <div id="hud-player-box" class="relative w-11 h-11 rounded-xl p-0.5 bg-gradient-to-b from-amber-300 via-amber-500 to-amber-800 ring-2 ring-emerald-400 shadow-[0_4px_12px_rgba(16,185,129,0.45)] shrink-0">
+              <img src="${playerAvatarSrc}" alt="${playerNameEscaped}" class="w-full h-full rounded-[10px] object-cover block bg-amber-900" />
+              <span class="absolute -bottom-1 -left-1 text-[11px] leading-none drop-shadow">🎃</span>
+              <span id="queen-badge-player" class="hidden absolute -top-1.5 -right-1.5 px-1 py-0.2 rounded-full bg-rose-600 text-[9px] font-black text-white border border-amber-200 shadow">👑Q</span>
+            </div>
+            <div class="min-w-0">
+              <div class="text-[11px] font-extrabold text-white drop-shadow truncate">${playerNameEscaped}</div>
+              <div class="flex items-center space-x-1 mt-0.5">
+                <span id="hud-player-score" class="text-base font-black text-white leading-none drop-shadow">0</span>
+                <span class="w-3.5 h-3.5 rounded-full bg-gradient-to-r from-sky-500 via-amber-300 to-sky-500 border border-white inline-block shadow shrink-0"></span>
+                <span id="hud-player-rem" class="text-[9px] font-bold text-amber-200/85 whitespace-nowrap"></span>
               </div>
             </div>
           </div>
 
           <!-- Pot & Mode Pill -->
-          <div class="flex flex-col items-center shrink-0 bg-black/35 backdrop-blur-sm px-3 py-1 rounded-2xl border border-amber-400/30 shadow-inner">
+          <div class="flex flex-col items-center shrink-0 bg-black/45 backdrop-blur-sm px-2.5 py-1 rounded-2xl border border-amber-400/35 shadow-inner">
             <div class="flex items-center space-x-1">
-              <span class="text-xl leading-none drop-shadow">🪙</span>
-              <span class="text-base font-black text-amber-300 tracking-wide drop-shadow">${arena.prizeCoins.toLocaleString()}</span>
+              <span class="text-base leading-none drop-shadow">🪙</span>
+              <span class="text-sm font-black text-amber-300 tracking-wide drop-shadow whitespace-nowrap">${prizeCoinsFormatted}</span>
             </div>
-            <div class="text-[10px] font-extrabold text-amber-100/90 uppercase tracking-wider">${mode}</div>
+            <div class="text-[9px] font-extrabold text-amber-100/90 uppercase tracking-wider whitespace-nowrap">${modeEscaped}</div>
           </div>
 
           <!-- Opponent HUD -->
-          <div class="flex flex-col items-end min-w-0">
-            <div class="flex items-center space-x-2">
-              <div class="text-right min-w-0">
-                <div class="text-xs font-extrabold text-white drop-shadow truncate">${arena.opponent.name}</div>
-                <div class="flex items-center justify-end space-x-1.5 mt-0.5">
-                  <span id="hud-ai-rem" class="text-[10px] font-bold text-amber-200/80"></span>
-                  <span class="w-4 h-4 rounded-full bg-gradient-to-b from-slate-600 to-slate-950 border border-slate-300 inline-block shadow"></span>
-                  <span id="hud-ai-score" class="text-lg font-black text-white leading-none drop-shadow">0</span>
-                </div>
+          <div class="flex items-center justify-end space-x-1.5 min-w-0 flex-1">
+            <div class="text-right min-w-0">
+              <div class="text-[11px] font-extrabold text-white drop-shadow truncate">${opponentNameEscaped}</div>
+              <div class="flex items-center justify-end space-x-1 mt-0.5">
+                <span id="hud-ai-rem" class="text-[9px] font-bold text-amber-200/85 whitespace-nowrap"></span>
+                <span class="w-3.5 h-3.5 rounded-full bg-gradient-to-b from-slate-600 to-slate-950 border border-slate-300 inline-block shadow shrink-0"></span>
+                <span id="hud-ai-score" class="text-base font-black text-white leading-none drop-shadow">0</span>
               </div>
-              <div id="hud-ai-box" class="relative w-12 h-12 rounded-xl p-0.5 bg-gradient-to-b from-amber-300 via-amber-500 to-amber-800 shadow-lg overflow-visible shrink-0">
-                <div class="w-full h-full rounded-[10px] bg-gradient-to-tr from-amber-800 to-yellow-500 flex items-center justify-center text-2xl overflow-hidden">🧑🏽‍🎤</div>
-                <span id="queen-badge-ai" class="hidden absolute -top-1.5 -left-1.5 px-1.5 py-0.2 rounded-full bg-rose-600 text-[9px] font-black text-white border border-amber-200 shadow">👑Q</span>
-              </div>
+            </div>
+            <div id="hud-ai-box" class="relative w-11 h-11 rounded-xl p-0.5 bg-gradient-to-b from-amber-300 via-amber-500 to-amber-800 shadow-lg shrink-0">
+              <div class="w-full h-full rounded-[10px] bg-gradient-to-tr from-amber-800 to-yellow-500 flex items-center justify-center text-xl overflow-hidden">🧑🏽‍🎤</div>
+              <span id="queen-badge-ai" class="hidden absolute -top-1.5 -left-1.5 px-1 py-0.2 rounded-full bg-rose-600 text-[9px] font-black text-white border border-amber-200 shadow">👑Q</span>
             </div>
           </div>
         </div>
@@ -154,7 +189,7 @@ const CarromGame = {
         <!-- Chat Drawer -->
         <div id="chat-drawer" class="hidden absolute bottom-16 left-3 bg-[#3d1e0d]/95 backdrop-blur-md border-2 border-amber-400 rounded-2xl p-2.5 grid grid-cols-2 gap-1.5 z-30 shadow-2xl">
           ${["Well played!", "Nice shot! 🔥", "Oops! 😅", "Good luck!", "Cover Queen! 👑", "Thanks! 🙌"].map(msg => `
-            <button onclick="CarromGame.sendChat('${msg}')" class="bg-[#5c3018] hover:bg-[#7a4222] text-white text-xs font-bold px-2.5 py-1.5 rounded-lg text-left transition">${msg}</button>
+            <button onclick="CarromGame.sendChat('${escapeHtmlText(msg)}')" class="bg-[#5c3018] hover:bg-[#7a4222] text-white text-xs font-bold px-2.5 py-1.5 rounded-lg text-left transition">${escapeHtmlText(msg)}</button>
           `).join('')}
         </div>
 
@@ -249,7 +284,6 @@ const CarromGame = {
     const ring1R = this.puckRadius * 2.12;
     const ring2R = ring1R * 1.96;
 
-    // Queen for Carrom & Freestyle modes
     if (this.mode !== "Disc Pool") {
       this.pucks.push({
         x: cx,
@@ -635,8 +669,6 @@ const CarromGame = {
   returnPuckToCenter(puck) {
     const cx = this.size / 2;
     const cy = this.size / 2;
-    let rx = cx;
-    let ry = cy;
     const step = 8;
     for (let radius = 0; radius <= 70; radius += step) {
       for (let ang = 0; ang < Math.PI * 2; ang += Math.PI / 4) {
@@ -644,11 +676,9 @@ const CarromGame = {
         const ty = cy + Math.sin(ang) * radius;
         const blocked = this.pucks.some(other => other !== puck && other.active && Math.hypot(other.x - tx, other.y - ty) < this.puckRadius * 2.1);
         if (!blocked) {
-          rx = tx;
-          ry = ty;
           puck.active = true;
-          puck.x = rx;
-          puck.y = ry;
+          puck.x = tx;
+          puck.y = ty;
           puck.vx = 0;
           puck.vy = 0;
           return;
@@ -666,20 +696,13 @@ const CarromGame = {
     let keepTurn = false;
     const currentTurn = this.turn;
 
-    // International Carrom Foul Handling (Striker pocketed -> penalty puck returned if available)
     if (this.foulCommitted) {
       App.showToast("FOUL! Striker pocketed — Penalty puck returned.");
       const pocketedOwn = this.pucks.find(p => !p.active && p.type === currentTurn);
       if (pocketedOwn) {
         this.returnPuckToCenter(pocketedOwn);
       }
-      // If Queen was pocketed on a foul turn, return Queen to center
-      if (this.pocketedThisTurn.includes("queen")) {
-        const q = this.pucks.find(p => p.type === "queen");
-        if (q) this.returnPuckToCenter(q);
-        this.queenNeedsCover = false;
-        this.queenPocketedBy = null;
-      } else if (this.queenNeedsCover && this.queenPocketedBy === currentTurn) {
+      if (this.pocketedThisTurn.includes("queen") || (this.queenNeedsCover && this.queenPocketedBy === currentTurn)) {
         const q = this.pucks.find(p => p.type === "queen");
         if (q) this.returnPuckToCenter(q);
         this.queenNeedsCover = false;
@@ -696,7 +719,6 @@ const CarromGame = {
       if (pocketedQueen) {
         this.queenPocketedBy = currentTurn;
         if (pocketedOwnPuck) {
-          // Queen + own puck potted on same shot = immediate cover!
           this.queenNeedsCover = false;
           this.queenCovered = true;
           keepTurn = true;
@@ -715,7 +737,6 @@ const CarromGame = {
           App.showToast("Queen Covered! 👑");
         }
       } else {
-        // No own puck potted this turn
         if (this.queenNeedsCover && this.queenPocketedBy === currentTurn) {
           const q = this.pucks.find(p => p.type === "queen");
           if (q) this.returnPuckToCenter(q);
@@ -760,7 +781,6 @@ const CarromGame = {
     const queenPocketed = queenPuck && !queenPuck.active && this.queenCovered;
 
     if (this.mode === "Freestyle") {
-      // In Freestyle, each pocketed puck = 1 pt, Queen = 3 pts for whoever covered it
       const pocketedPlayer = this.pucks.filter(p => !p.active && p.type === "player").length;
       const pocketedAi = this.pucks.filter(p => !p.active && p.type === "ai").length;
       this.playerScore = pocketedPlayer + pocketedAi + (queenPocketed && this.queenPocketedBy === "player" ? 3 : 0);
@@ -802,11 +822,11 @@ const CarromGame = {
         <h2 class="font-lilita text-3xl ${playerWon ? "text-amber-300" : "text-red-400"} tracking-wide">
           ${playerWon ? "VICTORY!" : "DEFEAT"}
         </h2>
-        <p class="text-sm text-gray-200 mt-1">${playerWon ? `You defeated ${this.arena.opponent.name}!` : `${this.arena.opponent.name} won the match.`}</p>
+        <p class="text-sm text-gray-200 mt-1">${playerWon ? `You defeated ${escapeHtmlText(this.arena.opponent.name)}!` : `${escapeHtmlText(this.arena.opponent.name)} won the match.`}</p>
         <div class="my-4 bg-black/40 rounded-2xl py-3 px-4 border border-amber-400/30">
           <div class="text-xs text-gray-300">Match Prize</div>
           <div class="text-2xl font-black text-amber-300 mt-0.5">
-            ${playerWon ? `+${this.arena.prizeCoins.toLocaleString()} 🪙` : "0 🪙"}
+            ${playerWon ? `+${Number(this.arena.prizeCoins || 0).toLocaleString()} 🪙` : "0 🪙"}
           </div>
         </div>
         <button onclick="App.closeModal(); App.navigate('lobby');" class="w-full py-3 rounded-xl gold-banner-btn font-extrabold text-[#4a2305] text-base">
@@ -824,7 +844,6 @@ const CarromGame = {
 
     ctx.clearRect(0, 0, S, S);
 
-    // 1. 3D Outer Rosewood Frame
     const frameGrad = ctx.createLinearGradient(0, 0, S, S);
     frameGrad.addColorStop(0, "#4d230d");
     frameGrad.addColorStop(0.5, "#2d1306");
@@ -836,7 +855,6 @@ const CarromGame = {
     ctx.lineWidth = 2;
     ctx.strokeRect(1, 1, S - 2, S - 2);
 
-    // 2. Glossy Orange Corner Bumpers
     const bumperSize = 38;
     const corners = [
       [0, 0],
@@ -853,7 +871,6 @@ const CarromGame = {
       ctx.fillRect(bx, by, bumperSize, bumperSize);
     });
 
-    // 3. Birch / Maple Wood Playing Surface + Inner Cushion Shadow
     const woodGrad = ctx.createRadialGradient(S / 2, S / 2, 12, S / 2, S / 2, S * 0.72);
     woodGrad.addColorStop(0, "#f5deb9");
     woodGrad.addColorStop(0.62, "#e1ba8d");
@@ -865,7 +882,6 @@ const CarromGame = {
     ctx.lineWidth = 3.5;
     ctx.strokeRect(F + 1, F + 1, S - F * 2 - 2, S - F * 2 - 2);
 
-    // Subtle Wood Grain Lines
     ctx.strokeStyle = "rgba(115, 65, 25, 0.08)";
     ctx.lineWidth = 1;
     for (let y = F + 4; y < S - F; y += 6) {
@@ -875,7 +891,6 @@ const CarromGame = {
       ctx.stroke();
     }
 
-    // 4. Four Deep Corner Pockets with Mesh/Depth Shading
     const pockets = [
       { x: F + 11, y: F + 11 },
       { x: S - F - 11, y: F + 11 },
@@ -896,7 +911,6 @@ const CarromGame = {
       ctx.stroke();
     });
 
-    // 5. Center Compass / Rosette Emblem
     ctx.beginPath();
     ctx.arc(S / 2, S / 2, 56, 0, Math.PI * 2);
     ctx.strokeStyle = "#7a4422";
@@ -909,7 +923,6 @@ const CarromGame = {
     ctx.lineWidth = 1.2;
     ctx.stroke();
 
-    // 8-point subtle star inside center circle
     ctx.save();
     ctx.translate(S / 2, S / 2);
     ctx.strokeStyle = "rgba(122, 68, 34, 0.25)";
@@ -929,7 +942,6 @@ const CarromGame = {
     ctx.lineWidth = 1.8;
     ctx.stroke();
 
-    // 6. Four Double Baselines with Orange End Circles
     const drawBaseline = (x1, y1, x2, y2, horizontal) => {
       ctx.strokeStyle = "#6e3b1e";
       ctx.lineWidth = 1.4;
@@ -963,13 +975,11 @@ const CarromGame = {
     drawBaseline(62, this.minBaselineX, 62, this.maxBaselineX, false);
     drawBaseline(S - 62, this.minBaselineX, S - 62, this.maxBaselineX, false);
 
-    // 7. Enhanced 3D Glossy Pucks (Candy Blue/Gold, Obsidian Black, Ruby Queen)
     this.pucks.forEach(p => {
       if (!p.active) return;
       ctx.save();
       ctx.translate(p.x, p.y);
 
-      // Contact Shadow
       ctx.beginPath();
       ctx.arc(1.8, 2.6, this.puckRadius, 0, Math.PI * 2);
       ctx.fillStyle = "rgba(0,0,0,0.42)";
@@ -982,7 +992,6 @@ const CarromGame = {
       ctx.rotate(p.spin || 0);
 
       if (p.type === "player") {
-        // Candy Blue & Gold Striped Puck
         ctx.fillStyle = "#1e90ff";
         ctx.fillRect(-this.puckRadius, -this.puckRadius, this.puckRadius * 2, this.puckRadius * 2);
         const stripeGrad = ctx.createLinearGradient(-5, 0, 5, 0);
@@ -992,7 +1001,6 @@ const CarromGame = {
         ctx.fillStyle = stripeGrad;
         ctx.fillRect(-5, -this.puckRadius, 10, this.puckRadius * 2);
       } else if (p.type === "ai") {
-        // Matte/Gloss Obsidian Black Puck
         const g = ctx.createRadialGradient(-3.5, -3.5, 1.5, 0, 0, this.puckRadius);
         g.addColorStop(0, "#64748b");
         g.addColorStop(0.55, "#1e293b");
@@ -1000,7 +1008,6 @@ const CarromGame = {
         ctx.fillStyle = g;
         ctx.fillRect(-this.puckRadius, -this.puckRadius, this.puckRadius * 2, this.puckRadius * 2);
       } else {
-        // Crimson Queen Puck with Gold Core
         const g = ctx.createRadialGradient(-3.5, -3.5, 1.5, 0, 0, this.puckRadius);
         g.addColorStop(0, "#ff8595");
         g.addColorStop(0.55, "#e11d48");
@@ -1009,14 +1016,12 @@ const CarromGame = {
         ctx.fillRect(-this.puckRadius, -this.puckRadius, this.puckRadius * 2, this.puckRadius * 2);
       }
 
-      // Specular Glass Highlight
       ctx.beginPath();
       ctx.arc(-3.2, -3.2, this.puckRadius * 0.62, 0, Math.PI * 2);
       ctx.fillStyle = "rgba(255,255,255,0.22)";
       ctx.fill();
       ctx.restore();
 
-      // Outer Rim & Engraved Inner Ring
       ctx.beginPath();
       ctx.arc(0, 0, this.puckRadius, 0, Math.PI * 2);
       ctx.lineWidth = 1.6;
@@ -1032,7 +1037,6 @@ const CarromGame = {
       ctx.restore();
     });
 
-    // 8. Aiming Trajectory & Power Arc
     if (this.isAiming && this.aimStart && this.aimCurrent && this.striker.active) {
       const dx = this.aimStart.x - this.aimCurrent.x;
       const dy = this.aimStart.y - this.aimCurrent.y;
@@ -1063,7 +1067,6 @@ const CarromGame = {
       ctx.restore();
     }
 
-    // 9. Enhanced Fiery "Redline" Striker
     if (this.striker && this.striker.active) {
       ctx.save();
       ctx.translate(this.striker.x, this.striker.y);
@@ -1078,7 +1081,6 @@ const CarromGame = {
       ctx.fillStyle = aura;
       ctx.fill();
 
-      // Ivory/Gold Outer Body
       const sGrad = ctx.createRadialGradient(-3, -3, 2, 0, 0, this.strikerRadius);
       sGrad.addColorStop(0, "#ffffff");
       sGrad.addColorStop(0.7, "#ffeaa7");
@@ -1091,7 +1093,6 @@ const CarromGame = {
       ctx.strokeStyle = "#ff2e4c";
       ctx.stroke();
 
-      // Dark Carbon Core & Fiery Gem
       ctx.beginPath();
       ctx.arc(0, 0, this.strikerRadius * 0.62, 0, Math.PI * 2);
       ctx.fillStyle = "#1e272e";
@@ -1105,7 +1106,6 @@ const CarromGame = {
       ctx.restore();
     }
 
-    // 10. Particles & Floating Callouts
     this.particles.forEach(pt => {
       ctx.save();
       ctx.globalAlpha = Math.max(0, pt.life);
