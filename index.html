@@ -3,1195 +3,171 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Carrom Pool - Gameplay Screen</title>
+  <title>Carrom Pool</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Pacifico&display=swap" rel="stylesheet">
-  <script src="./firebase.js"></script>
-  <script src="./arena.js"></script>
-  <style>
-    * {
-      box-sizing: border-box;
-      user-select: none;
-      -webkit-user-select: none;
-      -webkit-tap-highlight-color: transparent;
-    }
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      background-color: #160402;
-      font-family: 'Fredoka', sans-serif;
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .mahogany-bg {
-      background: radial-gradient(circle at 50% 42%, #6e1b11 0%, #450e08 55%, #260704 100%);
-    }
-    .wood-panel {
-      background: linear-gradient(180deg, #74391a 0%, #4b210d 100%);
-      border: 2px solid #9c562e;
-      box-shadow: 0 4px 0 #260d04, inset 0 1px 1px rgba(255, 222, 173, 0.3);
-    }
-    .wood-slider-track {
-      background: linear-gradient(180deg, #3b1909 0%, #5c270e 100%);
-      border: 2px solid #8a4924;
-      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.75);
-    }
-    .gold-gloss-btn {
-      background: linear-gradient(180deg, #fff078 0%, #fbbf24 45%, #d97706 100%);
-      border: 2px solid #fef9c3;
-      box-shadow: 0 4px 0 #78350f, 0 6px 12px rgba(0, 0, 0, 0.6), inset 0 2px 3px rgba(255, 255, 255, 0.75);
-    }
-    .gold-gloss-btn:active {
-      transform: translateY(2px);
-      box-shadow: 0 2px 0 #78350f, 0 3px 6px rgba(0, 0, 0, 0.5);
-    }
-    .green-gloss-btn {
-      background: linear-gradient(180deg, #4ade80 0%, #16a34a 65%, #15803d 100%);
-      border: 2px solid #bbf7d0;
-      box-shadow: 0 4px 0 #052e16;
-    }
-    .green-gloss-btn:active {
-      transform: translateY(2px);
-      box-shadow: 0 2px 0 #052e16;
-    }
-    .text-outline {
-      text-shadow: 0 2px 0 #240903, -1.5px -1.5px 0 #240903, 1.5px -1.5px 0 #240903, -1.5px 1.5px 0 #240903, 1.5px 1.5px 0 #240903;
-    }
-    .text-outline-sm {
-      text-shadow: 0 1.5px 0 #1d0702, -1px -1px 0 #1d0702, 1px -1px 0 #1d0702, -1px 1px 0 #1d0702, 1px 1px 0 #1d0702;
-    }
-  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Lilita+One&family=Pacifico&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
 </head>
-<body>
-  <div id="root" class="w-full h-full flex items-center justify-center"></div>
+<body class="bg-[#120402] text-white select-none overflow-hidden flex items-center justify-center h-screen w-screen">
 
-  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
-  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
-  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <!-- Mobile App Container -->
+  <div id="app-container" class="relative w-full max-w-[430px] h-full sm:h-[92vh] sm:max-h-[860px] sm:rounded-[28px] sm:border-[4px] sm:border-[#5e3820] shadow-[0_0_50px_rgba(0,0,0,0.9)] overflow-hidden flex flex-col bg-[#2b0805]">
 
-  <script type="text/babel">
-    const { useState, useEffect, useRef } = React;
-
-    // ==========================================
-    // AUDIO SOUND FX
-    // ==========================================
-    class SoundFX {
-      constructor() {
-        this.ctx = null;
-      }
-      init() {
-        if (!this.ctx) {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (AudioCtx) this.ctx = new AudioCtx();
-        }
-        if (this.ctx && this.ctx.state === 'suspended') {
-          this.ctx.resume();
-        }
-      }
-      playClick() {
-        this.init();
-        if (!this.ctx) return;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(540, this.ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(190, this.ctx.currentTime + 0.06);
-        gain.gain.setValueAtTime(0.16, this.ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.06);
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start();
-        osc.stop(this.ctx.currentTime + 0.06);
-      }
-      playCollision(intensity = 0.5) {
-        this.init();
-        if (!this.ctx) return;
-        const vol = Math.min(1, Math.max(0.05, intensity));
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(330 + vol * 240, this.ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(95, this.ctx.currentTime + 0.055);
-        gain.gain.setValueAtTime(vol * 0.32, this.ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.055);
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start();
-        osc.stop(this.ctx.currentTime + 0.055);
-      }
-      playPocket() {
-        this.init();
-        if (!this.ctx) return;
-        const now = this.ctx.currentTime;
-        [440, 587.33, 880].forEach((freq, idx) => {
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(freq, now + idx * 0.05);
-          gain.gain.setValueAtTime(0.18, now + idx * 0.05);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.05 + 0.16);
-          osc.connect(gain);
-          gain.connect(this.ctx.destination);
-          osc.start(now + idx * 0.05);
-          osc.stop(now + idx * 0.05 + 0.16);
-        });
-      }
-      playWin() {
-        this.init();
-        if (!this.ctx) return;
-        const now = this.ctx.currentTime;
-        [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(freq, now + idx * 0.09);
-          gain.gain.setValueAtTime(0.22, now + idx * 0.09);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.32);
-          osc.connect(gain);
-          gain.connect(this.ctx.destination);
-          osc.start(now + idx * 0.09);
-          osc.stop(now + idx * 0.09 + 0.32);
-        });
-      }
-    }
-    const sfx = new SoundFX();
-
-    // ==========================================
-    // BADGES & ICONS
-    // ==========================================
-    const LKFlagBadge = () => (
-      <div className="w-4 h-3 rounded-[2px] border border-amber-200/80 overflow-hidden flex shadow-xs shrink-0" title="LK">
-        <div className="w-[16%] h-full bg-emerald-700"></div>
-        <div className="w-[14%] h-full bg-orange-500"></div>
-        <div className="w-[70%] h-full bg-red-900 flex items-center justify-center">
-          <div className="w-1.5 h-1.5 rounded-full bg-yellow-400"></div>
+    <!-- 1. SPLASH SCREEN -->
+    <div id="screen-splash" class="absolute inset-0 z-50 flex flex-col items-center justify-between py-12 px-6 splash-bg transition-opacity duration-500">
+      <div class="mt-8 flex flex-col items-center relative">
+        <!-- Glow -->
+        <div class="absolute -top-6 w-48 h-32 bg-orange-500/35 blur-2xl rounded-full"></div>
+        <!-- Two Pucks behind logo -->
+        <div class="flex items-center justify-center -mb-5 z-10 space-x-1">
+          <div class="w-14 h-10 rounded-full bg-gradient-to-b from-[#3b3b3b] via-[#1a1a1a] to-black border-2 border-gray-500 shadow-lg flex items-center justify-center transform -rotate-12">
+            <div class="w-8 h-5 rounded-full border border-gray-600"></div>
+          </div>
+          <div class="w-14 h-10 rounded-full bg-gradient-to-b from-white via-gray-200 to-gray-400 border-2 border-white shadow-lg flex items-center justify-center transform rotate-12">
+            <div class="w-8 h-5 rounded-full border border-gray-300"></div>
+          </div>
+        </div>
+        <!-- Glossy Badge -->
+        <div class="relative z-20 px-7 py-2 rounded-full bg-gradient-to-b from-[#3d4db7] via-[#262b7a] to-[#1a174d] border-[3.5px] border-[#f6b93b] shadow-[0_8px_20px_rgba(0,0,0,0.7),inset_0_2px_4px_rgba(255,255,255,0.4)]">
+          <h1 class="font-lilita text-4xl tracking-wider text-transparent bg-clip-text bg-gradient-to-b from-[#fff380] via-[#ffcc00] to-[#e67e00] drop-shadow-[0_3px_0_#7a2e00]">
+            CARROM
+          </h1>
+        </div>
+        <!-- Cursive Pool -->
+        <div class="relative z-30 -mt-3">
+          <span class="font-pacifico text-4xl text-[#e52521] drop-shadow-[0_3px_0_#ffffff] stroke-white" style="-webkit-text-stroke: 1.5px white;">
+            Pool
+          </span>
         </div>
       </div>
-    );
 
-    const GoldCoinStackIcon = () => (
-      <div className="relative w-7 h-7 flex items-center justify-center shrink-0">
-        <div className="w-5 h-5 rounded-full bg-amber-600 border border-amber-950 translate-y-1 -translate-x-0.5 flex items-center justify-center shadow">
-          <span className="text-[9px] font-black text-amber-200">🪙</span>
+      <!-- Center Spinner with Striker -->
+      <div class="flex flex-col items-center my-auto">
+        <div class="relative w-20 h-20 flex items-center justify-center">
+          <div class="absolute inset-0 rounded-full border-[5px] border-transparent border-t-white border-r-white border-b-white animate-spin"></div>
+          <div class="w-11 h-11 rounded-full bg-gradient-to-tr from-[#ff9f43] via-[#feca57] to-[#fff] border-2 border-[#d35400] shadow-inner flex items-center justify-center">
+            <div class="w-7 h-7 rounded-full border border-dashed border-[#c0392b] flex items-center justify-center">
+              <div class="w-2.5 h-2.5 rounded-full bg-[#e67e22]"></div>
+            </div>
+          </div>
         </div>
-        <div className="w-6 h-6 rounded-full bg-gradient-to-b from-yellow-200 via-yellow-400 to-amber-600 border border-amber-900 -translate-y-0.5 flex items-center justify-center shadow-md">
-          <span className="text-xs font-black text-amber-950">$</span>
+        <p class="mt-4 text-lg font-semibold tracking-wide text-white drop-shadow">Connecting...</p>
+      </div>
+
+      <!-- Tip Banner & Miniclip Footer -->
+      <div class="w-full flex flex-col items-center space-y-6">
+        <div class="w-full py-2.5 px-4 rounded-xl bg-black/45 border border-white/10 text-center">
+          <p class="text-xs sm:text-sm font-medium text-gray-100">Tip: Win exclusive rewards with Carrom Pass</p>
+        </div>
+        <div class="flex flex-col items-center opacity-95">
+          <span class="font-lilita text-2xl tracking-widest text-white">MINICLIP</span>
+          <div class="flex items-center space-x-1 text-[10px] font-bold tracking-widest text-gray-200 -mt-1">
+            <span class="bg-white text-[#2b0805] px-1 rounded-xs text-[8px]">▶</span>
+            <span>PLAY GAMES</span>
+          </div>
         </div>
       </div>
-    );
-
-    const PlayerPuckIndicator = ({ puck }) => (
-      <div
-        style={{ backgroundColor: puck.primary, borderColor: puck.secondary }}
-        className="w-4 h-4 rounded-full border-2 shadow-sm shrink-0"
-      />
-    );
-
-    const AIPuckIndicator = () => (
-      <div className="w-4 h-4 rounded-full bg-slate-900 border-2 border-slate-400 shadow-sm shrink-0" />
-    );
-
-    // ==========================================
-    // BUILT-IN 340x340 CARROM BOARD ENGINE
-    // ==========================================
-    class CarromBoard340 {
-      constructor(canvas, options = {}) {
-        this.canvas = canvas;
-        this.ctx = canvas.getContext('2d');
-
-        this.size = 340;
-        this.borderW = 24;
-        this.pocketR = 17.5;
-        this.baselineYPlayer = 266;
-        this.baselineYAI = 74;
-        this.minBaselineX = 82;
-        this.maxBaselineX = 258;
-
-        this.mode = options.mode || 'carrom';
-        this.strikerSpec = options.striker || {
-          force: 8,
-          aim: 8,
-          color1: '#ff4d1a',
-          color2: '#ffd500',
-          core: '#1e1b18'
-        };
-        this.puckSpec = options.puck || {
-          primary: '#2563eb',
-          secondary: '#facc15'
-        };
-        this.sound = options.sound || null;
-
-        this.onScoreChange = options.onScoreChange || (() => {});
-        this.onTurnChange = options.onTurnChange || (() => {});
-        this.onBannerChange = options.onBannerChange || (() => {});
-        this.onMatchOver = options.onMatchOver || (() => {});
-
-        this.pockets = [
-          { x: this.borderW + 9, y: this.borderW + 9 },
-          { x: this.size - this.borderW - 9, y: this.borderW + 9 },
-          { x: this.borderW + 9, y: this.size - this.borderW - 9 },
-          { x: this.size - this.borderW - 9, y: this.size - this.borderW - 9 }
-        ];
-
-        this.totalTarget = 6;
-        this.rafId = null;
-        this.aiTimerId = null;
-        this.endTimerId = null;
-
-        this.state = {
-          pucks: [],
-          striker: { x: 170, y: this.baselineYPlayer, vx: 0, vy: 0, r: 13, pocketed: false },
-          turn: 'player',
-          lastShooter: 'player',
-          isDragging: false,
-          dragPos: { x: 170, y: this.baselineYPlayer },
-          pocketedThisTurn: [],
-          queenPendingCover: false
-        };
-
-        this._bindEvents();
-        this.setupBoard();
-        this.loop();
-      }
-
-      setupBoard() {
-        clearTimeout(this.aiTimerId);
-        clearTimeout(this.endTimerId);
-
-        const cx = this.size / 2;
-        const cy = this.size / 2;
-        const r = 9.6;
-        const pucks = [];
-
-        if (this.mode === 'carrom' || this.mode === 'freestyle') {
-          pucks.push({ id: 'queen', type: 'queen', x: cx, y: cy, vx: 0, vy: 0, r, pocketed: false });
-        }
-
-        for (let i = 0; i < 6; i++) {
-          const ang = (i * Math.PI) / 3;
-          const dist = r * 2.15;
-          pucks.push({
-            id: `in_${i}`,
-            type: i % 2 === 0 ? 'player' : 'opp',
-            x: cx + Math.cos(ang) * dist,
-            y: cy + Math.sin(ang) * dist,
-            vx: 0,
-            vy: 0,
-            r,
-            pocketed: false
-          });
-        }
-
-        for (let i = 0; i < 6; i++) {
-          const ang = (i * Math.PI) / 3 + Math.PI / 6;
-          const dist = r * 4.15;
-          pucks.push({
-            id: `out_${i}`,
-            type: i % 2 === 0 ? 'opp' : 'player',
-            x: cx + Math.cos(ang) * dist,
-            y: cy + Math.sin(ang) * dist,
-            vx: 0,
-            vy: 0,
-            r,
-            pocketed: false
-          });
-        }
-
-        this.state.pucks = pucks;
-        this.state.striker = { x: cx, y: this.baselineYPlayer, vx: 0, vy: 0, r: 13, pocketed: false };
-        this.state.turn = 'player';
-        this.state.lastShooter = 'player';
-        this.state.isDragging = false;
-        this.state.pocketedThisTurn = [];
-        this.state.queenPendingCover = false;
-
-        this.onScoreChange(0, 0);
-        this.onBannerChange('Pot all your pucks to win the match');
-        this.onTurnChange('player', "You go first, it's your turn");
-      }
-
-      setSliderRatio(ratio) {
-        if (this.state.turn !== 'player') return;
-        const clamped = Math.max(0, Math.min(1, ratio));
-        let nx = this.minBaselineX + clamped * (this.maxBaselineX - this.minBaselineX);
-
-        for (const p of this.state.pucks) {
-          if (p.pocketed) continue;
-          const dist = Math.hypot(nx - p.x, this.baselineYPlayer - p.y);
-          if (dist < this.state.striker.r + p.r + 2) {
-            nx += nx >= p.x ? 15 : -15;
-          }
-        }
-
-        this.state.striker.x = Math.max(this.minBaselineX, Math.min(this.maxBaselineX, nx));
-        this.state.striker.y = this.baselineYPlayer;
-      }
-
-      _pointerPos(e) {
-        const rect = this.canvas.getBoundingClientRect();
-        const touch = e.touches && e.touches.length ? e.touches[0] : null;
-        const clientX = touch ? touch.clientX : e.clientX;
-        const clientY = touch ? touch.clientY : e.clientY;
-        return {
-          x: ((clientX - rect.left) / rect.width) * this.size,
-          y: ((clientY - rect.top) / rect.height) * this.size
-        };
-      }
-
-      _onDown = (e) => {
-        if (this.state.turn !== 'player') return;
-        const pos = this._pointerPos(e);
-        if (Math.hypot(pos.x - this.state.striker.x, pos.y - this.state.striker.y) <= 34) {
-          this.state.isDragging = true;
-          this.state.dragPos = pos;
-        }
-      };
-
-      _onMove = (e) => {
-        if (!this.state.isDragging || this.state.turn !== 'player') return;
-        this.state.dragPos = this._pointerPos(e);
-      };
-
-      _onUp = () => {
-        if (!this.state.isDragging || this.state.turn !== 'player') return;
-        this.state.isDragging = false;
-
-        const dx = this.state.striker.x - this.state.dragPos.x;
-        const dy = this.state.striker.y - this.state.dragPos.y;
-        const pull = Math.hypot(dx, dy);
-
-        if (pull > 10) {
-          const maxPull = 96;
-          const ratio = Math.min(1, pull / maxPull);
-          const speed = 3.5 + ratio * (11.5 + (this.strikerSpec.force || 7) * 0.65);
-
-          this.state.striker.vx = (dx / pull) * speed;
-          this.state.striker.vy = (dy / pull) * speed;
-          this.state.pocketedThisTurn = [];
-          this.state.lastShooter = 'player';
-          this.state.turn = 'moving';
-
-          this.onTurnChange('moving', 'Striker launched!');
-          if (this.sound) this.sound.playCollision(0.75);
-        }
-      };
-
-      _bindEvents() {
-        this.canvas.addEventListener('mousedown', this._onDown);
-        this.canvas.addEventListener('mousemove', this._onMove);
-        window.addEventListener('mouseup', this._onUp);
-
-        this.canvas.addEventListener('touchstart', this._onDown, { passive: true });
-        this.canvas.addEventListener('touchmove', this._onMove, { passive: true });
-        window.addEventListener('touchend', this._onUp);
-      }
-
-      _aiTurn() {
-        if (this.state.turn !== 'ai') return;
-
-        const targets = this.state.pucks.filter(p => !p.pocketed && (p.type === 'opp' || p.type === 'queen'));
-        if (!targets.length) return;
-
-        let best = null;
-        let bestScore = -9999;
-
-        for (let i = 0; i <= 12; i++) {
-          const sx = this.minBaselineX + (i / 12) * (this.maxBaselineX - this.minBaselineX);
-          const overlaps = this.state.pucks.some(
-            p => !p.pocketed && Math.hypot(sx - p.x, this.baselineYAI - p.y) < this.state.striker.r + p.r + 2
-          );
-          if (overlaps) continue;
-
-          for (const target of targets) {
-            for (const pk of this.pockets) {
-              const tpDx = pk.x - target.x;
-              const tpDy = pk.y - target.y;
-              const tpDist = Math.hypot(tpDx, tpDy);
-              if (tpDist < 1) continue;
-
-              const gx = target.x - (tpDx / tpDist) * (target.r + this.state.striker.r);
-              const gy = target.y - (tpDy / tpDist) * (target.r + this.state.striker.r);
-              const stDx = gx - sx;
-              const stDy = gy - this.baselineYAI;
-              const stDist = Math.hypot(stDx, stDy);
-              if (stDist < 1) continue;
-
-              const align = (tpDx / tpDist) * (stDx / stDist) + (tpDy / tpDist) * (stDy / stDist);
-              if (align > 0.25) {
-                const score = align * 110 - tpDist * 0.14 - stDist * 0.08;
-                if (score > bestScore) {
-                  bestScore = score;
-                  best = {
-                    sx,
-                    dx: stDx / stDist,
-                    dy: stDy / stDist,
-                    power: Math.min(15.5, Math.max(9.5, (stDist + tpDist) * 0.036))
-                  };
-                }
-              }
-            }
-          }
-        }
-
-        if (!best) {
-          const t = targets[0];
-          const sx = this.size / 2;
-          const dx = t.x - sx;
-          const dy = t.y - this.baselineYAI;
-          const d = Math.hypot(dx, dy) || 1;
-          best = { sx, dx: dx / d, dy: dy / d, power: 11.5 };
-        }
-
-        const jitter = (Math.random() - 0.5) * 0.07;
-        const angle = Math.atan2(best.dy, best.dx) + jitter;
-
-        this.state.striker.x = best.sx;
-        this.state.striker.y = this.baselineYAI;
-        this.state.striker.pocketed = false;
-        this.state.striker.vx = Math.cos(angle) * best.power;
-        this.state.striker.vy = Math.sin(angle) * best.power;
-        this.state.pocketedThisTurn = [];
-        this.state.lastShooter = 'ai';
-        this.state.turn = 'moving';
-
-        this.onTurnChange('moving', 'Kusal Mendis took a shot');
-        if (this.sound) this.sound.playCollision(0.7);
-      }
-
-      _finishTurn() {
-        const pocketed = this.state.pocketedThisTurn;
-        const shooter = this.state.lastShooter;
-
-        const pLeft = this.state.pucks.filter(p => !p.pocketed && p.type === 'player').length;
-        const oLeft = this.state.pucks.filter(p => !p.pocketed && p.type === 'opp').length;
-        const qLeft = this.state.pucks.filter(p => !p.pocketed && p.type === 'queen').length;
-
-        const pScore = this.totalTarget - pLeft;
-        const oScore = this.totalTarget - oLeft;
-        this.onScoreChange(pScore, oScore);
-
-        if (pLeft === 0 && (this.mode === 'disc' || qLeft === 0)) {
-          this.state.turn = 'gameover';
-          this.onTurnChange('gameover', 'You won the match!');
-          if (this.sound) this.sound.playWin();
-          this.endTimerId = setTimeout(() => this.onMatchOver(true, pScore, oScore), 850);
-          return;
-        }
-
-        if (oLeft === 0 && (this.mode === 'disc' || qLeft === 0)) {
-          this.state.turn = 'gameover';
-          this.onTurnChange('gameover', 'Kusal Mendis won the match');
-          this.endTimerId = setTimeout(() => this.onMatchOver(false, pScore, oScore), 850);
-          return;
-        }
-
-        let extraTurn = false;
-        const ownType = shooter === 'player' ? 'player' : 'opp';
-        const pottedOwn = pocketed.includes(ownType);
-        const pottedQueen = pocketed.includes('queen');
-        const foul = this.state.striker.pocketed;
-
-        if (foul) {
-          this.onBannerChange('Foul! Striker potted — piece returned');
-          const returned = this.state.pucks.find(p => p.pocketed && p.type === ownType);
-          if (returned) {
-            returned.pocketed = false;
-            returned.x = this.size / 2;
-            returned.y = this.size / 2;
-            returned.vx = 0;
-            returned.vy = 0;
-          }
-          if (this.state.queenPendingCover) {
-            const q = this.state.pucks.find(p => p.type === 'queen');
-            if (q) { q.pocketed = false; q.x = this.size / 2; q.y = this.size / 2; }
-            this.state.queenPendingCover = false;
-          }
-        } else if (pottedQueen) {
-          if (pottedOwn) {
-            this.onBannerChange('Queen covered! Shoot again');
-            this.state.queenPendingCover = false;
-            extraTurn = true;
-          } else {
-            this.onBannerChange('Queen potted! Cover on next shot');
-            this.state.queenPendingCover = true;
-            extraTurn = true;
-          }
-        } else if (this.state.queenPendingCover) {
-          if (pottedOwn) {
-            this.onBannerChange('Queen covered! Shoot again');
-            this.state.queenPendingCover = false;
-            extraTurn = true;
-          } else {
-            this.onBannerChange('Queen not covered — returned to center');
-            const q = this.state.pucks.find(p => p.type === 'queen');
-            if (q) { q.pocketed = false; q.x = this.size / 2; q.y = this.size / 2; }
-            this.state.queenPendingCover = false;
-          }
-        } else if (pottedOwn) {
-          this.onBannerChange(shooter === 'player' ? 'Great pot! Shoot again' : 'Opponent potted a puck');
-          extraTurn = true;
-        }
-
-        const nextTurn = extraTurn ? shooter : (shooter === 'player' ? 'ai' : 'player');
-        this.state.turn = nextTurn;
-        this.state.striker.pocketed = false;
-        this.state.striker.vx = 0;
-        this.state.striker.vy = 0;
-
-        if (nextTurn === 'player') {
-          this.state.striker.x = this.size / 2;
-          this.state.striker.y = this.baselineYPlayer;
-          this.onTurnChange('player', "It's your turn");
-        } else {
-          this.state.striker.x = this.size / 2;
-          this.state.striker.y = this.baselineYAI;
-          this.onTurnChange('ai', "Kusal Mendis's turn");
-          this.aiTimerId = setTimeout(() => this._aiTurn(), 1050);
-        }
-      }
-
-      _stepPhysics() {
-        if (this.state.turn !== 'moving') return;
-
-        const bodies = [this.state.striker, ...this.state.pucks].filter(b => !b.pocketed);
-        const minBound = this.borderW + 2;
-        const maxBound = this.size - this.borderW - 2;
-        const friction = 0.984;
-
-        for (let sub = 0; sub < 3; sub++) {
-          for (const b of bodies) {
-            if (b.pocketed) continue;
-            b.x += b.vx / 3;
-            b.y += b.vy / 3;
-
-            if (b.x - b.r < minBound) {
-              b.x = minBound + b.r;
-              b.vx = Math.abs(b.vx) * 0.84;
-              if (Math.abs(b.vx) > 1.2 && this.sound) this.sound.playCollision(Math.abs(b.vx) / 14);
-            } else if (b.x + b.r > maxBound) {
-              b.x = maxBound - b.r;
-              b.vx = -Math.abs(b.vx) * 0.84;
-              if (Math.abs(b.vx) > 1.2 && this.sound) this.sound.playCollision(Math.abs(b.vx) / 14);
-            }
-
-            if (b.y - b.r < minBound) {
-              b.y = minBound + b.r;
-              b.vy = Math.abs(b.vy) * 0.84;
-              if (Math.abs(b.vy) > 1.2 && this.sound) this.sound.playCollision(Math.abs(b.vy) / 14);
-            } else if (b.y + b.r > maxBound) {
-              b.y = maxBound - b.r;
-              b.vy = -Math.abs(b.vy) * 0.84;
-              if (Math.abs(b.vy) > 1.2 && this.sound) this.sound.playCollision(Math.abs(b.vy) / 14);
-            }
-
-            for (const pk of this.pockets) {
-              if (Math.hypot(b.x - pk.x, b.y - pk.y) < this.pocketR - 2.5) {
-                b.pocketed = true;
-                b.vx = 0;
-                b.vy = 0;
-                if (this.sound) this.sound.playPocket();
-                if (b !== this.state.striker) {
-                  this.state.pocketedThisTurn.push(b.type);
-                }
-                break;
-              }
-            }
-          }
-
-          for (let i = 0; i < bodies.length; i++) {
-            for (let j = i + 1; j < bodies.length; j++) {
-              const a = bodies[i];
-              const b = bodies[j];
-              if (a.pocketed || b.pocketed) continue;
-
-              const dx = b.x - a.x;
-              const dy = b.y - a.y;
-              const dist = Math.hypot(dx, dy);
-              const minDist = a.r + b.r;
-
-              if (dist > 0 && dist < minDist) {
-                const nx = dx / dist;
-                const ny = dy / dist;
-                const overlap = minDist - dist;
-                const mA = a === this.state.striker ? 1.45 : 1.0;
-                const mB = b === this.state.striker ? 1.45 : 1.0;
-                const totalM = mA + mB;
-
-                a.x -= nx * overlap * (mB / totalM);
-                a.y -= ny * overlap * (mB / totalM);
-                b.x += nx * overlap * (mA / totalM);
-                b.y += ny * overlap * (mA / totalM);
-
-                const rvx = b.vx - a.vx;
-                const rvy = b.vy - a.vy;
-                const velAlongNormal = rvx * nx + rvy * ny;
-
-                if (velAlongNormal < 0) {
-                  const restitution = 0.9;
-                  const impulse = (-(1 + restitution) * velAlongNormal) / (1 / mA + 1 / mB);
-                  a.vx -= (impulse / mA) * nx;
-                  a.vy -= (impulse / mA) * ny;
-                  b.vx += (impulse / mB) * nx;
-                  b.vy += (impulse / mB) * ny;
-
-                  if (Math.abs(velAlongNormal) > 0.8 && this.sound) {
-                    this.sound.playCollision(Math.min(1, Math.abs(velAlongNormal) / 12));
-                  }
-                }
-              }
-            }
-          }
-        }
-
-        let moving = false;
-        for (const b of bodies) {
-          if (b.pocketed) continue;
-          b.vx *= friction;
-          b.vy *= friction;
-          if (Math.hypot(b.vx, b.vy) < 0.12) {
-            b.vx = 0;
-            b.vy = 0;
-          } else {
-            moving = true;
-          }
-        }
-
-        if (!moving) {
-          this._finishTurn();
-        }
-      }
-
-      _drawBoard() {
-        const ctx = this.ctx;
-        const S = this.size;
-        const bw = this.borderW;
-
-        ctx.clearRect(0, 0, S, S);
-
-        // Dark walnut outer frame (#5c270e) with 18px rounded corners
-        ctx.fillStyle = '#5c270e';
-        ctx.beginPath();
-        ctx.roundRect(0, 0, S, S, 18);
-        ctx.fill();
-
-        ctx.strokeStyle = '#381506';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.roundRect(1.5, 1.5, S - 3, S - 3, 17);
-        ctx.stroke();
-
-        // Orange / amber corner accents (#f97316)
-        ctx.fillStyle = '#f97316';
-        const cLen = 30;
-        ctx.beginPath(); ctx.roundRect(3, 3, cLen, cLen, [15, 3, 3, 3]); ctx.fill();
-        ctx.beginPath(); ctx.roundRect(S - 3 - cLen, 3, cLen, cLen, [3, 15, 3, 3]); ctx.fill();
-        ctx.beginPath(); ctx.roundRect(3, S - 3 - cLen, cLen, cLen, [3, 3, 3, 15]); ctx.fill();
-        ctx.beginPath(); ctx.roundRect(S - 3 - cLen, S - 3 - cLen, cLen, cLen, [3, 3, 15, 3]); ctx.fill();
-
-        // Warm birch / maple playing surface (#e3b37d to #c8925b)
-        const playSize = S - bw * 2;
-        const woodGrad = ctx.createRadialGradient(S / 2, S / 2, 16, S / 2, S / 2, 195);
-        woodGrad.addColorStop(0, '#e3b37d');
-        woodGrad.addColorStop(1, '#c8925b');
-        ctx.fillStyle = woodGrad;
-        ctx.beginPath();
-        ctx.roundRect(bw, bw, playSize, playSize, 8);
-        ctx.fill();
-
-        ctx.strokeStyle = '#8b4a1e';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-
-        // Center carrom circle + inner center dot
-        ctx.strokeStyle = '#9a3412';
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        ctx.arc(S / 2, S / 2, 46, 0, Math.PI * 2);
-        ctx.stroke();
-
-        ctx.fillStyle = '#dc2626';
-        ctx.beginPath();
-        ctx.arc(S / 2, S / 2, 7, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Baseline / end-line markings + corner baseline circles (#e07a16)
-        const drawLineAndCaps = (x1, y1, x2, y2, nx, ny) => {
-          ctx.strokeStyle = '#5c270e';
-          ctx.lineWidth = 1.4;
-          ctx.beginPath();
-          ctx.moveTo(x1, y1);
-          ctx.lineTo(x2, y2);
-          ctx.moveTo(x1 + nx * 13, y1 + ny * 13);
-          ctx.lineTo(x2 + nx * 13, y2 + ny * 13);
-          ctx.stroke();
-
-          [
-            { x: x1 + nx * 6.5, y: y1 + ny * 6.5 },
-            { x: x2 + nx * 6.5, y: y2 + ny * 6.5 }
-          ].forEach(pt => {
-            ctx.fillStyle = '#e07a16';
-            ctx.beginPath();
-            ctx.arc(pt.x, pt.y, 6.5, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.strokeStyle = '#5c270e';
-            ctx.lineWidth = 1.1;
-            ctx.stroke();
-          });
-        };
-
-        drawLineAndCaps(82, 259.5, 258, 259.5, 0, 1);
-        drawLineAndCaps(82, 67.5, 258, 67.5, 0, 1);
-        drawLineAndCaps(67.5, 82, 67.5, 258, 1, 0);
-        drawLineAndCaps(259.5, 82, 259.5, 258, 1, 0);
-
-        // Four dark circular corner pockets with subtle rims
-        for (const pk of this.pockets) {
-          ctx.fillStyle = '#090403';
-          ctx.beginPath();
-          ctx.arc(pk.x, pk.y, this.pocketR, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.strokeStyle = '#6d3115';
-          ctx.lineWidth = 2;
-          ctx.stroke();
-        }
-
-        // Pieces (pucks & queen)
-        for (const p of this.state.pucks) {
-          if (p.pocketed) continue;
-
-          ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
-          ctx.beginPath();
-          ctx.arc(p.x + 1.5, p.y + 2.5, p.r, 0, Math.PI * 2);
-          ctx.fill();
-
-          if (p.type === 'player') {
-            ctx.fillStyle = this.puckSpec.primary;
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-            ctx.fill();
-
-            ctx.strokeStyle = this.puckSpec.secondary;
-            ctx.lineWidth = 2.6;
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, p.r * 0.58, 0, Math.PI * 2);
-            ctx.stroke();
-          } else if (p.type === 'opp') {
-            ctx.fillStyle = '#111827';
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-            ctx.fill();
-
-            ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
-            ctx.lineWidth = 1.2;
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, p.r * 0.6, 0, Math.PI * 2);
-            ctx.stroke();
-          } else {
-            // Red Queen piece
-            ctx.fillStyle = '#dc2626';
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-            ctx.fill();
-
-            ctx.strokeStyle = '#fde047';
-            ctx.lineWidth = 1.6;
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, p.r * 0.52, 0, Math.PI * 2);
-            ctx.stroke();
-          }
-        }
-
-        // Pull-back aim trajectory dotted line & power ring when dragging
-        if (this.state.isDragging && this.state.turn === 'player') {
-          const dx = this.state.striker.x - this.state.dragPos.x;
-          const dy = this.state.striker.y - this.state.dragPos.y;
-          const dist = Math.hypot(dx, dy);
-
-          if (dist > 8) {
-            const clampedPull = Math.min(96, dist);
-            const nx = dx / dist;
-            const ny = dy / dist;
-            const powerRingR = this.state.striker.r + 4 + (clampedPull / 96) * 24;
-            const lineLen = 55 + (clampedPull / 96) * 115;
-
-            ctx.strokeStyle = '#ffae00';
-            ctx.lineWidth = 2.5;
-            ctx.beginPath();
-            ctx.arc(this.state.striker.x, this.state.striker.y, powerRingR, 0, Math.PI * 2);
-            ctx.stroke();
-
-            ctx.save();
-            ctx.setLineDash([5, 5]);
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 2.4;
-            ctx.beginPath();
-            ctx.moveTo(this.state.striker.x + nx * (this.state.striker.r + 2), this.state.striker.y + ny * (this.state.striker.r + 2));
-            ctx.lineTo(this.state.striker.x + nx * lineLen, this.state.striker.y + ny * lineLen);
-            ctx.stroke();
-            ctx.restore();
-          }
-        }
-
-        // Striker with glowing outer ring (#ffae00)
-        if (!this.state.striker.pocketed) {
-          const st = this.state.striker;
-
-          ctx.save();
-          ctx.shadowColor = '#ffae00';
-          ctx.shadowBlur = 10;
-          ctx.strokeStyle = '#ffae00';
-          ctx.lineWidth = 2.5;
-          ctx.beginPath();
-          ctx.arc(st.x, st.y, st.r + 2.5, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.restore();
-
-          const stGrad = ctx.createRadialGradient(st.x - 3, st.y - 3, 2, st.x, st.y, st.r);
-          stGrad.addColorStop(0, this.strikerSpec.color2);
-          stGrad.addColorStop(0.65, this.strikerSpec.color1);
-          stGrad.addColorStop(1, this.strikerSpec.core);
-
-          ctx.fillStyle = stGrad;
-          ctx.beginPath();
-          ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.strokeStyle = '#ffffff';
-          ctx.lineWidth = 1.6;
-          ctx.beginPath();
-          ctx.arc(st.x, st.y, st.r - 1, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-      }
-
-      loop() {
-        const step = () => {
-          this._stepPhysics();
-          this._drawBoard();
-          this.rafId = requestAnimationFrame(step);
-        };
-        this.rafId = requestAnimationFrame(step);
-      }
-
-      destroy() {
-        if (this.rafId) cancelAnimationFrame(this.rafId);
-        clearTimeout(this.aiTimerId);
-        clearTimeout(this.endTimerId);
-        this.canvas.removeEventListener('mousedown', this._onDown);
-        this.canvas.removeEventListener('mousemove', this._onMove);
-        window.removeEventListener('mouseup', this._onUp);
-        this.canvas.removeEventListener('touchstart', this._onDown);
-        this.canvas.removeEventListener('touchmove', this._onMove);
-        window.removeEventListener('touchend', this._onUp);
-      }
-    }
-
-    // ==========================================
-    // MAIN GAMEPLAY SCREEN (9:16 / MAX-W 430PX)
-    // ==========================================
-    function CarromGameplayScreen() {
-      const canvasRef = useRef(null);
-      const boardRef = useRef(null);
-
-      const pot = 400;
-      const playerPuck = { primary: '#2563eb', secondary: '#facc15' };
-      const playerStriker = { force: 8, aim: 8, color1: '#ff4d1a', color2: '#ffd500', core: '#1e1b18' };
-
-      const [playerScore, setPlayerScore] = useState(0);
-      const [oppScore, setOppScore] = useState(0);
-      const [turn, setTurn] = useState('player');
-      const [bannerText, setBannerText] = useState('Pot all your pucks to win the match');
-      const [statusText, setStatusText] = useState("You go first, it's your turn");
-      const [sliderRatio, setSliderRatio] = useState(0.5);
-
-      const [chatMenuOpen, setChatMenuOpen] = useState(false);
-      const [activeChatBubble, setActiveChatBubble] = useState(null);
-      const [pauseOpen, setPauseOpen] = useState(false);
-      const [matchEnd, setMatchEnd] = useState(null);
-
-      const initEngine = () => {
-        if (!canvasRef.current) return;
-        if (boardRef.current) {
-          boardRef.current.destroy();
-        }
-        boardRef.current = new CarromBoard340(canvasRef.current, {
-          mode: 'carrom',
-          striker: playerStriker,
-          puck: playerPuck,
-          sound: sfx,
-          onScoreChange: (p, o) => {
-            setPlayerScore(p);
-            setOppScore(o);
-          },
-          onTurnChange: (nextTurn, msg) => {
-            setTurn(nextTurn);
-            setStatusText(msg);
-            if (nextTurn === 'player') {
-              setSliderRatio(0.5);
-            }
-          },
-          onBannerChange: (msg) => {
-            setBannerText(msg);
-          },
-          onMatchOver: (won, p, o) => {
-            setMatchEnd({ won, p, o });
-          }
-        });
-      };
-
-      useEffect(() => {
-        initEngine();
-        return () => {
-          if (boardRef.current) {
-            boardRef.current.destroy();
-            boardRef.current = null;
-          }
-        };
-      }, []);
-
-      const handleSlider = (e) => {
-        const val = parseFloat(e.target.value);
-        setSliderRatio(val);
-        if (boardRef.current) {
-          boardRef.current.setSliderRatio(val);
-        }
-      };
-
-      const handleQuickChat = (phrase) => {
-        sfx.playClick();
-        setChatMenuOpen(false);
-        setActiveChatBubble(phrase);
-        setTimeout(() => setActiveChatBubble(null), 2200);
-      };
-
-      const handleRematch = () => {
-        sfx.playClick();
-        setMatchEnd(null);
-        setPauseOpen(false);
-        setSliderRatio(0.5);
-        initEngine();
-      };
-
-      return (
-        <div className="w-full h-full max-w-[430px] max-h-[932px] mahogany-bg flex flex-col justify-between px-3.5 py-3 relative overflow-hidden shadow-[0_0_50px_rgba(0,0,0,0.95)] sm:rounded-[28px] sm:border-2 sm:border-[#6d3115]">
-
-          {/* 1. TOP MATCH HUD */}
-          <div className="w-full flex flex-col gap-2 z-20">
-            <div className="w-full flex items-center justify-between gap-1.5">
-
-              {/* Left (Player): wasana, Level 23, LK flag, score, player puck */}
-              <div className="flex items-center gap-1.5 wood-panel rounded-xl px-2 py-1.5 relative min-w-0">
-                <div className="relative w-10 h-10 rounded-lg bg-gradient-to-b from-amber-300 to-amber-700 p-[2px] shrink-0">
-                  <div className="w-full h-full rounded-[6px] bg-sky-800 flex items-center justify-center text-lg">
-                    😎
-                  </div>
-                  <span className="absolute -bottom-1.5 -left-1.5 w-5 h-5 rounded-full bg-gradient-to-b from-yellow-300 to-amber-600 border border-amber-950 text-[10px] font-black text-white text-outline-sm flex items-center justify-center">
-                    23
-                  </span>
-                </div>
-
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1">
-                    <span className="text-white font-bold text-xs truncate">wasana</span>
-                    <LKFlagBadge />
-                  </div>
-                  <div className="flex items-center gap-1.5 mt-0.5">
-                    <PlayerPuckIndicator puck={playerPuck} />
-                    <span className="text-yellow-300 font-black text-sm leading-none text-outline-sm">
-                      {playerScore}
-                    </span>
-                  </div>
-                </div>
-
-                {activeChatBubble && (
-                  <div className="absolute -bottom-8 left-1 bg-white text-slate-900 font-bold text-[11px] px-2.5 py-1 rounded-xl shadow-lg whitespace-nowrap z-40 border border-amber-400">
-                    {activeChatBubble}
-                  </div>
-                )}
-              </div>
-
-              {/* Center (Pot): Gold coin stack + pot display (400) */}
-              <div className="flex flex-col items-center bg-black/55 border border-yellow-500/50 rounded-2xl px-2.5 py-1 shadow-md shrink-0">
-                <span className="text-[9px] font-bold uppercase tracking-wider text-amber-200 leading-none">
-                  POT
-                </span>
-                <div className="flex items-center gap-1 mt-0.5">
-                  <GoldCoinStackIcon />
-                  <span className="text-yellow-300 font-black text-sm text-outline-sm leading-none">
-                    {pot}
-                  </span>
-                </div>
-              </div>
-
-              {/* Right (Opponent): Kusal Mendis, AI puck, score, Level 28 avatar */}
-              <div className="flex items-center gap-1.5 wood-panel rounded-xl px-2 py-1.5 min-w-0">
-                <div className="text-right min-w-0">
-                  <div className="text-white font-bold text-xs truncate">Kusal Mendis</div>
-                  <div className="flex items-center justify-end gap-1.5 mt-0.5">
-                    <span className="text-yellow-300 font-black text-sm leading-none text-outline-sm">
-                      {oppScore}
-                    </span>
-                    <AIPuckIndicator />
-                  </div>
-                </div>
-
-                <div className="relative w-10 h-10 rounded-lg bg-gradient-to-b from-amber-300 to-amber-700 p-[2px] shrink-0">
-                  <div className="w-full h-full rounded-[6px] bg-emerald-900 flex items-center justify-center text-lg">
-                    🏏
-                  </div>
-                  <span className="absolute -bottom-1.5 -right-1.5 w-5 h-5 rounded-full bg-gradient-to-b from-yellow-300 to-amber-600 border border-amber-950 text-[10px] font-black text-white text-outline-sm flex items-center justify-center">
-                    28
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Centered dark pill banner below HUD */}
-            <div className="w-full flex justify-center">
-              <div className="bg-black/65 border border-amber-400/35 rounded-full px-4 py-1 text-[11px] font-semibold text-amber-100 shadow">
-                {bannerText}
-              </div>
-            </div>
+    </div>
+
+    <!-- TOP WOODEN HEADER BAR (Shared across Lobby, Stage, Friends) -->
+    <header id="global-topbar" class="hidden relative z-30 h-14 px-2.5 wood-header border-b-[3px] border-[#3d1f0d] flex items-center justify-between shadow-md shrink-0">
+      <!-- Left: Avatar + Settings + Mail -->
+      <div class="flex items-center space-x-1.5">
+        <!-- Avatar Trigger -->
+        <button onclick="App.navigate('profile')" class="relative w-11 h-11 rounded-lg bg-gradient-to-b from-[#f9ca24] to-[#b33939] p-[2px] shadow-md active:scale-95 transition">
+          <div class="w-full h-full rounded-md bg-[#1e272e] overflow-hidden relative flex items-center justify-center">
+            <img id="topbar-avatar-img" src="" alt="Avatar" class="w-full h-full object-cover" />
           </div>
-
-          {/* 2. SQUARE WOODEN CARROM BOARD (340x340 CANVAS) */}
-          <div className="w-full flex items-center justify-center my-auto z-10">
-            <div className="w-[340px] h-[340px] rounded-[18px] shadow-[0_14px_28px_rgba(0,0,0,0.85)]">
-              <canvas
-                ref={canvasRef}
-                width={340}
-                height={340}
-                className="w-[340px] h-[340px] rounded-[18px] block touch-none cursor-grab active:cursor-grabbing"
-              />
-            </div>
+          <!-- Level Star Badge -->
+          <div class="absolute -top-1 -right-2 bg-gradient-to-b from-[#fff200] to-[#e67e22] text-[#3d1f0d] font-extrabold text-[10px] px-1.5 py-0.2 rounded-full border border-[#5c2c0c] shadow">
+            23
           </div>
-
-          {/* 3. BOTTOM CONTROLS */}
-          <div className="w-full flex flex-col gap-2 z-20 pb-0.5">
-            {/* Horizontal wooden slider bar to slide striker left/right */}
-            <div className="w-full wood-slider-track rounded-full h-11 px-3.5 flex items-center relative">
-              <div className="w-full h-2 bg-black/50 rounded-full relative flex items-center">
-                <input
-                  type="range"
-                  min="0"
-                  max="1"
-                  step="0.01"
-                  value={sliderRatio}
-                  disabled={turn !== 'player'}
-                  onChange={handleSlider}
-                  aria-label="Position Striker"
-                  className="w-full h-9 opacity-0 cursor-pointer z-20"
-                />
-                <div
-                  style={{ left: `calc(${sliderRatio * 100}% - 15px)` }}
-                  className="w-[30px] h-[30px] rounded-full gold-gloss-btn absolute pointer-events-none flex items-center justify-center"
-                >
-                  <div className="w-2.5 h-2.5 rounded-full bg-red-600 border border-amber-950"></div>
-                </div>
-              </div>
-            </div>
-
-            {/* Status text line below slider */}
-            <div className="text-center">
-              <span className="text-xs font-bold text-yellow-300 tracking-wide text-outline-sm">
-                {statusText}
-              </span>
-            </div>
-
-            {/* Bottom-left Chat button (💬) & Bottom-right Pause Menu button (☰) */}
-            <div className="w-full flex items-center justify-between pt-0.5">
-              <button
-                onClick={() => { sfx.playClick(); setChatMenuOpen(prev => !prev); }}
-                className="w-12 h-12 rounded-full gold-gloss-btn flex items-center justify-center text-xl active:scale-95 transition"
-                title="Quick Chat"
-              >
-                💬
-              </button>
-
-              <button
-                onClick={() => { sfx.playClick(); setPauseOpen(true); }}
-                className="w-12 h-12 rounded-full gold-gloss-btn flex items-center justify-center text-amber-950 font-black text-xl active:scale-95 transition"
-                title="Pause Menu"
-              >
-                ☰
-              </button>
-            </div>
+          <!-- Pumpkin Mini Icon -->
+          <div class="absolute -bottom-1 -left-1 w-4 h-4 rounded-full bg-orange-500 border border-yellow-200 flex items-center justify-center text-[9px] shadow">
+            🎃
           </div>
+        </button>
 
-          {/* Quick Chat Popover */}
-          {chatMenuOpen && (
-            <div className="absolute bottom-16 left-3.5 wood-panel rounded-2xl p-2 grid grid-cols-2 gap-1.5 w-56 shadow-2xl z-40">
-              {['Nice shot!', 'Good luck!', 'Oops!', 'Well played!'].map(msg => (
-                <button
-                  key={msg}
-                  onClick={() => handleQuickChat(msg)}
-                  className="bg-[#341506] hover:bg-amber-800 text-amber-100 text-xs font-bold py-2 px-2.5 rounded-xl text-left border border-amber-600/30 transition"
-                >
-                  {msg}
-                </button>
-              ))}
-            </div>
-          )}
+        <!-- Settings Button -->
+        <button onclick="App.openModal('settings')" class="w-9 h-9 rounded-full wood-circle-btn flex items-center justify-center shadow active:scale-95">
+          <svg class="w-5 h-5 text-[#f5d6ba]" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M11.49 3.17c-.38-1.56-2.6-1.56-2.98 0a1.532 1.532 0 01-2.286.948c-1.372-.836-2.942.734-2.106 2.106.54.886.061 2.042-.947 2.287-1.561.379-1.561 2.6 0 2.978a1.532 1.532 0 01.947 2.287c-.836 1.372.734 2.942 2.106 2.106a1.532 1.532 0 012.287.947c.379 1.561 2.6 1.561 2.978 0a1.533 1.533 0 012.287-.947c1.372.836 2.942-.734 2.106-2.106a1.533 1.533 0 01.947-2.287c1.561-.379 1.561-2.6 0-2.978a1.532 1.532 0 01-.947-2.287c.836-1.372-.734-2.942-2.106-2.106a1.532 1.532 0 01-2.287-.947zM10 13a3 3 0 100-6 3 3 0 000 6z" clip-rule="evenodd"/></svg>
+        </button>
 
-          {/* Pause Menu Modal */}
-          {pauseOpen && (
-            <div className="absolute inset-0 bg-black/75 flex items-center justify-center p-5 z-50">
-              <div className="wood-panel w-full max-w-xs rounded-3xl p-5 text-center">
-                <h2 className="text-xl font-black text-yellow-300 text-outline mb-2">
-                  Pause Menu
-                </h2>
-                <p className="text-xs text-amber-100 mb-5">
-                  Choose whether to continue this match or forfeit and exit.
-                </p>
-                <div className="flex flex-col gap-2.5">
-                  <button
-                    onClick={() => { sfx.playClick(); setPauseOpen(false); }}
-                    className="green-gloss-btn w-full py-2.5 rounded-xl text-white font-black text-xs text-outline-sm"
-                  >
-                    Resume Match
-                  </button>
-                  <button
-                    onClick={handleRematch}
-                    className="bg-gradient-to-b from-red-500 to-red-800 border-2 border-red-300 w-full py-2.5 rounded-xl text-white font-black text-xs text-outline-sm shadow"
-                  >
-                    Forfeit & Exit
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
+        <!-- Inbox Button -->
+        <button onclick="App.navigate('friends', 'inbox')" class="w-9 h-9 rounded-full wood-circle-btn flex items-center justify-center shadow active:scale-95">
+          <svg class="w-5 h-5 text-[#f5d6ba]" fill="currentColor" viewBox="0 0 20 20"><path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z"/><path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z"/></svg>
+        </button>
+      </div>
 
-          {/* Match Over Modal */}
-          {matchEnd && (
-            <div className="absolute inset-0 bg-black/80 flex items-center justify-center p-5 z-50">
-              <div className="wood-panel w-full max-w-xs rounded-3xl p-5 text-center">
-                <div className="text-4xl mb-1">{matchEnd.won ? '🏆' : '🎯'}</div>
-                <h2 className={`text-2xl font-black text-outline ${matchEnd.won ? 'text-yellow-300' : 'text-red-400'}`}>
-                  {matchEnd.won ? 'Victory!' : 'Match Over'}
-                </h2>
-                <p className="text-xs text-amber-100 mt-1 mb-4">
-                  wasana {matchEnd.p} — {matchEnd.o} Kusal Mendis
-                </p>
-                <button
-                  onClick={handleRematch}
-                  className="green-gloss-btn w-full py-2.5 rounded-xl text-white font-black text-xs text-outline-sm"
-                >
-                  Play Again
-                </button>
-              </div>
-            </div>
-          )}
+      <!-- Right: Gems & Coins -->
+      <div class="flex items-center space-x-2">
+        <!-- Gems -->
+        <div class="flex items-center bg-[#3b1c0b]/90 border border-[#7c4829] rounded-full pl-1 pr-1 py-0.5 shadow-inner">
+          <span class="text-sm mr-1 drop-shadow">💎</span>
+          <span id="ui-gems" class="text-xs font-bold text-white mr-1.5">2 639</span>
+          <button onclick="App.addCurrency('gems', 100)" class="w-5 h-5 rounded-full bg-gradient-to-b from-[#6ab04c] to-[#44bd32] border border-[#b8e994] text-white font-black text-xs flex items-center justify-center leading-none active:scale-90">+</button>
         </div>
-      );
-    }
 
-    const root = ReactDOM.createRoot(document.getElementById('root'));
-    root.render(<CarromGameplayScreen />);
-  </script>
+        <!-- Coins -->
+        <div class="flex items-center bg-[#3b1c0b]/90 border border-[#7c4829] rounded-full pl-1 pr-1 py-0.5 shadow-inner">
+          <span class="w-4 h-4 rounded-full bg-gradient-to-b from-[#ffeaa7] to-[#f39c12] border border-[#d35400] text-[9px] font-black text-[#7f4f00] flex items-center justify-center mr-1">C</span>
+          <span id="ui-coins" class="text-xs font-bold text-white mr-1.5">2 628 279</span>
+          <button onclick="App.addCurrency('coins', 5000)" class="w-5 h-5 rounded-full bg-gradient-to-b from-[#6ab04c] to-[#44bd32] border border-[#b8e994] text-white font-black text-xs flex items-center justify-center leading-none active:scale-90">+</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- DYNAMIC VIEW CONTAINER -->
+    <main id="main-viewport" class="relative flex-1 overflow-hidden flex flex-col">
+      <!-- Content injected dynamically by lobby.js, game.js, profile.js -->
+    </main>
+
+    <!-- BOTTOM WOODEN NAVIGATION BAR -->
+    <nav id="global-bottombar" class="hidden relative z-30 h-16 wood-footer border-t-[3px] border-[#3d1f0d] grid grid-cols-5 items-stretch shadow-[0_-4px_12px_rgba(0,0,0,0.6)] shrink-0">
+      <button onclick="App.navigate('lobby')" data-tab="lobby" class="nav-tab flex flex-col items-center justify-center relative border-r border-[#4a2611]">
+        <span class="text-xl">🏠</span>
+        <span class="text-[11px] font-bold mt-0.5">Home</span>
+      </button>
+
+      <button onclick="App.navigate('friends')" data-tab="friends" class="nav-tab flex flex-col items-center justify-center relative border-r border-[#4a2611]">
+        <span class="absolute top-1.5 right-3 bg-[#44bd32] text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center border border-white">2</span>
+        <span class="text-xl">👥</span>
+        <span class="text-[11px] font-bold mt-0.5">Friends</span>
+      </button>
+
+      <button onclick="App.navigate('equipment')" data-tab="equipment" class="nav-tab flex flex-col items-center justify-center relative border-r border-[#4a2611]">
+        <span class="absolute top-1.5 right-2 bg-[#44bd32] text-white text-[10px] font-bold px-1 h-4 rounded-full flex items-center justify-center border border-white">27</span>
+        <span class="text-xl">🎯</span>
+        <span class="text-[11px] font-bold mt-0.5">Equipment</span>
+      </button>
+
+      <button onclick="App.navigate('events')" data-tab="events" class="nav-tab active-tab flex flex-col items-center justify-center relative border-r border-[#4a2611]">
+        <span class="absolute top-1.5 right-3 bg-[#e84118] text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center border border-white">8</span>
+        <span class="text-xl">🏆</span>
+        <span class="text-[11px] font-bold mt-0.5">Events</span>
+      </button>
+
+      <button onclick="App.navigate('shop')" data-tab="shop" class="nav-tab flex flex-col items-center justify-center relative">
+        <span class="text-xl">🛒</span>
+        <span class="text-[11px] font-bold mt-0.5">Shop</span>
+      </button>
+    </nav>
+
+    <!-- GLOBAL MODAL OVERLAY -->
+    <div id="modal-overlay" class="hidden absolute inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+      <div id="modal-content" class="w-full max-w-[380px] relative"></div>
+    </div>
+
+    <!-- TOAST MESSAGE -->
+    <div id="toast-box" class="pointer-events-none hidden absolute top-16 left-1/2 -translate-x-1/2 z-50 bg-black/85 text-white text-xs font-semibold px-4 py-2 rounded-full border border-amber-400/40 shadow-lg whitespace-nowrap"></div>
+
+  </div>
+
+  <!-- Modular JavaScript Files -->
+  <script src="data.js"></script>
+  <script src="lobby.js"></script>
+  <script src="game.js"></script>
+  <script src="profile.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>
