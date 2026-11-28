@@ -38,13 +38,6 @@ const CarromGame = {
   arena: null,
   mode: "Disc Pool",
 
-  // Multiplayer metadata
-  isMultiplayer: false,
-  myUid: null,
-  opponentUid: null,
-  roomId: null,
-
-  // Logical coordinate system
   size: 360,
   frameWidth: 24,
   pocketRadius: 19.5,
@@ -53,7 +46,6 @@ const CarromGame = {
   minBaselineX: 76,
   maxBaselineX: 284,
 
-  // Balanced speed & controlled post-hit slide tuning
   maxPullDist: 95,
   powerMultiplier: 0.125,
   maxStrikerSpeed: 13.5,
@@ -68,7 +60,7 @@ const CarromGame = {
   striker: null,
   particles: [],
   floatingTexts: [],
-  turn: "player", // 'player' or 'ai'
+  turn: "player",
   isMoving: false,
   isAiming: false,
   draggingSlider: false,
@@ -94,13 +86,9 @@ const CarromGame = {
   start(container, arena, mode) {
     this.cleanupEvents();
 
-    this.arena = arena || { name: "Arena", prizeCoins: 500, puckCount: 6, opponent: { name: "Opponent" } };
+    this.arena = arena || { name: "PARIS", prizeCoins: 400, puckCount: 6, opponent: { name: "Assamese Ace" } };
     this.mode = mode || "Disc Pool";
     this.targetCount = this.arena.puckCount || 6;
-    this.isMultiplayer = false;
-    this.myUid = null;
-    this.opponentUid = null;
-    this.roomId = null;
 
     this.playerScore = 0;
     this.aiScore = 0;
@@ -117,8 +105,8 @@ const CarromGame = {
     this.queenCovered = false;
     this.tick = 0;
 
-    const playerNameEscaped = escapeHtmlText(GameData?.player?.name || "wasana");
-    const opponentNameEscaped = escapeHtmlText(this.arena?.opponent?.name || "Opponent");
+    const playerNameEscaped = escapeHtmlText(window.GameData?.player?.name || "wasana");
+    const opponentNameEscaped = escapeHtmlText(this.arena?.opponent?.name || "Assamese Ace");
     const modeEscaped = escapeHtmlText(this.mode);
     const prizeCoinsFormatted = Number(this.arena?.prizeCoins || 0).toLocaleString();
 
@@ -127,12 +115,11 @@ const CarromGame = {
 
         <!-- Top Match HUD -->
         <div class="w-full max-w-xl mx-auto flex items-center justify-between z-20 shrink-0 gap-1.5">
-          <!-- Player HUD -->
           <div class="flex items-center space-x-1.5 min-w-0 flex-1">
             <div id="hud-player-box" class="relative w-11 h-11 rounded-xl p-0.5 bg-gradient-to-b from-amber-300 via-amber-500 to-amber-800 ring-2 ring-emerald-400 shadow-[0_4px_12px_rgba(16,185,129,0.45)] shrink-0">
               <div id="hud-player-avatar-slot" class="w-full h-full rounded-[10px] overflow-hidden bg-amber-900"></div>
               <span class="absolute -bottom-1 -left-1 text-[11px] leading-none drop-shadow">🎃</span>
-              <span id="queen-badge-player" class="hidden absolute -top-1.5 -right-1.5 px-1 py-0.2 rounded-full bg-rose-600 text-[9px] font-black text-white border border-amber-200 shadow">👑Q</span>
+              <span id="queen-badge-player" class="hidden absolute -top-1.5 -right-1.5 px-1 py-0.5 rounded-full bg-rose-600 text-[9px] font-black text-white border border-amber-200 shadow">👑Q</span>
             </div>
             <div class="min-w-0">
               <div class="text-[11px] font-extrabold text-white drop-shadow truncate">${playerNameEscaped}</div>
@@ -144,7 +131,6 @@ const CarromGame = {
             </div>
           </div>
 
-          <!-- Pot & Mode Pill -->
           <div class="flex flex-col items-center shrink-0 bg-black/45 backdrop-blur-sm px-2.5 py-1 rounded-2xl border border-amber-400/35 shadow-inner">
             <div class="flex items-center space-x-1">
               <span class="text-base leading-none drop-shadow">🪙</span>
@@ -153,7 +139,6 @@ const CarromGame = {
             <div class="text-[9px] font-extrabold text-amber-100/90 uppercase tracking-wider whitespace-nowrap">${modeEscaped}</div>
           </div>
 
-          <!-- Opponent HUD -->
           <div class="flex items-center justify-end space-x-1.5 min-w-0 flex-1">
             <div class="text-right min-w-0">
               <div class="text-[11px] font-extrabold text-white drop-shadow truncate">${opponentNameEscaped}</div>
@@ -165,7 +150,7 @@ const CarromGame = {
             </div>
             <div id="hud-ai-box" class="relative w-11 h-11 rounded-xl p-0.5 bg-gradient-to-b from-amber-300 via-amber-500 to-amber-800 shadow-lg shrink-0">
               <div class="w-full h-full rounded-[10px] bg-gradient-to-tr from-amber-800 to-yellow-500 flex items-center justify-center text-xl overflow-hidden">🧑🏽‍🎤</div>
-              <span id="queen-badge-ai" class="hidden absolute -top-1.5 -left-1.5 px-1 py-0.2 rounded-full bg-rose-600 text-[9px] font-black text-white border border-amber-200 shadow">👑Q</span>
+              <span id="queen-badge-ai" class="hidden absolute -top-1.5 -left-1.5 px-1 py-0.5 rounded-full bg-rose-600 text-[9px] font-black text-white border border-amber-200 shadow">👑Q</span>
             </div>
           </div>
         </div>
@@ -217,12 +202,11 @@ const CarromGame = {
       </div>
     `;
 
-    // Safe DOM mount for avatar
     const avatarSlot = document.getElementById("hud-player-avatar-slot");
     if (avatarSlot) {
       const img = document.createElement("img");
-      img.src = getSafeAvatarSrc(GameData?.player?.avatarSvg);
-      img.alt = GameData?.player?.name || "wasana";
+      img.src = getSafeAvatarSrc(window.GameData?.player?.avatarSvg);
+      img.alt = window.GameData?.player?.name || "wasana";
       img.className = "w-full h-full rounded-[10px] object-cover block";
       avatarSlot.innerHTML = "";
       avatarSlot.appendChild(img);
@@ -256,7 +240,7 @@ const CarromGame = {
     if (this.mode === "Freestyle") {
       return "Freestyle: Pot any puck — Queen gives +3 bonus points!";
     }
-    return "Disc Pool: Pot all your pucks to win the match!";
+    return "Pot all your pucks to win the match";
   },
 
   cleanupEvents() {
@@ -265,9 +249,6 @@ const CarromGame = {
     if (this._onWindowUp) window.removeEventListener("pointercancel", this._onWindowUp);
     if (this._onResize) window.removeEventListener("resize", this._onResize);
     if (this.canvas && this._onCanvasDown) this.canvas.removeEventListener("pointerdown", this._onCanvasDown);
-    if (this.isMultiplayer && typeof FirebaseFriendsMP !== "undefined") {
-      FirebaseFriendsMP.detachRoomListener();
-    }
   },
 
   fitCanvasToScreen() {
@@ -289,8 +270,7 @@ const CarromGame = {
       const ang = (Math.PI * 2 * i) / count + Math.random() * 0.45;
       const spd = 1.0 + Math.random() * 1.8;
       this.particles.push({
-        x,
-        y,
+        x, y,
         vx: Math.cos(ang) * spd,
         vy: Math.sin(ang) * spd,
         life: 1,
@@ -302,14 +282,7 @@ const CarromGame = {
   },
 
   spawnFloatingText(x, y, text, color = "#ffd32a") {
-    this.floatingTexts.push({
-      x,
-      y,
-      text,
-      color,
-      life: 1,
-      vy: -0.85
-    });
+    this.floatingTexts.push({ x, y, text, color, life: 1, vy: -0.85 });
   },
 
   setupBoardPucks() {
@@ -320,15 +293,7 @@ const CarromGame = {
     const ring2R = ring1R * 1.96;
 
     if (this.mode !== "Disc Pool") {
-      this.pucks.push({
-        x: cx,
-        y: cy,
-        vx: 0,
-        vy: 0,
-        type: "queen",
-        active: true,
-        spin: 0
-      });
+      this.pucks.push({ x: cx, y: cy, vx: 0, vy: 0, type: "queen", active: true, spin: 0 });
     }
 
     const totalPerSide = this.targetCount;
@@ -341,11 +306,7 @@ const CarromGame = {
       this.pucks.push({
         x: cx + Math.cos(angle) * ring1R,
         y: cy + Math.sin(angle) * ring1R,
-        vx: 0,
-        vy: 0,
-        type,
-        active: true,
-        spin: Math.random() * Math.PI * 2
+        vx: 0, vy: 0, type, active: true, spin: Math.random() * Math.PI * 2
       });
     }
 
@@ -356,11 +317,7 @@ const CarromGame = {
       this.pucks.push({
         x: cx + Math.cos(angle) * ring2R,
         y: cy + Math.sin(angle) * ring2R,
-        vx: 0,
-        vy: 0,
-        type,
-        active: true,
-        spin: Math.random() * Math.PI * 2
+        vx: 0, vy: 0, type, active: true, spin: Math.random() * Math.PI * 2
       });
     }
   },
@@ -380,15 +337,7 @@ const CarromGame = {
       }
     }
 
-    this.striker = {
-      x: startX,
-      y: yPos,
-      vx: 0,
-      vy: 0,
-      active: true,
-      angle: 0
-    };
-
+    this.striker = { x: startX, y: yPos, vx: 0, vy: 0, active: true, angle: 0 };
     this.syncSliderToStriker();
 
     const pBox = document.getElementById("hud-player-box");
@@ -401,16 +350,13 @@ const CarromGame = {
       if (statusPill) {
         statusPill.textContent = this.queenNeedsCover && this.queenPocketedBy === "player"
           ? "Cover the Queen! Pot a puck now"
-          : "Your turn — Drag striker to shoot";
+          : "You go first, it's your turn";
       }
     } else {
       if (aBox) aBox.classList.add("ring-2", "ring-emerald-400");
       if (pBox) pBox.classList.remove("ring-2", "ring-emerald-400");
-      if (statusPill) statusPill.textContent = `${this.arena.opponent.name}'s turn...`;
-
-      if (!this.isMultiplayer) {
-        setTimeout(() => this.executeAITurn(), 1050);
-      }
+      if (statusPill) statusPill.textContent = `${this.arena.opponent.name} goes first`;
+      setTimeout(() => this.executeAITurn(), 1050);
     }
   },
 
@@ -418,7 +364,6 @@ const CarromGame = {
     const track = document.getElementById("striker-slider-track");
     const knob = document.getElementById("striker-slider-knob");
     if (!track || !knob || !this.striker) return;
-
     const maxKnobX = Math.max(0, track.clientWidth - 36);
     const ratio = (this.striker.x - this.minBaselineX) / (this.maxBaselineX - this.minBaselineX);
     const knobX = Math.max(0, Math.min(maxKnobX, ratio * maxKnobX));
@@ -444,10 +389,8 @@ const CarromGame = {
       const maxKnobX = Math.max(1, rect.width - 36);
       let relX = clientX - rect.left - 18;
       relX = Math.max(0, Math.min(maxKnobX, relX));
-
       const ratio = relX / maxKnobX;
       const candidateX = this.minBaselineX + ratio * (this.maxBaselineX - this.minBaselineX);
-
       if (this.canPlaceStrikerAt(candidateX, this.striker.y)) {
         this.striker.x = candidateX;
         this.syncSliderToStriker();
@@ -465,8 +408,7 @@ const CarromGame = {
     this._onCanvasDown = (e) => {
       if (this.turn !== "player" || this.isMoving || this.gameOver || !this.striker.active) return;
       const pos = this.getCanvasPos(e);
-      const dist = Math.hypot(pos.x - this.striker.x, pos.y - this.striker.y);
-      if (dist <= 42) {
+      if (Math.hypot(pos.x - this.striker.x, pos.y - this.striker.y) <= 42) {
         this.isAiming = true;
         this.aimStart = { x: this.striker.x, y: this.striker.y };
         this.aimCurrent = pos;
@@ -475,20 +417,16 @@ const CarromGame = {
     this.canvas.addEventListener("pointerdown", this._onCanvasDown);
 
     this._onWindowMove = (e) => {
-      if (this.draggingSlider) {
-        setStrikerFromSlider(e.clientX);
-      }
-      if (this.isAiming) {
-        this.aimCurrent = this.getCanvasPos(e);
-      }
+      if (this.draggingSlider) setStrikerFromSlider(e.clientX);
+      if (this.isAiming) this.aimCurrent = this.getCanvasPos(e);
     };
 
     this._onWindowUp = () => {
       this.draggingSlider = false;
       if (!this.isAiming) return;
       this.isAiming = false;
-
       if (!this.aimStart || !this.aimCurrent) return;
+
       const dx = this.aimStart.x - this.aimCurrent.x;
       const dy = this.aimStart.y - this.aimCurrent.y;
       const pullDist = Math.hypot(dx, dy);
@@ -502,17 +440,7 @@ const CarromGame = {
         this.isMoving = true;
         this.isBreakShot = false;
         this.spawnEffect(this.striker.x, this.striker.y, "#ffa502", 8);
-        if (typeof App !== "undefined" && typeof App.playSound === "function") {
-          App.playSound("strike");
-        }
-        if (this.isMultiplayer && typeof FirebaseFriendsMP !== "undefined") {
-          FirebaseFriendsMP.sendShotToRoom({
-            strikerX: this.striker.x,
-            strikerY: this.striker.y,
-            vx: this.striker.vx,
-            vy: this.striker.vy
-          });
-        }
+        if (typeof App !== "undefined" && typeof App.playSound === "function") App.playSound("strike");
       }
     };
 
@@ -523,41 +451,31 @@ const CarromGame = {
 
   getCanvasPos(e) {
     const rect = this.canvas.getBoundingClientRect();
-    const scaleX = this.size / rect.width;
-    const scaleY = this.size / rect.height;
     return {
-      x: (e.clientX - rect.left) * scaleX,
-      y: (e.clientY - rect.top) * scaleY
+      x: (e.clientX - rect.left) * (this.size / rect.width),
+      y: (e.clientY - rect.top) * (this.size / rect.height)
     };
   },
 
   executeAITurn() {
-    if (this.isMultiplayer || this.turn !== "ai" || this.gameOver) return;
-
+    if (this.turn !== "ai" || this.gameOver) return;
     const targets = this.pucks.filter(p => p.active && (p.type === "ai" || (p.type === "queen" && this.mode !== "Disc Pool")));
     const target = targets.length > 0 ? targets[Math.floor(Math.random() * targets.length)] : this.pucks.find(p => p.active);
     if (!target) return;
 
     const desiredX = Math.max(this.minBaselineX, Math.min(this.maxBaselineX, target.x + (Math.random() * 32 - 16)));
-    if (this.canPlaceStrikerAt(desiredX, 62)) {
-      this.striker.x = desiredX;
-    }
+    if (this.canPlaceStrikerAt(desiredX, 62)) this.striker.x = desiredX;
     this.striker.y = 62;
     this.syncSliderToStriker();
 
-    const dx = target.x - this.striker.x;
-    const dy = target.y - this.striker.y;
-    const angle = Math.atan2(dy, dx) + (Math.random() * 0.055 - 0.0275);
+    const angle = Math.atan2(target.y - this.striker.y, target.x - this.striker.x) + (Math.random() * 0.055 - 0.0275);
     const power = Math.min(9.8 + Math.random() * 2.4, this.maxStrikerSpeed);
-
     this.striker.vx = Math.cos(angle) * power;
     this.striker.vy = Math.sin(angle) * power;
     this.isMoving = true;
     this.isBreakShot = false;
     this.spawnEffect(this.striker.x, this.striker.y, "#ff4757", 8);
-    if (typeof App !== "undefined" && typeof App.playSound === "function") {
-      App.playSound("strike");
-    }
+    if (typeof App !== "undefined" && typeof App.playSound === "function") App.playSound("strike");
   },
 
   updateParticles() {
@@ -570,7 +488,6 @@ const CarromGame = {
       pt.life -= pt.decay;
       if (pt.life <= 0) this.particles.splice(i, 1);
     }
-
     for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
       const ft = this.floatingTexts[i];
       ft.y += ft.vy;
@@ -582,7 +499,6 @@ const CarromGame = {
   updatePhysics() {
     this.tick++;
     this.updateParticles();
-
     if (!this.isMoving) return;
 
     const minBound = this.frameWidth;
@@ -606,16 +522,13 @@ const CarromGame = {
     for (let step = 0; step < subSteps; step++) {
       allBodies.forEach(b => {
         if (!b.obj.active) return;
-
         if (b.isStriker) {
           const curSpd = Math.hypot(b.obj.vx, b.obj.vy);
           if (curSpd > this.maxStrikerSpeed) {
-            const scale = this.maxStrikerSpeed / curSpd;
-            b.obj.vx *= scale;
-            b.obj.vy *= scale;
+            b.obj.vx *= this.maxStrikerSpeed / curSpd;
+            b.obj.vy *= this.maxStrikerSpeed / curSpd;
           }
         }
-
         b.obj.x += b.obj.vx / subSteps;
         b.obj.y += b.obj.vy / subSteps;
 
@@ -623,10 +536,7 @@ const CarromGame = {
         const drag = speed < 2.2 ? stepLowDrag : stepFriction;
         b.obj.vx *= drag;
         b.obj.vy *= drag;
-
-        if (!b.isStriker) {
-          b.obj.spin = (b.obj.spin || 0) + speed * 0.012;
-        }
+        if (!b.isStriker) b.obj.spin = (b.obj.spin || 0) + speed * 0.012;
 
         if (b.obj.x - b.r < minBound) {
           b.obj.x = minBound + b.r;
@@ -650,42 +560,30 @@ const CarromGame = {
           const A = allBodies[i];
           const B = allBodies[j];
           if (!A.obj.active || !B.obj.active) continue;
-
           const dx = B.obj.x - A.obj.x;
           const dy = B.obj.y - A.obj.y;
           const dist = Math.hypot(dx, dy);
           const minDist = A.r + B.r;
-
           if (dist < minDist && dist > 0.0001) {
             const nx = dx / dist;
             const ny = dy / dist;
             const overlap = (minDist - dist) / 2;
-
             A.obj.x -= nx * overlap;
             A.obj.y -= ny * overlap;
             B.obj.x += nx * overlap;
             B.obj.y += ny * overlap;
 
-            const rvx = B.obj.vx - A.obj.vx;
-            const rvy = B.obj.vy - A.obj.vy;
-            const velAlongNormal = rvx * nx + rvy * ny;
-
+            const velAlongNormal = (B.obj.vx - A.obj.vx) * nx + (B.obj.vy - A.obj.vy) * ny;
             if (velAlongNormal < 0) {
               const massA = A.isStriker ? 1.45 : 1.15;
               const massB = B.isStriker ? 1.45 : 1.15;
               const impulse = (-(1 + this.puckRestitution) * velAlongNormal) / (1 / massA + 1 / massB);
-
               A.obj.vx -= ((impulse / massA) * nx) * this.impactDamping;
               A.obj.vy -= ((impulse / massA) * ny) * this.impactDamping;
               B.obj.vx += ((impulse / massB) * nx) * this.impactDamping;
               B.obj.vy += ((impulse / massB) * ny) * this.impactDamping;
-
-              const midX = (A.obj.x + B.obj.x) / 2;
-              const midY = (A.obj.y + B.obj.y) / 2;
-              this.spawnEffect(midX, midY, "#fff3b0", 4);
-              if (typeof App !== "undefined" && typeof App.playSound === "function") {
-                App.playSound("hit");
-              }
+              this.spawnEffect((A.obj.x + B.obj.x) / 2, (A.obj.y + B.obj.y) / 2, "#fff3b0", 4);
+              if (typeof App !== "undefined" && typeof App.playSound === "function") App.playSound("hit");
             }
           }
         }
@@ -699,9 +597,7 @@ const CarromGame = {
           this.foulCommitted = true;
           this.spawnEffect(pk.x, pk.y, "#ff4757", 10);
           this.spawnFloatingText(pk.x, pk.y - 10, "FOUL!", "#ff4757");
-          if (typeof App !== "undefined" && typeof App.playSound === "function") {
-            App.playSound("pocket");
-          }
+          if (typeof App !== "undefined" && typeof App.playSound === "function") App.playSound("pocket");
         }
 
         this.pucks.forEach(p => {
@@ -714,9 +610,7 @@ const CarromGame = {
             const label = p.type === "queen" ? "QUEEN!" : "+1";
             this.spawnEffect(pk.x, pk.y, pColor, 10);
             this.spawnFloatingText(pk.x, pk.y - 10, label, pColor);
-            if (typeof App !== "undefined" && typeof App.playSound === "function") {
-              App.playSound("pocket");
-            }
+            if (typeof App !== "undefined" && typeof App.playSound === "function") App.playSound("pocket");
           }
         });
       });
@@ -729,8 +623,7 @@ const CarromGame = {
       }
     });
 
-    const anyMoving = allBodies.some(b => b.obj.active && (Math.abs(b.obj.vx) > 0 || Math.abs(b.obj.vy) > 0));
-    if (!anyMoving) {
+    if (!allBodies.some(b => b.obj.active && (Math.abs(b.obj.vx) > 0 || Math.abs(b.obj.vy) > 0))) {
       this.isMoving = false;
       this.evaluateTurnRules();
     }
@@ -739,27 +632,18 @@ const CarromGame = {
   returnPuckToCenter(puck) {
     const cx = this.size / 2;
     const cy = this.size / 2;
-    const step = 8;
-    for (let radius = 0; radius <= 70; radius += step) {
+    for (let radius = 0; radius <= 70; radius += 8) {
       for (let ang = 0; ang < Math.PI * 2; ang += Math.PI / 4) {
         const tx = cx + Math.cos(ang) * radius;
         const ty = cy + Math.sin(ang) * radius;
         const blocked = this.pucks.some(other => other !== puck && other.active && Math.hypot(other.x - tx, other.y - ty) < this.puckRadius * 2.1);
         if (!blocked) {
-          puck.active = true;
-          puck.x = tx;
-          puck.y = ty;
-          puck.vx = 0;
-          puck.vy = 0;
+          puck.active = true; puck.x = tx; puck.y = ty; puck.vx = 0; puck.vy = 0;
           return;
         }
       }
     }
-    puck.active = true;
-    puck.x = cx;
-    puck.y = cy;
-    puck.vx = 0;
-    puck.vy = 0;
+    puck.active = true; puck.x = cx; puck.y = cy; puck.vx = 0; puck.vy = 0;
   },
 
   evaluateTurnRules() {
@@ -771,21 +655,17 @@ const CarromGame = {
         App.showToast("FOUL! Striker pocketed — Penalty puck returned.");
       }
       const pocketedOwn = this.pucks.find(p => !p.active && p.type === currentTurn);
-      if (pocketedOwn) {
-        this.returnPuckToCenter(pocketedOwn);
-      }
+      if (pocketedOwn) this.returnPuckToCenter(pocketedOwn);
       if (this.pocketedThisTurn.includes("queen") || (this.queenNeedsCover && this.queenPocketedBy === currentTurn)) {
         const q = this.pucks.find(p => p.type === "queen");
         if (q) this.returnPuckToCenter(q);
         this.queenNeedsCover = false;
         this.queenPocketedBy = null;
       }
-      keepTurn = false;
     } else {
       const pocketedOwnPuck = this.mode === "Freestyle"
         ? this.pocketedThisTurn.some(t => t === "player" || t === "ai")
         : this.pocketedThisTurn.includes(currentTurn);
-
       const pocketedQueen = this.pocketedThisTurn.includes("queen") && this.mode !== "Disc Pool";
 
       if (pocketedQueen) {
@@ -794,37 +674,22 @@ const CarromGame = {
           this.queenNeedsCover = false;
           this.queenCovered = true;
           keepTurn = true;
-          if (typeof App !== "undefined" && typeof App.showToast === "function") {
-            App.showToast("Queen Pocketed & Covered! 👑");
-          }
         } else {
           this.queenNeedsCover = true;
           this.queenCovered = false;
           keepTurn = true;
-          if (typeof App !== "undefined" && typeof App.showToast === "function") {
-            App.showToast("Queen Pocketed! Pot a puck to cover it!");
-          }
         }
       } else if (pocketedOwnPuck) {
         keepTurn = true;
         if (this.queenNeedsCover && this.queenPocketedBy === currentTurn) {
           this.queenNeedsCover = false;
           this.queenCovered = true;
-          if (typeof App !== "undefined" && typeof App.showToast === "function") {
-            App.showToast("Queen Covered! 👑");
-          }
         }
-      } else {
-        if (this.queenNeedsCover && this.queenPocketedBy === currentTurn) {
-          const q = this.pucks.find(p => p.type === "queen");
-          if (q) this.returnPuckToCenter(q);
-          this.queenNeedsCover = false;
-          this.queenCovered = false;
-          if (typeof App !== "undefined" && typeof App.showToast === "function") {
-            App.showToast("Failed to cover Queen — returned to center.");
-          }
-        }
-        keepTurn = false;
+      } else if (this.queenNeedsCover && this.queenPocketedBy === currentTurn) {
+        const q = this.pucks.find(p => p.type === "queen");
+        if (q) this.returnPuckToCenter(q);
+        this.queenNeedsCover = false;
+        this.queenCovered = false;
       }
     }
 
@@ -834,30 +699,16 @@ const CarromGame = {
     const aiRemaining = this.pucks.filter(p => p.active && p.type === "ai").length;
 
     if (this.mode === "Freestyle") {
-      const totalRemaining = playerRemaining + aiRemaining;
-      if (totalRemaining === 0 && !this.queenNeedsCover) {
+      if (playerRemaining + aiRemaining === 0 && !this.queenNeedsCover) {
         this.endMatch(this.playerScore >= this.aiScore);
         return;
       }
     } else {
-      if (playerRemaining === 0 && !this.queenNeedsCover) {
-        this.endMatch(true);
-        return;
-      }
-      if (aiRemaining === 0 && !this.queenNeedsCover) {
-        this.endMatch(false);
-        return;
-      }
+      if (playerRemaining === 0 && !this.queenNeedsCover) { this.endMatch(true); return; }
+      if (aiRemaining === 0 && !this.queenNeedsCover) { this.endMatch(false); return; }
     }
 
-    const nextTurn = keepTurn ? currentTurn : (currentTurn === "player" ? "ai" : "player");
-
-    if (this.isMultiplayer && typeof FirebaseFriendsMP !== "undefined") {
-      const nextUid = nextTurn === "player" ? this.myUid : this.opponentUid;
-      FirebaseFriendsMP.syncBoardStateToRoom(nextUid, this.pucks);
-    }
-
-    this.resetStriker(nextTurn);
+    this.resetStriker(keepTurn ? currentTurn : (currentTurn === "player" ? "ai" : "player"));
   },
 
   updateScoreHUD() {
@@ -878,16 +729,11 @@ const CarromGame = {
 
     const pScoreEl = document.getElementById("hud-player-score");
     const aScoreEl = document.getElementById("hud-ai-score");
-    const pRemEl = document.getElementById("hud-player-rem");
-    const aRemEl = document.getElementById("hud-ai-rem");
     const qPlayer = document.getElementById("queen-badge-player");
     const qAi = document.getElementById("queen-badge-ai");
 
     if (pScoreEl) pScoreEl.textContent = this.playerScore;
     if (aScoreEl) aScoreEl.textContent = this.aiScore;
-    if (pRemEl) pRemEl.textContent = this.mode === "Freestyle" ? "" : `(${playerRemaining} left)`;
-    if (aRemEl) aRemEl.textContent = this.mode === "Freestyle" ? "" : `(${aiRemaining} left)`;
-
     if (qPlayer) qPlayer.classList.toggle("hidden", !(queenPocketed && this.queenPocketedBy === "player"));
     if (qAi) qAi.classList.toggle("hidden", !(queenPocketed && this.queenPocketedBy === "ai"));
   },
@@ -896,22 +742,20 @@ const CarromGame = {
     this.gameOver = true;
     this.cleanupEvents();
 
-    if (playerWon && GameData?.player) {
-      GameData.player.coins = Number(GameData.player.coins || 0) + Number(this.arena?.prizeCoins || 0);
-      GameData.player.gamesWon = Number(GameData.player.gamesWon || 0) + 1;
-      if (typeof App !== "undefined" && typeof App.updateCurrencyUI === "function") {
-        App.updateCurrencyUI();
-      }
+    if (playerWon && window.GameData?.player) {
+      window.GameData.player.coins = Number(window.GameData.player.coins || 0) + Number(this.arena?.prizeCoins || 0);
+      window.GameData.player.gamesWon = Number(window.GameData.player.gamesWon || 0) + 1;
+      if (typeof App !== "undefined") App.updateCurrencyUI();
     }
 
-    if (typeof FirebaseGameAuth !== "undefined" && GameData?.player) {
+    if (typeof FirebaseGameAuth !== "undefined" && window.GameData?.player) {
       FirebaseGameAuth.updateProfile({
-        coins: GameData.player.coins,
-        gamesWon: GameData.player.gamesWon
+        coins: window.GameData.player.coins,
+        gamesWon: window.GameData.player.gamesWon
       });
     }
 
-    if (typeof App !== "undefined" && typeof App.openModalHtml === "function") {
+    if (typeof App !== "undefined") {
       App.openModalHtml(`
         <div class="rounded-3xl bg-gradient-to-b from-[#6e3b1e] to-[#3b1c0b] border-[3px] border-amber-400 p-6 text-center shadow-2xl">
           <div class="text-5xl mb-2">${playerWon ? "🏆" : "💔"}</div>
@@ -948,18 +792,8 @@ const CarromGame = {
     ctx.fillStyle = frameGrad;
     ctx.fillRect(0, 0, S, S);
 
-    ctx.strokeStyle = "rgba(255, 210, 155, 0.25)";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(1, 1, S - 2, S - 2);
-
     const bumperSize = 38;
-    const corners = [
-      [0, 0],
-      [S - bumperSize, 0],
-      [0, S - bumperSize],
-      [S - bumperSize, S - bumperSize]
-    ];
-    corners.forEach(([bx, by]) => {
+    [[0, 0], [S - bumperSize, 0], [0, S - bumperSize], [S - bumperSize, S - bumperSize]].forEach(([bx, by]) => {
       const bGrad = ctx.createLinearGradient(bx, by, bx + bumperSize, by + bumperSize);
       bGrad.addColorStop(0, "#ffb129");
       bGrad.addColorStop(0.5, "#ff7b00");
@@ -978,15 +812,6 @@ const CarromGame = {
     ctx.strokeStyle = "rgba(25, 10, 3, 0.5)";
     ctx.lineWidth = 3.5;
     ctx.strokeRect(F + 1, F + 1, S - F * 2 - 2, S - F * 2 - 2);
-
-    ctx.strokeStyle = "rgba(115, 65, 25, 0.08)";
-    ctx.lineWidth = 1;
-    for (let y = F + 4; y < S - F; y += 6) {
-      ctx.beginPath();
-      ctx.moveTo(F, y);
-      ctx.lineTo(S - F, y);
-      ctx.stroke();
-    }
 
     const pockets = [
       { x: F + 11, y: F + 11 },
@@ -1013,25 +838,6 @@ const CarromGame = {
     ctx.strokeStyle = "#7a4422";
     ctx.lineWidth = 1.6;
     ctx.stroke();
-
-    ctx.beginPath();
-    ctx.arc(S / 2, S / 2, 50, 0, Math.PI * 2);
-    ctx.strokeStyle = "rgba(192, 57, 43, 0.45)";
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-
-    ctx.save();
-    ctx.translate(S / 2, S / 2);
-    ctx.strokeStyle = "rgba(122, 68, 34, 0.25)";
-    ctx.lineWidth = 1;
-    for (let i = 0; i < 8; i++) {
-      ctx.rotate(Math.PI / 4);
-      ctx.beginPath();
-      ctx.moveTo(16, 0);
-      ctx.lineTo(48, 0);
-      ctx.stroke();
-    }
-    ctx.restore();
 
     ctx.beginPath();
     ctx.arc(S / 2, S / 2, 16, 0, Math.PI * 2);
@@ -1112,23 +918,12 @@ const CarromGame = {
         ctx.fillStyle = g;
         ctx.fillRect(-this.puckRadius, -this.puckRadius, this.puckRadius * 2, this.puckRadius * 2);
       }
-
-      ctx.beginPath();
-      ctx.arc(-3.2, -3.2, this.puckRadius * 0.62, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(255,255,255,0.22)";
-      ctx.fill();
       ctx.restore();
 
       ctx.beginPath();
       ctx.arc(0, 0, this.puckRadius, 0, Math.PI * 2);
       ctx.lineWidth = 1.6;
       ctx.strokeStyle = p.type === "player" ? "#0c2461" : p.type === "queen" ? "#4c0519" : "#000";
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.arc(0, 0, this.puckRadius * 0.52, 0, Math.PI * 2);
-      ctx.strokeStyle = p.type === "queen" ? "rgba(253, 224, 71, 0.75)" : "rgba(255,255,255,0.48)";
-      ctx.lineWidth = 1.1;
       ctx.stroke();
 
       ctx.restore();
@@ -1140,7 +935,6 @@ const CarromGame = {
       const pull = Math.min(Math.hypot(dx, dy), this.maxPullDist);
       const ratio = pull / this.maxPullDist;
       const angle = Math.atan2(dy, dx);
-
       const gaugeColor = ratio < 0.4 ? "#2ecc71" : ratio < 0.75 ? "#f1c40f" : "#ff4757";
 
       ctx.beginPath();
@@ -1154,10 +948,7 @@ const CarromGame = {
       ctx.lineDashOffset = -(this.tick * 0.85);
       ctx.beginPath();
       ctx.moveTo(this.striker.x, this.striker.y);
-      ctx.lineTo(
-        this.striker.x + Math.cos(angle) * (pull * 2.1),
-        this.striker.y + Math.sin(angle) * (pull * 2.1)
-      );
+      ctx.lineTo(this.striker.x + Math.cos(angle) * (pull * 2.1), this.striker.y + Math.sin(angle) * (pull * 2.1));
       ctx.strokeStyle = "#ffffff";
       ctx.lineWidth = 2.6;
       ctx.stroke();
