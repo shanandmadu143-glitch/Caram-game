@@ -2,23 +2,21 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Carrom Pool</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Lilita+One&family=Pacifico&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css" />
 </head>
-<body class="bg-[#120402] text-white select-none overflow-hidden flex items-center justify-center h-screen w-screen">
+<body class="bg-[#120402] text-white select-none overflow-hidden w-screen h-dvh m-0 p-0">
 
-  <!-- Mobile App Container -->
-  <div id="app-container" class="relative w-full max-w-[430px] h-full sm:h-[92vh] sm:max-h-[860px] sm:rounded-[28px] sm:border-[4px] sm:border-[#5e3820] shadow-[0_0_50px_rgba(0,0,0,0.9)] overflow-hidden flex flex-col bg-[#2b0805]">
+  <!-- Full-Screen App Container for Mobile & Tablet -->
+  <div id="app-container" class="relative w-full h-dvh overflow-hidden flex flex-col bg-[#2b0805]">
 
     <!-- 1. SPLASH SCREEN -->
-    <div id="screen-splash" class="absolute inset-0 z-50 flex flex-col items-center justify-between py-12 px-6 splash-bg transition-opacity duration-500">
-      <div class="mt-8 flex flex-col items-center relative">
-        <!-- Glow -->
-        <div class="absolute -top-6 w-48 h-32 bg-orange-500/35 blur-2xl rounded-full"></div>
-        <!-- Two Pucks behind logo -->
+    <div id="screen-splash" class="absolute inset-0 z-50 flex flex-col items-center justify-between py-10 px-6 splash-bg transition-opacity duration-500">
+      <div class="mt-6 flex flex-col items-center relative">
+        <div class="absolute -top-6 w-52 h-32 bg-orange-500/35 blur-2xl rounded-full"></div>
         <div class="flex items-center justify-center -mb-5 z-10 space-x-1">
           <div class="w-14 h-10 rounded-full bg-gradient-to-b from-[#3b3b3b] via-[#1a1a1a] to-black border-2 border-gray-500 shadow-lg flex items-center justify-center transform -rotate-12">
             <div class="w-8 h-5 rounded-full border border-gray-600"></div>
@@ -27,15 +25,13 @@
             <div class="w-8 h-5 rounded-full border border-gray-300"></div>
           </div>
         </div>
-        <!-- Glossy Badge -->
-        <div class="relative z-20 px-7 py-2 rounded-full bg-gradient-to-b from-[#3d4db7] via-[#262b7a] to-[#1a174d] border-[3.5px] border-[#f6b93b] shadow-[0_8px_20px_rgba(0,0,0,0.7),inset_0_2px_4px_rgba(255,255,255,0.4)]">
-          <h1 class="font-lilita text-4xl tracking-wider text-transparent bg-clip-text bg-gradient-to-b from-[#fff380] via-[#ffcc00] to-[#e67e00] drop-shadow-[0_3px_0_#7a2e00]">
+        <div class="relative z-20 px-8 py-2 rounded-full bg-gradient-to-b from-[#3d4db7] via-[#262b7a] to-[#1a174d] border-[3.5px] border-[#f6b93b] shadow-[0_8px_20px_rgba(0,0,0,0.7),inset_0_2px_4px_rgba(255,255,255,0.4)]">
+          <h1 class="font-lilita text-4xl sm:text-5xl tracking-wider text-transparent bg-clip-text bg-gradient-to-b from-[#fff380] via-[#ffcc00] to-[#e67e00] drop-shadow-[0_3px_0_#7a2e00]">
             CARROM
           </h1>
         </div>
-        <!-- Cursive Pool -->
         <div class="relative z-30 -mt-3">
-          <span class="font-pacifico text-4xl text-[#e52521] drop-shadow-[0_3px_0_#ffffff] stroke-white" style="-webkit-text-stroke: 1.5px white;">
+          <span class="font-pacifico text-4xl sm:text-5xl text-[#e52521] drop-shadow-[0_3px_0_#ffffff]" style="-webkit-text-stroke: 1.5px white;">
             Pool
           </span>
         </div>
@@ -55,7 +51,7 @@
       </div>
 
       <!-- Tip Banner & Miniclip Footer -->
-      <div class="w-full flex flex-col items-center space-y-6">
+      <div class="w-full max-w-md flex flex-col items-center space-y-5">
         <div class="w-full py-2.5 px-4 rounded-xl bg-black/45 border border-white/10 text-center">
           <p class="text-xs sm:text-sm font-medium text-gray-100">Tip: Win exclusive rewards with Carrom Pass</p>
         </div>
@@ -69,105 +65,54 @@
       </div>
     </div>
 
-    <!-- TOP WOODEN HEADER BAR (Shared across Lobby, Stage, Friends) -->
-    <header id="global-topbar" class="hidden relative z-30 h-14 px-2.5 wood-header border-b-[3px] border-[#3d1f0d] flex items-center justify-between shadow-md shrink-0">
-      <!-- Left: Avatar + Settings + Mail -->
-      <div class="flex items-center space-x-1.5">
-        <!-- Avatar Trigger -->
+    <!-- TOP WOODEN HEADER BAR -->
+    <header id="global-topbar" class="hidden relative z-30 h-14 px-3 wood-header border-b-[3px] border-[#3d1f0d] flex items-center justify-between shadow-md shrink-0">
+      <div class="flex items-center space-x-2">
         <button onclick="App.navigate('profile')" class="relative w-11 h-11 rounded-lg bg-gradient-to-b from-[#f9ca24] to-[#b33939] p-[2px] shadow-md active:scale-95 transition">
           <div class="w-full h-full rounded-md bg-[#1e272e] overflow-hidden relative flex items-center justify-center">
             <img id="topbar-avatar-img" src="" alt="Avatar" class="w-full h-full object-cover" />
           </div>
-          <!-- Level Star Badge -->
           <div class="absolute -top-1 -right-2 bg-gradient-to-b from-[#fff200] to-[#e67e22] text-[#3d1f0d] font-extrabold text-[10px] px-1.5 py-0.2 rounded-full border border-[#5c2c0c] shadow">
             23
           </div>
-          <!-- Pumpkin Mini Icon -->
           <div class="absolute -bottom-1 -left-1 w-4 h-4 rounded-full bg-orange-500 border border-yellow-200 flex items-center justify-center text-[9px] shadow">
             🎃
           </div>
         </button>
 
-        <!-- Settings Button -->
         <button onclick="App.openModal('settings')" class="w-9 h-9 rounded-full wood-circle-btn flex items-center justify-center shadow active:scale-95">
           <svg class="w-5 h-5 text-[#f5d6ba]" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M11.49 3.17c-.38-1.56-2.6-1.56-2.98 0a1.532 1.532 0 01-2.286.948c-1.372-.836-2.942.734-2.106 2.106.54.886.061 2.042-.947 2.287-1.561.379-1.561 2.6 0 2.978a1.532 1.532 0 01.947 2.287c-.836 1.372.734 2.942 2.106 2.106a1.532 1.532 0 012.287.947c.379 1.561 2.6 1.561 2.978 0a1.533 1.533 0 012.287-.947c1.372.836 2.942-.734 2.106-2.106a1.533 1.533 0 01.947-2.287c1.561-.379 1.561-2.6 0-2.978a1.532 1.532 0 01-.947-2.287c.836-1.372-.734-2.942-2.106-2.106a1.532 1.532 0 01-2.287-.947zM10 13a3 3 0 100-6 3 3 0 000 6z" clip-rule="evenodd"/></svg>
         </button>
 
-        <!-- Inbox Button -->
-        <button onclick="App.navigate('friends', 'inbox')" class="w-9 h-9 rounded-full wood-circle-btn flex items-center justify-center shadow active:scale-95">
+        <button onclick="App.navigate('friends')" class="w-9 h-9 rounded-full wood-circle-btn flex items-center justify-center shadow active:scale-95">
           <svg class="w-5 h-5 text-[#f5d6ba]" fill="currentColor" viewBox="0 0 20 20"><path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z"/><path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z"/></svg>
         </button>
       </div>
 
-      <!-- Right: Gems & Coins -->
       <div class="flex items-center space-x-2">
-        <!-- Gems -->
-        <div class="flex items-center bg-[#3b1c0b]/90 border border-[#7c4829] rounded-full pl-1 pr-1 py-0.5 shadow-inner">
+        <div class="flex items-center bg-[#3b1c0b]/90 border border-[#7c4829] rounded-full pl-1.5 pr-1 py-0.5 shadow-inner">
           <span class="text-sm mr-1 drop-shadow">💎</span>
-          <span id="ui-gems" class="text-xs font-bold text-white mr-1.5">2 639</span>
+          <span id="ui-gems" class="text-xs sm:text-sm font-bold text-white mr-1.5">2 639</span>
           <button onclick="App.addCurrency('gems', 100)" class="w-5 h-5 rounded-full bg-gradient-to-b from-[#6ab04c] to-[#44bd32] border border-[#b8e994] text-white font-black text-xs flex items-center justify-center leading-none active:scale-90">+</button>
         </div>
 
-        <!-- Coins -->
-        <div class="flex items-center bg-[#3b1c0b]/90 border border-[#7c4829] rounded-full pl-1 pr-1 py-0.5 shadow-inner">
+        <div class="flex items-center bg-[#3b1c0b]/90 border border-[#7c4829] rounded-full pl-1.5 pr-1 py-0.5 shadow-inner">
           <span class="w-4 h-4 rounded-full bg-gradient-to-b from-[#ffeaa7] to-[#f39c12] border border-[#d35400] text-[9px] font-black text-[#7f4f00] flex items-center justify-center mr-1">C</span>
-          <span id="ui-coins" class="text-xs font-bold text-white mr-1.5">2 628 279</span>
+          <span id="ui-coins" class="text-xs sm:text-sm font-bold text-white mr-1.5">2 628 279</span>
           <button onclick="App.addCurrency('coins', 5000)" class="w-5 h-5 rounded-full bg-gradient-to-b from-[#6ab04c] to-[#44bd32] border border-[#b8e994] text-white font-black text-xs flex items-center justify-center leading-none active:scale-90">+</button>
         </div>
       </div>
     </header>
 
-    <!-- DYNAMIC VIEW CONTAINER -->
-    <main id="main-viewport" class="relative flex-1 overflow-hidden flex flex-col">
-      <!-- Content injected dynamically by lobby.js, game.js, profile.js -->
-    </main>
+    <!-- DYNAMIC FULL-SCREEN VIEWPORT -->
+    <main id="main-viewport" class="relative flex-1 w-full overflow-hidden flex flex-col"></main>
 
     <!-- BOTTOM WOODEN NAVIGATION BAR -->
-    <nav id="global-bottombar" class="hidden relative z-30 h-16 wood-footer border-t-[3px] border-[#3d1f0d] grid grid-cols-5 items-stretch shadow-[0_-4px_12px_rgba(0,0,0,0.6)] shrink-0">
+    <nav id="global-bottombar" class="hidden relative z-30 h-16 w-full wood-footer border-t-[3px] border-[#3d1f0d] grid grid-cols-5 items-stretch shadow-[0_-4px_12px_rgba(0,0,0,0.6)] shrink-0">
       <button onclick="App.navigate('lobby')" data-tab="lobby" class="nav-tab flex flex-col items-center justify-center relative border-r border-[#4a2611]">
         <span class="text-xl">🏠</span>
         <span class="text-[11px] font-bold mt-0.5">Home</span>
       </button>
 
       <button onclick="App.navigate('friends')" data-tab="friends" class="nav-tab flex flex-col items-center justify-center relative border-r border-[#4a2611]">
-        <span class="absolute top-1.5 right-3 bg-[#44bd32] text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center border border-white">2</span>
-        <span class="text-xl">👥</span>
-        <span class="text-[11px] font-bold mt-0.5">Friends</span>
-      </button>
-
-      <button onclick="App.navigate('equipment')" data-tab="equipment" class="nav-tab flex flex-col items-center justify-center relative border-r border-[#4a2611]">
-        <span class="absolute top-1.5 right-2 bg-[#44bd32] text-white text-[10px] font-bold px-1 h-4 rounded-full flex items-center justify-center border border-white">27</span>
-        <span class="text-xl">🎯</span>
-        <span class="text-[11px] font-bold mt-0.5">Equipment</span>
-      </button>
-
-      <button onclick="App.navigate('events')" data-tab="events" class="nav-tab active-tab flex flex-col items-center justify-center relative border-r border-[#4a2611]">
-        <span class="absolute top-1.5 right-3 bg-[#e84118] text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center border border-white">8</span>
-        <span class="text-xl">🏆</span>
-        <span class="text-[11px] font-bold mt-0.5">Events</span>
-      </button>
-
-      <button onclick="App.navigate('shop')" data-tab="shop" class="nav-tab flex flex-col items-center justify-center relative">
-        <span class="text-xl">🛒</span>
-        <span class="text-[11px] font-bold mt-0.5">Shop</span>
-      </button>
-    </nav>
-
-    <!-- GLOBAL MODAL OVERLAY -->
-    <div id="modal-overlay" class="hidden absolute inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
-      <div id="modal-content" class="w-full max-w-[380px] relative"></div>
-    </div>
-
-    <!-- TOAST MESSAGE -->
-    <div id="toast-box" class="pointer-events-none hidden absolute top-16 left-1/2 -translate-x-1/2 z-50 bg-black/85 text-white text-xs font-semibold px-4 py-2 rounded-full border border-amber-400/40 shadow-lg whitespace-nowrap"></div>
-
-  </div>
-
-  <!-- Modular JavaScript Files -->
-  <script src="data.js"></script>
-  <script src="lobby.js"></script>
-  <script src="game.js"></script>
-  <script src="profile.js"></script>
-  <script src="app.js"></script>
-</body>
-</html>
+        <span class="absolute top-1.5 right-3 sm:right-8 bg-[#44bd32] text-white text-[10px
