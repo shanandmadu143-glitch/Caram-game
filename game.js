@@ -47,13 +47,16 @@ const CarromGame = {
   minBaselineX: 76,
   maxBaselineX: 284,
 
-  // Grip / Low-slip tuning values
-  surfaceFriction: 0.968,
-  lowSpeedDrag: 0.92,
-  wallRestitution: 0.72,
-  puckRestitution: 0.78,
-  stopSpeedThreshold: 0.16,
-  powerMultiplier: 0.175,
+  // Balanced speed & controlled post-hit slide tuning
+  maxPullDist: 95,
+  powerMultiplier: 0.125,
+  maxStrikerSpeed: 13.5,
+  impactDamping: 0.76,
+  surfaceFriction: 0.942,
+  lowSpeedDrag: 0.86,
+  wallRestitution: 0.56,
+  puckRestitution: 0.52,
+  stopSpeedThreshold: 0.24,
 
   pucks: [],
   striker: null,
@@ -270,15 +273,15 @@ const CarromGame = {
   spawnEffect(x, y, color, count = 8) {
     for (let i = 0; i < count; i++) {
       const ang = (Math.PI * 2 * i) / count + Math.random() * 0.45;
-      const spd = 1.2 + Math.random() * 2.2;
+      const spd = 1.0 + Math.random() * 1.8;
       this.particles.push({
         x,
         y,
         vx: Math.cos(ang) * spd,
         vy: Math.sin(ang) * spd,
         life: 1,
-        decay: 0.045 + Math.random() * 0.025,
-        radius: 2 + Math.random() * 2.5,
+        decay: 0.05 + Math.random() * 0.025,
+        radius: 2 + Math.random() * 2.2,
         color
       });
     }
@@ -291,7 +294,7 @@ const CarromGame = {
       text,
       color,
       life: 1,
-      vy: -0.9
+      vy: -0.85
     });
   },
 
@@ -474,13 +477,14 @@ const CarromGame = {
       const pullDist = Math.hypot(dx, dy);
 
       if (pullDist > 12) {
-        const power = Math.min(pullDist, 115) * this.powerMultiplier;
+        const clampedPull = Math.min(pullDist, this.maxPullDist);
+        const power = Math.min(clampedPull * this.powerMultiplier, this.maxStrikerSpeed);
         const angle = Math.atan2(dy, dx);
         this.striker.vx = Math.cos(angle) * power;
         this.striker.vy = Math.sin(angle) * power;
         this.isMoving = true;
         this.isBreakShot = false;
-        this.spawnEffect(this.striker.x, this.striker.y, "#ffa502", 9);
+        this.spawnEffect(this.striker.x, this.striker.y, "#ffa502", 8);
         App.playSound("strike");
       }
     };
@@ -517,13 +521,13 @@ const CarromGame = {
     const dx = target.x - this.striker.x;
     const dy = target.y - this.striker.y;
     const angle = Math.atan2(dy, dx) + (Math.random() * 0.055 - 0.0275);
-    const power = 12.8 + Math.random() * 3.4;
+    const power = Math.min(9.8 + Math.random() * 2.4, this.maxStrikerSpeed);
 
     this.striker.vx = Math.cos(angle) * power;
     this.striker.vy = Math.sin(angle) * power;
     this.isMoving = true;
     this.isBreakShot = false;
-    this.spawnEffect(this.striker.x, this.striker.y, "#ff4757", 9);
+    this.spawnEffect(this.striker.x, this.striker.y, "#ff4757", 8);
     App.playSound("strike");
   },
 
@@ -532,8 +536,8 @@ const CarromGame = {
       const pt = this.particles[i];
       pt.x += pt.vx;
       pt.y += pt.vy;
-      pt.vx *= 0.9;
-      pt.vy *= 0.9;
+      pt.vx *= 0.88;
+      pt.vy *= 0.88;
       pt.life -= pt.decay;
       if (pt.life <= 0) this.particles.splice(i, 1);
     }
@@ -541,7 +545,7 @@ const CarromGame = {
     for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
       const ft = this.floatingTexts[i];
       ft.y += ft.vy;
-      ft.life -= 0.02;
+      ft.life -= 0.022;
       if (ft.life <= 0) this.floatingTexts.splice(i, 1);
     }
   },
@@ -573,16 +577,26 @@ const CarromGame = {
     for (let step = 0; step < subSteps; step++) {
       allBodies.forEach(b => {
         if (!b.obj.active) return;
+
+        if (b.isStriker) {
+          const curSpd = Math.hypot(b.obj.vx, b.obj.vy);
+          if (curSpd > this.maxStrikerSpeed) {
+            const scale = this.maxStrikerSpeed / curSpd;
+            b.obj.vx *= scale;
+            b.obj.vy *= scale;
+          }
+        }
+
         b.obj.x += b.obj.vx / subSteps;
         b.obj.y += b.obj.vy / subSteps;
 
         const speed = Math.hypot(b.obj.vx, b.obj.vy);
-        const drag = speed < 1.6 ? stepLowDrag : stepFriction;
+        const drag = speed < 2.2 ? stepLowDrag : stepFriction;
         b.obj.vx *= drag;
         b.obj.vy *= drag;
 
         if (!b.isStriker) {
-          b.obj.spin = (b.obj.spin || 0) + speed * 0.015;
+          b.obj.spin = (b.obj.spin || 0) + speed * 0.012;
         }
 
         if (b.obj.x - b.r < minBound) {
@@ -628,18 +642,18 @@ const CarromGame = {
             const velAlongNormal = rvx * nx + rvy * ny;
 
             if (velAlongNormal < 0) {
-              const massA = A.isStriker ? 1.55 : 1;
-              const massB = B.isStriker ? 1.55 : 1;
+              const massA = A.isStriker ? 1.45 : 1.15;
+              const massB = B.isStriker ? 1.45 : 1.15;
               const impulse = (-(1 + this.puckRestitution) * velAlongNormal) / (1 / massA + 1 / massB);
 
-              A.obj.vx -= (impulse / massA) * nx;
-              A.obj.vy -= (impulse / massA) * ny;
-              B.obj.vx += (impulse / massB) * nx;
-              B.obj.vy += (impulse / massB) * ny;
+              A.obj.vx -= ((impulse / massA) * nx) * this.impactDamping;
+              A.obj.vy -= ((impulse / massA) * ny) * this.impactDamping;
+              B.obj.vx += ((impulse / massB) * nx) * this.impactDamping;
+              B.obj.vy += ((impulse / massB) * ny) * this.impactDamping;
 
               const midX = (A.obj.x + B.obj.x) / 2;
               const midY = (A.obj.y + B.obj.y) / 2;
-              this.spawnEffect(midX, midY, "#fff3b0", 5);
+              this.spawnEffect(midX, midY, "#fff3b0", 4);
               App.playSound("hit");
             }
           }
@@ -652,7 +666,7 @@ const CarromGame = {
           this.striker.vx = 0;
           this.striker.vy = 0;
           this.foulCommitted = true;
-          this.spawnEffect(pk.x, pk.y, "#ff4757", 11);
+          this.spawnEffect(pk.x, pk.y, "#ff4757", 10);
           this.spawnFloatingText(pk.x, pk.y - 10, "FOUL!", "#ff4757");
           App.playSound("pocket");
         }
@@ -665,7 +679,7 @@ const CarromGame = {
             this.pocketedThisTurn.push(p.type);
             const pColor = p.type === "queen" ? "#ff6b81" : p.type === "player" ? "#ffd32a" : "#70a1ff";
             const label = p.type === "queen" ? "QUEEN!" : "+1";
-            this.spawnEffect(pk.x, pk.y, pColor, 11);
+            this.spawnEffect(pk.x, pk.y, pColor, 10);
             this.spawnFloatingText(pk.x, pk.y - 10, label, pColor);
             App.playSound("pocket");
           }
@@ -1061,8 +1075,8 @@ const CarromGame = {
     if (this.isAiming && this.aimStart && this.aimCurrent && this.striker.active) {
       const dx = this.aimStart.x - this.aimCurrent.x;
       const dy = this.aimStart.y - this.aimCurrent.y;
-      const pull = Math.min(Math.hypot(dx, dy), 115);
-      const ratio = pull / 115;
+      const pull = Math.min(Math.hypot(dx, dy), this.maxPullDist);
+      const ratio = pull / this.maxPullDist;
       const angle = Math.atan2(dy, dx);
 
       const gaugeColor = ratio < 0.4 ? "#2ecc71" : ratio < 0.75 ? "#f1c40f" : "#ff4757";
@@ -1079,8 +1093,8 @@ const CarromGame = {
       ctx.beginPath();
       ctx.moveTo(this.striker.x, this.striker.y);
       ctx.lineTo(
-        this.striker.x + Math.cos(angle) * (pull * 2.3),
-        this.striker.y + Math.sin(angle) * (pull * 2.3)
+        this.striker.x + Math.cos(angle) * (pull * 2.1),
+        this.striker.y + Math.sin(angle) * (pull * 2.1)
       );
       ctx.strokeStyle = "#ffffff";
       ctx.lineWidth = 2.6;
