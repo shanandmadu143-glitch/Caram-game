@@ -3,12 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#2b0805" />
   <title>Carrom Pool</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Lilita+One&family=Pacifico&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Lilita+One&family=Pacifico&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body class="bg-[#120402] text-white select-none overflow-hidden w-screen h-dvh m-0 p-0">
@@ -19,38 +16,32 @@
     <!-- 1. SPLASH SCREEN -->
     <div id="screen-splash" class="absolute inset-0 z-50 flex flex-col items-center justify-between py-10 px-6 splash-bg transition-opacity duration-500">
       <div class="mt-6 flex flex-col items-center relative">
-        <div class="absolute -top-6 w-52 h-32 bg-orange-500/35 blur-2xl rounded-full pointer-events-none"></div>
-
-        <!-- Two Pucks (Black & White) -->
+        <div class="absolute -top-6 w-52 h-32 bg-orange-500/35 blur-2xl rounded-full"></div>
         <div class="flex items-center justify-center -mb-5 z-10 space-x-1">
-          <div class="w-14 h-10 rounded-full bg-gradient-to-b from-[#3b3b3b] via-[#1a1a1a] to-black border-2 border-gray-500 shadow-lg flex items-center justify-center -rotate-12">
+          <div class="w-14 h-10 rounded-full bg-gradient-to-b from-[#3b3b3b] via-[#1a1a1a] to-black border-2 border-gray-500 shadow-lg flex items-center justify-center transform -rotate-12">
             <div class="w-8 h-5 rounded-full border border-gray-600"></div>
           </div>
-          <div class="w-14 h-10 rounded-full bg-gradient-to-b from-white via-gray-200 to-gray-400 border-2 border-white shadow-lg flex items-center justify-center rotate-12">
+          <div class="w-14 h-10 rounded-full bg-gradient-to-b from-white via-gray-200 to-gray-400 border-2 border-white shadow-lg flex items-center justify-center transform rotate-12">
             <div class="w-8 h-5 rounded-full border border-gray-300"></div>
           </div>
         </div>
-
-        <!-- CARROM Badge -->
         <div class="relative z-20 px-8 py-2 rounded-full bg-gradient-to-b from-[#3d4db7] via-[#262b7a] to-[#1a174d] border-[3.5px] border-[#f6b93b] shadow-[0_8px_20px_rgba(0,0,0,0.7),inset_0_2px_4px_rgba(255,255,255,0.4)]">
           <h1 class="font-lilita text-4xl sm:text-5xl tracking-wider text-transparent bg-clip-text bg-gradient-to-b from-[#fff380] via-[#ffcc00] to-[#e67e00] drop-shadow-[0_3px_0_#7a2e00]">
             CARROM
           </h1>
         </div>
-
-        <!-- Pool Cursive Script -->
         <div class="relative z-30 -mt-3">
-          <span class="font-pacifico text-4xl sm:text-5xl text-[#e52521] drop-shadow-[0_3px_0_#ffffff]" style="-webkit-text-stroke: 1.5px #ffffff;">
+          <span class="font-pacifico text-4xl sm:text-5xl text-[#e52521] drop-shadow-[0_3px_0_#ffffff]" style="-webkit-text-stroke: 1.5px white;">
             Pool
           </span>
         </div>
       </div>
 
-      <!-- Center Spinner with Carrom Striker -->
+      <!-- Center Spinner with Striker -->
       <div class="flex flex-col items-center my-auto">
         <div class="relative w-20 h-20 flex items-center justify-center">
-          <div class="absolute inset-0 rounded-full border-[5px] border-white/20 border-t-white border-r-white border-b-white animate-spin"></div>
-          <div class="w-11 h-11 rounded-full bg-gradient-to-tr from-[#ff9f43] via-[#feca57] to-white border-2 border-[#d35400] shadow-inner flex items-center justify-center">
+          <div class="absolute inset-0 rounded-full border-[5px] border-transparent border-t-white border-r-white border-b-white animate-spin"></div>
+          <div class="w-11 h-11 rounded-full bg-gradient-to-tr from-[#ff9f43] via-[#feca57] to-[#fff] border-2 border-[#d35400] shadow-inner flex items-center justify-center">
             <div class="w-7 h-7 rounded-full border border-dashed border-[#c0392b] flex items-center justify-center">
               <div class="w-2.5 h-2.5 rounded-full bg-[#e67e22]"></div>
             </div>
@@ -67,7 +58,7 @@
         <div class="flex flex-col items-center opacity-95">
           <span class="font-lilita text-2xl tracking-widest text-white">MINICLIP</span>
           <div class="flex items-center space-x-1 text-[10px] font-bold tracking-widest text-gray-200 -mt-1">
-            <span class="bg-white text-[#2b0805] px-1 rounded-sm text-[8px]">▶</span>
+            <span class="bg-white text-[#2b0805] px-1 rounded-xs text-[8px]">▶</span>
             <span>PLAY GAMES</span>
           </div>
         </div>
@@ -77,12 +68,11 @@
     <!-- TOP WOODEN HEADER BAR -->
     <header id="global-topbar" class="hidden relative z-30 h-14 px-3 wood-header border-b-[3px] border-[#3d1f0d] flex items-center justify-between shadow-md shrink-0">
       <div class="flex items-center space-x-2">
-        <!-- Player Avatar -->
-        <button type="button" onclick="App.navigate('profile')" class="relative w-11 h-11 rounded-lg bg-gradient-to-b from-[#f9ca24] to-[#b33939] p-[2px] shadow-md active:scale-95 transition">
+        <button onclick="App.navigate('profile')" class="relative w-11 h-11 rounded-lg bg-gradient-to-b from-[#f9ca24] to-[#b33939] p-[2px] shadow-md active:scale-95 transition">
           <div class="w-full h-full rounded-md bg-[#1e272e] overflow-hidden relative flex items-center justify-center">
             <img id="topbar-avatar-img" src="" alt="Avatar" class="w-full h-full object-cover" />
           </div>
-          <div class="absolute -top-1 -right-2 bg-gradient-to-b from-[#fff200] to-[#e67e22] text-[#3d1f0d] font-extrabold text-[10px] px-1.5 py-0.5 leading-none rounded-full border border-[#5c2c0c] shadow">
+          <div class="absolute -top-1 -right-2 bg-gradient-to-b from-[#fff200] to-[#e67e22] text-[#3d1f0d] font-extrabold text-[10px] px-1.5 py-0.2 rounded-full border border-[#5c2c0c] shadow">
             23
           </div>
           <div class="absolute -bottom-1 -left-1 w-4 h-4 rounded-full bg-orange-500 border border-yellow-200 flex items-center justify-center text-[9px] shadow">
@@ -90,34 +80,26 @@
           </div>
         </button>
 
-        <!-- Settings Button -->
-        <button type="button" aria-label="Settings" onclick="App.openModal('settings')" class="w-9 h-9 rounded-full wood-circle-btn flex items-center justify-center shadow active:scale-95">
-          <svg class="w-5 h-5 text-[#f5d6ba]" fill="currentColor" viewBox="0 0 20 20">
-            <path fill-rule="evenodd" d="M11.49 3.17c-.38-1.56-2.6-1.56-2.98 0a1.532 1.532 0 01-2.286.948c-1.372-.836-2.942.734-2.106 2.106.54.886.061 2.042-.947 2.287-1.561.379-1.561 2.6 0 2.978a1.532 1.532 0 01.947 2.287c-.836 1.372.734 2.942 2.106 2.106a1.532 1.532 0 012.287.947c.379 1.561 2.6 1.561 2.978 0a1.533 1.533 0 012.287-.947c1.372.836 2.942-.734 2.106-2.106a1.533 1.533 0 01.947-2.287c1.561-.379 1.561-2.6 0-2.978a1.532 1.532 0 01-.947-2.287c.836-1.372-.734-2.942-2.106-2.106a1.532 1.532 0 01-2.287-.947zM10 13a3 3 0 100-6 3 3 0 000 6z" clip-rule="evenodd"/>
-          </svg>
+        <button onclick="App.openModal('settings')" class="w-9 h-9 rounded-full wood-circle-btn flex items-center justify-center shadow active:scale-95">
+          <svg class="w-5 h-5 text-[#f5d6ba]" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M11.49 3.17c-.38-1.56-2.6-1.56-2.98 0a1.532 1.532 0 01-2.286.948c-1.372-.836-2.942.734-2.106 2.106.54.886.061 2.042-.947 2.287-1.561.379-1.561 2.6 0 2.978a1.532 1.532 0 01.947 2.287c-.836 1.372.734 2.942 2.106 2.106a1.532 1.532 0 012.287.947c.379 1.561 2.6 1.561 2.978 0a1.533 1.533 0 012.287-.947c1.372.836 2.942-.734 2.106-2.106a1.533 1.533 0 01.947-2.287c1.561-.379 1.561-2.6 0-2.978a1.532 1.532 0 01-.947-2.287c.836-1.372-.734-2.942-2.106-2.106a1.532 1.532 0 01-2.287-.947zM10 13a3 3 0 100-6 3 3 0 000 6z" clip-rule="evenodd"/></svg>
         </button>
 
-        <!-- Inbox / Friends Button -->
-        <button type="button" aria-label="Friends and Inbox" onclick="App.navigate('friends')" class="w-9 h-9 rounded-full wood-circle-btn flex items-center justify-center shadow active:scale-95">
-          <svg class="w-5 h-5 text-[#f5d6ba]" fill="currentColor" viewBox="0 0 20 20">
-            <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z"/>
-            <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z"/>
-          </svg>
+        <button onclick="App.navigate('friends')" class="w-9 h-9 rounded-full wood-circle-btn flex items-center justify-center shadow active:scale-95">
+          <svg class="w-5 h-5 text-[#f5d6ba]" fill="currentColor" viewBox="0 0 20 20"><path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z"/><path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z"/></svg>
         </button>
       </div>
 
-      <!-- Right: Gems & Coins -->
       <div class="flex items-center space-x-2">
         <div class="flex items-center bg-[#3b1c0b]/90 border border-[#7c4829] rounded-full pl-1.5 pr-1 py-0.5 shadow-inner">
           <span class="text-sm mr-1 drop-shadow">💎</span>
           <span id="ui-gems" class="text-xs sm:text-sm font-bold text-white mr-1.5">2 639</span>
-          <button type="button" onclick="App.addCurrency('gems', 100)" class="w-5 h-5 rounded-full bg-gradient-to-b from-[#6ab04c] to-[#44bd32] border border-[#b8e994] text-white font-black text-xs flex items-center justify-center leading-none active:scale-90">+</button>
+          <button onclick="App.addCurrency('gems', 100)" class="w-5 h-5 rounded-full bg-gradient-to-b from-[#6ab04c] to-[#44bd32] border border-[#b8e994] text-white font-black text-xs flex items-center justify-center leading-none active:scale-90">+</button>
         </div>
 
         <div class="flex items-center bg-[#3b1c0b]/90 border border-[#7c4829] rounded-full pl-1.5 pr-1 py-0.5 shadow-inner">
           <span class="w-4 h-4 rounded-full bg-gradient-to-b from-[#ffeaa7] to-[#f39c12] border border-[#d35400] text-[9px] font-black text-[#7f4f00] flex items-center justify-center mr-1">C</span>
           <span id="ui-coins" class="text-xs sm:text-sm font-bold text-white mr-1.5">2 628 279</span>
-          <button type="button" onclick="App.addCurrency('coins', 5000)" class="w-5 h-5 rounded-full bg-gradient-to-b from-[#6ab04c] to-[#44bd32] border border-[#b8e994] text-white font-black text-xs flex items-center justify-center leading-none active:scale-90">+</button>
+          <button onclick="App.addCurrency('coins', 5000)" class="w-5 h-5 rounded-full bg-gradient-to-b from-[#6ab04c] to-[#44bd32] border border-[#b8e994] text-white font-black text-xs flex items-center justify-center leading-none active:scale-90">+</button>
         </div>
       </div>
     </header>
@@ -127,37 +109,37 @@
 
     <!-- BOTTOM WOODEN NAVIGATION BAR -->
     <nav id="global-bottombar" class="hidden relative z-30 h-16 w-full wood-footer border-t-[3px] border-[#3d1f0d] grid grid-cols-5 items-stretch shadow-[0_-4px_12px_rgba(0,0,0,0.6)] shrink-0">
-      <button type="button" onclick="App.navigate('lobby')" data-tab="lobby" class="nav-tab flex flex-col items-center justify-center relative border-r border-[#4a2611]">
+      <button onclick="App.navigate('lobby')" data-tab="lobby" class="nav-tab flex flex-col items-center justify-center relative border-r border-[#4a2611]">
         <span class="text-xl">🏠</span>
         <span class="text-[11px] font-bold mt-0.5">Home</span>
       </button>
 
-      <button type="button" onclick="App.navigate('friends')" data-tab="friends" class="nav-tab flex flex-col items-center justify-center relative border-r border-[#4a2611]">
+      <button onclick="App.navigate('friends')" data-tab="friends" class="nav-tab flex flex-col items-center justify-center relative border-r border-[#4a2611]">
         <span class="absolute top-1.5 right-3 sm:right-8 bg-[#44bd32] text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center border border-white">2</span>
         <span class="text-xl">👥</span>
         <span class="text-[11px] font-bold mt-0.5">Friends</span>
       </button>
 
-      <button type="button" onclick="App.navigate('equipment')" data-tab="equipment" class="nav-tab flex flex-col items-center justify-center relative border-r border-[#4a2611]">
+      <button onclick="App.navigate('equipment')" data-tab="equipment" class="nav-tab flex flex-col items-center justify-center relative border-r border-[#4a2611]">
         <span class="absolute top-1.5 right-2 sm:right-7 bg-[#44bd32] text-white text-[10px] font-bold px-1 h-4 rounded-full flex items-center justify-center border border-white">27</span>
         <span class="text-xl">🎯</span>
         <span class="text-[11px] font-bold mt-0.5">Equipment</span>
       </button>
 
-      <button type="button" onclick="App.navigate('events')" data-tab="events" class="nav-tab active-tab flex flex-col items-center justify-center relative border-r border-[#4a2611]">
+      <button onclick="App.navigate('events')" data-tab="events" class="nav-tab active-tab flex flex-col items-center justify-center relative border-r border-[#4a2611]">
         <span class="absolute top-1.5 right-3 sm:right-8 bg-[#e84118] text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center border border-white">8</span>
         <span class="text-xl">🏆</span>
         <span class="text-[11px] font-bold mt-0.5">Events</span>
       </button>
 
-      <button type="button" onclick="App.navigate('shop')" data-tab="shop" class="nav-tab flex flex-col items-center justify-center relative">
+      <button onclick="App.navigate('shop')" data-tab="shop" class="nav-tab flex flex-col items-center justify-center relative">
         <span class="text-xl">🛒</span>
         <span class="text-[11px] font-bold mt-0.5">Shop</span>
       </button>
     </nav>
 
     <!-- MODAL OVERLAY -->
-    <div id="modal-overlay" onclick="if(event.target===this) App.closeModal()" class="hidden absolute inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div id="modal-overlay" class="hidden absolute inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
       <div id="modal-content" class="w-full max-w-[400px] relative"></div>
     </div>
 
