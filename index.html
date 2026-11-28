@@ -1,165 +1,3762 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Carrom Pool</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Carrom Pool — Multiplayer</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Lilita+One&family=Pacifico&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=Pacifico&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --crimson-top: #3e0f10;
+      --crimson-mid: #7d1f1b;
+      --crimson-bot: #2b090a;
+      --wood-dark: #4a2411;
+      --wood-mid: #7a3e1d;
+      --wood-light: #b66b38;
+      --gold-light: #ffe47a;
+      --gold-mid: #f59e0b;
+      --gold-dark: #b45309;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #0c0607;
+      font-family: 'Inter', sans-serif;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .font-game {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    .font-script {
+      font-family: 'Pacifico', cursive;
+    }
+
+    /* 9:16 Mobile App Container centered cleanly on desktop */
+    #app-shell {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      max-width: 460px;
+      max-height: 920px;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 42%, #8e231d 0%, #571211 55%, #2a0708 100%);
+      box-shadow: 0 25px 70px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 200, 120, 0.14);
+    }
+
+    @media (min-width: 500px) {
+      #app-shell {
+        height: 96vh;
+        border-radius: 28px;
+      }
+    }
+
+    /* Splash Screen Radial Gradient & Spinner */
+    .splash-bg {
+      background: radial-gradient(circle at 50% 42%, #a62b22 0%, #681614 52%, #2c0809 100%);
+    }
+
+    @keyframes spinSlow {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); filter: drop-shadow(0 0 12px rgba(255, 190, 60, 0.45)); }
+      50% { transform: scale(1.04); filter: drop-shadow(0 0 22px rgba(255, 210, 90, 0.75)); }
+    }
+
+    .loader-ring {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 5px solid transparent;
+      border-top-color: #ffffff;
+      border-right-color: rgba(255, 255, 255, 0.85);
+      border-bottom-color: rgba(255, 255, 255, 0.25);
+      animation: spinSlow 1.1s linear infinite;
+    }
+
+    /* Lobby Scenic Night Cityscape Gradient */
+    .lobby-bg {
+      background:
+        radial-gradient(circle at 50% 28%, rgba(59, 130, 246, 0.35), transparent 60%),
+        linear-gradient(180deg, #071952 0%, #0b2c7a 36%, #1344a6 68%, #1d356b 88%, #4b2412 100%);
+    }
+
+    /* Glossy Wood & Gold UI Components */
+    .wood-header {
+      background: linear-gradient(180deg, #9a5328 0%, #6e3516 55%, #4e220c 100%);
+      border-bottom: 2px solid #c97b42;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+    }
+
+    .wood-nav {
+      background: linear-gradient(180deg, #6c3619 0%, #441e0c 100%);
+      border-top: 2px solid #b56a38;
+      box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.55);
+    }
+
+    .nav-tab-active {
+      background: linear-gradient(180deg, #fde047 0%, #f59e0b 65%, #d97706 100%);
+      color: #3f1804 !important;
+      box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.7);
+    }
+
+    .pill-dark {
+      background: rgba(26, 10, 5, 0.78);
+      border: 1.5px solid #a85c2d;
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.65);
+    }
+
+    .btn-green {
+      background: linear-gradient(180deg, #65e32b 0%, #37a811 55%, #237508 100%);
+      border: 1.5px solid #a3ff70;
+      box-shadow: 0 3px 0 #164d04, 0 5px 10px rgba(0, 0, 0, 0.4);
+    }
+    .btn-green:active { transform: translateY(2px); box-shadow: 0 1px 0 #164d04; }
+
+    .btn-gold {
+      background: linear-gradient(180deg, #fff078 0%, #f6b91e 52%, #cf7d07 100%);
+      border: 2px solid #fff7b2;
+      box-shadow: 0 4px 0 #8a4b03, 0 6px 14px rgba(0, 0, 0, 0.45);
+    }
+    .btn-gold:active { transform: translateY(2px); box-shadow: 0 2px 0 #8a4b03; }
+
+    .btn-blue {
+      background: linear-gradient(180deg, #4cb5ff 0%, #1d75d8 55%, #124b96 100%);
+      border: 1.5px solid #9ad8ff;
+      box-shadow: 0 3px 0 #0a2d61, 0 5px 10px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Mode Hero Cards */
+    .mode-card-frame {
+      background: linear-gradient(180deg, #8b4720 0%, #57280f 100%);
+      padding: 4px;
+      border-radius: 16px;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.55), inset 0 1px 2px rgba(255, 215, 160, 0.4);
+      transition: transform 0.14s ease;
+    }
+    .mode-card-frame:active { transform: scale(0.97); }
+
+    .mode-disc {
+      background: linear-gradient(90deg, #0b2447 0%, #19376d 55%, #27539c 100%);
+      border: 1.5px solid #4d88e8;
+    }
+    .mode-carrom {
+      background: linear-gradient(90deg, #0a4222 0%, #146b38 55%, #1f944f 100%);
+      border: 1.5px solid #4ade80;
+    }
+    .mode-freestyle {
+      background: linear-gradient(90deg, #6e3508 0%, #a85511 55%, #d9771e 100%);
+      border: 1.5px solid #fbbf24;
+    }
+
+    /* Action Strip Cards */
+    .action-card {
+      background: linear-gradient(180deg, #9c4a1a 0%, #63290a 100%);
+      border: 1.5px solid #e08e45;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Chest Card */
+    .chest-card {
+      background: linear-gradient(180deg, #693017 0%, #3d1809 100%);
+      border: 1.5px solid #a85a32;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Stage Cards */
+    .stage-paris {
+      background: linear-gradient(180deg, #e58325 0%, #b55414 48%, #7d330a 100%);
+      border: 2.5px solid #ffd27d;
+    }
+    .stage-delhi {
+      background: linear-gradient(180deg, #b829a8 0%, #831778 48%, #540b4d 100%);
+      border: 2.5px solid #f58ce8;
+    }
+    .stage-london {
+      background: linear-gradient(180deg, #1e62d0 0%, #134194 48%, #0b2761 100%);
+      border: 2.5px solid #7ab4ff;
+    }
+    .stage-dubai {
+      background: linear-gradient(180deg, #0d9488 0%, #0f5e59 48%, #083835 100%);
+      border: 2.5px solid #5eead4;
+    }
+
+    /* Hide Scrollbars cleanly */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Stat Bar Segments */
+    .stat-seg {
+      height: 11px;
+      border-radius: 2px;
+      flex: 1;
+    }
+
+    /* Gameplay Striker Slider Track */
+    .striker-track {
+      background: linear-gradient(180deg, #4b1d12 0%, #7c3521 50%, #4b1d12 100%);
+      border: 2px solid #9c4a32;
+      box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.75), 0 2px 6px rgba(0, 0, 0, 0.5);
+    }
+
+    .text-stroke {
+      text-shadow: 0 2px 0 rgba(0, 0, 0, 0.85), 0 0 6px rgba(0, 0, 0, 0.6);
+    }
+
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .screen.active {
+      display: flex;
+    }
+  </style>
 </head>
-<body class="bg-[#120402] text-white select-none overflow-hidden w-screen h-dvh m-0 p-0">
+<body>
+  <div id="app-shell">
+    <!-- =========================================================
+         1. SPLASH / CONNECTING SCREEN
+    ========================================================== -->
+    <section id="screen-splash" class="screen active splash-bg items-center justify-between py-12 px-6 text-white z-40">
+      <div class="h-6"></div>
 
-  <div id="app-container" class="relative w-full h-dvh overflow-hidden flex flex-col bg-[#2b0805]">
-
-    <!-- 1. SPLASH SCREEN -->
-    <div id="screen-splash" class="absolute inset-0 z-50 flex flex-col items-center justify-between py-10 px-6 splash-bg transition-opacity duration-500">
-      <div class="mt-6 flex flex-col items-center relative">
-        <div class="absolute -top-6 w-52 h-32 bg-orange-500/35 blur-2xl rounded-full"></div>
-        <div class="flex items-center justify-center -mb-5 z-10 space-x-1">
-          <div class="w-14 h-10 rounded-full bg-gradient-to-b from-[#3b3b3b] via-[#1a1a1a] to-black border-2 border-gray-500 shadow-lg flex items-center justify-center transform -rotate-12">
-            <div class="w-8 h-5 rounded-full border border-gray-600"></div>
+      <!-- Glossy Carrom Pool Emblem -->
+      <div class="flex flex-col items-center mt-4" style="animation: pulseGlow 2.8s ease-in-out infinite;">
+        <!-- Pucks on top of logo -->
+        <div class="relative flex items-center justify-center -mb-3 z-10">
+          <!-- Black Puck -->
+          <div class="w-12 h-9 rounded-full bg-gradient-to-b from-zinc-600 via-zinc-900 to-black border-2 border-zinc-400 shadow-lg transform -rotate-12 -mr-2 flex items-center justify-center">
+            <div class="w-7 h-5 rounded-full border border-zinc-500/60"></div>
           </div>
-          <div class="w-14 h-10 rounded-full bg-gradient-to-b from-white via-gray-200 to-gray-400 border-2 border-white shadow-lg flex items-center justify-center transform rotate-12">
-            <div class="w-8 h-5 rounded-full border border-gray-300"></div>
+          <!-- White/Ivory Puck -->
+          <div class="w-14 h-10 rounded-full bg-gradient-to-b from-white via-amber-50 to-amber-200 border-2 border-amber-100 shadow-xl transform rotate-6 flex items-center justify-center">
+            <div class="w-8 h-6 rounded-full border border-amber-400/70 flex items-center justify-center">
+              <div class="w-4 h-3 rounded-full border border-amber-500/60"></div>
+            </div>
           </div>
         </div>
-        <div class="relative z-20 px-8 py-2 rounded-full bg-gradient-to-b from-[#3d4db7] via-[#262b7a] to-[#1a174d] border-[3.5px] border-[#f6b93b] shadow-[0_8px_20px_rgba(0,0,0,0.7),inset_0_2px_4px_rgba(255,255,255,0.4)]">
-          <h1 class="font-lilita text-4xl sm:text-5xl tracking-wider text-transparent bg-clip-text bg-gradient-to-b from-[#fff380] via-[#ffcc00] to-[#e67e00] drop-shadow-[0_3px_0_#7a2e00]">
+        <!-- Purple & Gold Pill Banner -->
+        <div class="relative px-7 py-2 rounded-full bg-gradient-to-b from-indigo-700 via-purple-900 to-indigo-950 border-[3.5px] border-amber-400 shadow-[0_8px_20px_rgba(0,0,0,0.65)]">
+          <h1 class="font-game text-4xl font-extrabold tracking-wide bg-gradient-to-b from-yellow-200 via-amber-400 to-orange-500 bg-clip-text text-transparent drop-shadow-[0_2px_1px_rgba(0,0,0,0.9)]">
             CARROM
           </h1>
         </div>
-        <div class="relative z-30 -mt-3">
-          <span class="font-pacifico text-4xl sm:text-5xl text-[#e52521] drop-shadow-[0_3px_0_#ffffff]" style="-webkit-text-stroke: 1.5px white;">
+        <!-- Red Cursive Pool -->
+        <div class="-mt-3 z-10">
+          <span class="font-script text-4xl text-red-500 drop-shadow-[0_3px_0_#fff] [text-shadow:0_2px_0_#fff,0_-2px_0_#fff,2px_0_0_#fff,-2px_0_0_#fff,0_5px_10px_rgba(0,0,0,0.8)]">
             Pool
           </span>
         </div>
       </div>
 
-      <!-- Center Spinner with Striker -->
+      <!-- Connecting Spinner + Striker Center -->
       <div class="flex flex-col items-center my-auto">
         <div class="relative w-20 h-20 flex items-center justify-center">
-          <div class="absolute inset-0 rounded-full border-[5px] border-transparent border-t-white border-r-white border-b-white animate-spin"></div>
-          <div class="w-11 h-11 rounded-full bg-gradient-to-tr from-[#ff9f43] via-[#feca57] to-[#fff] border-2 border-[#d35400] shadow-inner flex items-center justify-center">
-            <div class="w-7 h-7 rounded-full border border-dashed border-[#c0392b] flex items-center justify-center">
-              <div class="w-2.5 h-2.5 rounded-full bg-[#e67e22]"></div>
+          <div class="loader-ring"></div>
+          <div class="absolute w-10 h-10 rounded-full bg-gradient-to-b from-amber-50 to-amber-200 border-2 border-amber-500 shadow-inner flex items-center justify-center">
+            <div class="w-6 h-6 rounded-full border border-orange-500/70 flex items-center justify-center">
+              <div class="w-2.5 h-2.5 rounded-full bg-orange-500/70"></div>
             </div>
           </div>
         </div>
-        <p class="mt-4 text-lg font-semibold tracking-wide text-white drop-shadow">Connecting...</p>
+        <p id="splash-status" class="mt-4 text-lg font-semibold tracking-wide text-white/95 text-stroke">
+          Connecting...
+        </p>
       </div>
 
-      <!-- Tip Banner & Miniclip Footer -->
-      <div class="w-full max-w-md flex flex-col items-center space-y-5">
-        <div class="w-full py-2.5 px-4 rounded-xl bg-black/45 border border-white/10 text-center">
-          <p class="text-xs sm:text-sm font-medium text-gray-100">Tip: Win exclusive rewards with Carrom Pass</p>
+      <!-- Rotating Tip & Studio Badge -->
+      <div class="w-full flex flex-col items-center gap-6">
+        <div class="w-full py-2 px-4 rounded-xl bg-black/30 border border-white/10 text-center">
+          <p id="splash-tip" class="text-xs sm:text-sm font-medium text-amber-100/95">
+            Tip: Win exclusive rewards with Carrom Pass
+          </p>
         </div>
-        <div class="flex flex-col items-center opacity-95">
-          <span class="font-lilita text-2xl tracking-widest text-white">MINICLIP</span>
-          <div class="flex items-center space-x-1 text-[10px] font-bold tracking-widest text-gray-200 -mt-1">
-            <span class="bg-white text-[#2b0805] px-1 rounded-[2px] text-[8px]">▶</span>
-            <span>PLAY GAMES</span>
-          </div>
+        <div class="flex flex-col items-center opacity-90">
+          <span class="font-game text-xl font-extrabold tracking-wider text-white">CARROM STUDIO</span>
+          <span class="text-[10px] font-bold tracking-[0.25em] text-amber-200/80 uppercase">▶ Play Games</span>
         </div>
       </div>
-    </div>
+    </section>
 
-    <!-- TOP WOODEN HEADER BAR -->
-    <header id="global-topbar" class="hidden relative z-30 h-14 px-3 wood-header border-b-[3px] border-[#3d1f0d] flex items-center justify-between shadow-md shrink-0">
-      <div class="flex items-center space-x-2">
-        <button type="button" onclick="App.navigate('profile')" class="relative w-11 h-11 rounded-lg bg-gradient-to-b from-[#f9ca24] to-[#b33939] p-[2px] shadow-md active:scale-95 transition">
-          <div class="w-full h-full rounded-md bg-[#1e272e] overflow-hidden relative flex items-center justify-center">
-            <img id="topbar-avatar-img" src="" alt="Avatar" class="w-full h-full object-cover" />
+    <!-- =========================================================
+         2. AUTHENTICATION & PROFILE SETUP MODAL
+    ========================================================== -->
+    <section id="screen-auth" class="screen splash-bg items-center justify-center p-5 text-white z-30">
+      <div class="w-full max-w-sm rounded-3xl bg-gradient-to-b from-[#6e2a17] to-[#3b1309] border-2 border-amber-400/80 shadow-2xl p-5">
+        <div class="text-center mb-4">
+          <h2 class="font-game text-2xl font-bold text-amber-300 text-stroke">Welcome to Carrom Pool</h2>
+          <p class="text-xs text-amber-100/80 mt-0.5">Sign in to sync coins, strikers & multiplayer matches</p>
+        </div>
+
+        <!-- Tabs -->
+        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-black/40 border border-amber-700/50 mb-4">
+          <button id="tab-login" class="py-2 rounded-lg font-game font-semibold text-sm bg-amber-500 text-amber-950 shadow">
+            Login
+          </button>
+          <button id="tab-signup" class="py-2 rounded-lg font-game font-semibold text-sm text-amber-100/80 hover:text-white">
+            Sign Up
+          </button>
+        </div>
+
+        <!-- Error Banner -->
+        <div id="auth-error" class="hidden mb-3 p-2.5 rounded-xl bg-red-950/90 border border-red-400 text-xs text-red-100"></div>
+
+        <!-- Auth Form -->
+        <form id="auth-form" class="space-y-3">
+          <div id="signup-fields" class="hidden space-y-3">
+            <div>
+              <label class="block text-[11px] font-semibold uppercase tracking-wider text-amber-200 mb-1">Player Name</label>
+              <input id="auth-name" type="text" maxlength="16" placeholder="e.g., Wasana"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-black/45 border border-amber-600/60 text-white text-sm focus:outline-none focus:border-amber-400" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] font-semibold uppercase tracking-wider text-amber-200 mb-1">Country</label>
+                <select id="auth-country"
+                  class="w-full px-3 py-2.5 rounded-xl bg-black/60 border border-amber-600/60 text-white text-sm focus:outline-none focus:border-amber-400">
+                  <option value="🇱🇰|Sri Lanka">🇱🇰 Sri Lanka</option>
+                  <option value="🇮🇳|India">🇮🇳 India</option>
+                  <option value="🇬🇧|United Kingdom">🇬🇧 UK</option>
+                  <option value="🇫🇷|France">🇫🇷 France</option>
+                  <option value="🇦🇪|UAE">🇦🇪 UAE</option>
+                  <option value="🇺🇸|USA">🇺🇸 USA</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold uppercase tracking-wider text-amber-200 mb-1">Avatar</label>
+                <select id="auth-avatar"
+                  class="w-full px-3 py-2.5 rounded-xl bg-black/60 border border-amber-600/60 text-white text-sm focus:outline-none focus:border-amber-400">
+                  <option value="pirate">🏴‍☠️ Pirate Queen</option>
+                  <option value="warrior">⚔️ Royal Knight</option>
+                  <option value="ace">🏏 Cricket Ace</option>
+                  <option value="mystic">🔮 Mystic Lord</option>
+                </select>
+              </div>
+            </div>
           </div>
-          <div id="topbar-level-badge" class="absolute -top-1 -right-2 bg-gradient-to-b from-[#fff200] to-[#e67e22] text-[#3d1f0d] font-extrabold text-[10px] px-1.5 py-0.5 rounded-full border border-[#5c2c0c] shadow">
-            23
+
+          <div>
+            <label class="block text-[11px] font-semibold uppercase tracking-wider text-amber-200 mb-1">Email</label>
+            <input id="auth-email" type="email" required placeholder="player@carrom.com"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-black/45 border border-amber-600/60 text-white text-sm focus:outline-none focus:border-amber-400" />
           </div>
-          <div class="absolute -bottom-1 -left-1 w-4 h-4 rounded-full bg-orange-500 border border-yellow-200 flex items-center justify-center text-[9px] shadow">
+
+          <div>
+            <label class="block text-[11px] font-semibold uppercase tracking-wider text-amber-200 mb-1">Password</label>
+            <input id="auth-password" type="password" required minlength="6" placeholder="••••••••"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-black/45 border border-amber-600/60 text-white text-sm focus:outline-none focus:border-amber-400" />
+          </div>
+
+          <button type="submit" id="auth-submit-btn"
+            class="w-full py-3 rounded-xl btn-green font-game font-bold text-base text-white text-stroke tracking-wide mt-1">
+            Login & Play
+          </button>
+        </form>
+
+        <div class="relative my-4 flex items-center justify-center">
+          <div class="border-t border-amber-700/50 w-full"></div>
+          <span class="px-3 text-[11px] text-amber-200/70 bg-[#521d10]">OR</span>
+          <div class="border-t border-amber-700/50 w-full"></div>
+        </div>
+
+        <button id="btn-guest-login" type="button"
+          class="w-full py-2.5 rounded-xl btn-gold font-game font-bold text-sm text-amber-950 tracking-wide">
+          ⚡ Instant Guest Play
+        </button>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         3. HOME LOBBY SCREEN (Matches Screenshot 2)
+    ========================================================== -->
+    <section id="screen-lobby" class="screen lobby-bg text-white z-20">
+      <!-- Scenic Landmark Silhouette SVG Backdrop -->
+      <svg class="absolute inset-x-0 bottom-14 w-full h-72 opacity-30 pointer-events-none" viewBox="0 0 400 220" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="skylineGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#60a5fa" stop-opacity="0.7"/>
+            <stop offset="100%" stop-color="#0f172a" stop-opacity="0.95"/>
+          </linearGradient>
+        </defs>
+        <!-- Eiffel Tower & Colosseum & Taj Mahal silhouettes -->
+        <path fill="url(#skylineGrad)" d="M0,220 L0,145 Q25,130 50,145 L50,120 L85,120 L85,140 L120,140 L120,115 Q145,85 170,115 L170,145 L220,145 L220,130 L260,130 L260,150 L315,150 L335,45 L343,45 L363,150 L400,150 L400,220 Z"/>
+      </svg>
+
+      <!-- Top Header Bar -->
+      <header class="wood-header px-2.5 py-2 flex items-center justify-between gap-1.5 z-10 shrink-0">
+        <!-- Profile Avatar + Level Star -->
+        <button id="btn-open-profile" class="relative flex items-center group">
+          <div id="lobby-avatar-box" class="w-11 h-11 rounded-xl bg-gradient-to-b from-amber-400 to-amber-700 p-0.5 border-2 border-amber-300 shadow-md overflow-hidden flex items-center justify-center text-2xl">
+            🏴‍☠️
+          </div>
+          <div class="absolute -bottom-1 -left-1 w-5 h-5 rounded-full bg-amber-500 border border-yellow-200 flex items-center justify-center text-[10px]">
             🎃
           </div>
+          <div class="absolute -top-1 -right-2 px-1.5 py-0.5 rounded-full bg-gradient-to-b from-yellow-300 to-amber-500 border border-amber-900 text-[10px] font-extrabold text-amber-950 shadow">
+            <span id="lobby-level">1</span>
+          </div>
         </button>
 
-        <button type="button" onclick="App.openModal('settings')" class="w-9 h-9 rounded-full wood-circle-btn flex items-center justify-center shadow active:scale-95">
-          <svg class="w-5 h-5 text-[#f5d6ba]" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M11.49 3.17c-.38-1.56-2.6-1.56-2.98 0a1.532 1.532 0 01-2.286.948c-1.372-.836-2.942.734-2.106 2.106.54.886.061 2.042-.947 2.287-1.561.379-1.561 2.6 0 2.978a1.532 1.532 0 01.947 2.287c-.836 1.372.734 2.942 2.106 2.106a1.532 1.532 0 012.287.947c.379 1.561 2.6 1.561 2.978 0a1.533 1.533 0 012.287-.947c1.372.836 2.942-.734 2.106-2.106a1.533 1.533 0 01.947-2.287c1.561-.379 1.561-2.6 0-2.978a1.532 1.532 0 01-.947-2.287c.836-1.372-.734-2.942-2.106-2.106a1.532 1.532 0 01-2.287-.947zM10 13a3 3 0 100-6 3 3 0 000 6z" clip-rule="evenodd"/></svg>
+        <!-- Settings & Mail Buttons -->
+        <div class="flex items-center gap-1.5 ml-1">
+          <button id="btn-settings" class="w-9 h-9 rounded-full bg-amber-800/90 border border-amber-400/60 flex items-center justify-center shadow active:scale-95" title="Settings">
+            ⚙️
+          </button>
+          <button id="btn-inbox-top" class="relative w-9 h-9 rounded-full bg-amber-800/90 border border-amber-400/60 flex items-center justify-center shadow active:scale-95" title="Inbox">
+            ✉️
+            <span id="inbox-dot" class="hidden absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-red-500 border border-white"></span>
+          </button>
+        </div>
+
+        <!-- Gems Pill -->
+        <div class="pill-dark rounded-full pl-2 pr-1 py-0.5 flex items-center gap-1.5">
+          <span class="text-sm">💎</span>
+          <span id="lobby-gems" class="font-game text-xs font-bold tracking-wide">100</span>
+          <button id="btn-add-gems" class="w-5 h-5 rounded-full btn-green flex items-center justify-center text-xs font-extrabold leading-none">+</button>
+        </div>
+
+        <!-- Coins Pill -->
+        <div class="pill-dark rounded-full pl-2 pr-1 py-0.5 flex items-center gap-1.5">
+          <span class="text-sm">🪙</span>
+          <span id="lobby-coins" class="font-game text-xs font-bold tracking-wide">2,500</span>
+          <button id="btn-add-coins" class="w-5 h-5 rounded-full btn-green flex items-center justify-center text-xs font-extrabold leading-none">+</button>
+        </div>
+      </header>
+
+      <!-- Action Strip: Free Rewards, Lucky Shot, Leaderboards -->
+      <div class="grid grid-cols-3 gap-2 px-2.5 pt-2.5 z-10 shrink-0">
+        <button id="btn-free-rewards" class="action-card relative rounded-xl py-1.5 px-1.5 flex flex-col items-center justify-center active:scale-95">
+          <span id="free-reward-badge" class="absolute -top-1.5 -right-1 w-5 h-5 rounded-full bg-red-600 border border-white text-[10px] font-bold flex items-center justify-center shadow">1</span>
+          <div class="text-base -mt-3 mb-0.5 drop-shadow">🪙💎</div>
+          <span class="font-game text-[11px] font-bold text-white leading-tight">Free Rewards</span>
+          <span id="free-reward-sub" class="text-[10px] font-semibold text-amber-300">Collect Now!</span>
         </button>
 
-        <button type="button" onclick="App.navigate('friends')" class="w-9 h-9 rounded-full wood-circle-btn flex items-center justify-center shadow active:scale-95">
-          <svg class="w-5 h-5 text-[#f5d6ba]" fill="currentColor" viewBox="0 0 20 20"><path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z"/><path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z"/></svg>
+        <button id="btn-lucky-shot" class="action-card relative rounded-xl py-1.5 px-1.5 flex flex-col items-center justify-center active:scale-95">
+          <div class="text-base -mt-3 mb-0.5 drop-shadow">🎯</div>
+          <span class="font-game text-[11px] font-bold text-white leading-tight">Lucky Shot</span>
+          <span id="lucky-timer" class="text-[10px] font-semibold text-amber-300">Ready!</span>
+        </button>
+
+        <button id="btn-leaderboard" class="action-card relative rounded-xl py-1.5 px-1.5 flex flex-col items-center justify-center active:scale-95">
+          <div class="text-base -mt-3 mb-0.5 drop-shadow">🏆</div>
+          <span class="font-game text-[11px] font-bold text-white leading-tight">Leaderboards</span>
+          <span class="text-[10px] font-semibold text-amber-300">Ends in: 2d 17h</span>
         </button>
       </div>
 
-      <div class="flex items-center space-x-2">
-        <div class="flex items-center bg-[#3b1c0b]/90 border border-[#7c4829] rounded-full pl-1.5 pr-1 py-0.5 shadow-inner">
-          <span class="text-sm mr-1 drop-shadow">💎</span>
-          <span id="ui-gems" class="text-xs sm:text-sm font-bold text-white mr-1.5">2 639</span>
-          <button type="button" onclick="App.addCurrency('gems', 100)" class="w-5 h-5 rounded-full bg-gradient-to-b from-[#6ab04c] to-[#44bd32] border border-[#b8e994] text-white font-black text-xs flex items-center justify-center leading-none active:scale-90">+</button>
+      <!-- Main Lobby Center Area with Side Event Badges & 3 Hero Mode Cards -->
+      <div class="relative flex-1 flex flex-col justify-between px-2.5 py-2 z-10 overflow-y-auto no-scrollbar">
+        <!-- Top Collect Rewards Banner + Left/Right Floating Badges -->
+        <div class="flex items-start justify-between gap-2 mt-1">
+          <!-- Left Floating Promo Icons -->
+          <div class="flex flex-col gap-2.5 items-center pt-1">
+            <button data-promo="Gift Box" class="promo-badge relative flex flex-col items-center active:scale-95">
+              <div class="w-11 h-11 rounded-xl bg-gradient-to-b from-cyan-400 to-blue-700 border-2 border-yellow-300 flex items-center justify-center text-xl shadow-lg">🎁</div>
+              <span class="absolute -top-1 -right-1 px-1.5 rounded-full bg-green-600 border border-white text-[9px] font-bold">3</span>
+            </button>
+            <button data-promo="Prize Shop" class="promo-badge flex flex-col items-center active:scale-95">
+              <div class="w-11 h-11 rounded-xl bg-gradient-to-b from-amber-400 to-orange-700 border-2 border-yellow-200 flex items-center justify-center text-lg shadow-lg">🏅</div>
+              <span class="-mt-1.5 px-1.5 py-0.2 rounded bg-blue-950 border border-amber-400 text-[9px] font-extrabold text-amber-300">1410</span>
+            </button>
+            <button data-promo="Strikers Fever" class="promo-badge relative flex flex-col items-center active:scale-95">
+              <div class="w-11 h-11 rounded-xl bg-gradient-to-b from-red-500 to-amber-900 border-2 border-amber-400 flex items-center justify-center text-lg shadow-lg">🔥</div>
+              <span class="text-[8px] font-bold bg-black/75 px-1.5 rounded text-amber-200 -mt-1">3d 11h</span>
+            </button>
+            <button data-promo="Sticker Rush" class="promo-badge relative flex flex-col items-center active:scale-95">
+              <div class="w-11 h-11 rounded-xl bg-gradient-to-b from-fuchsia-500 to-purple-900 border-2 border-pink-300 flex items-center justify-center text-lg shadow-lg">🃏</div>
+              <span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-600 border border-white text-[9px] font-bold flex items-center justify-center">7</span>
+              <span class="text-[8px] font-bold bg-black/75 px-1.5 rounded text-amber-200 -mt-1">3d 11h</span>
+            </button>
+          </div>
+
+          <!-- Center Column: Collect Rewards Banner + 3 Mode Cards -->
+          <div class="flex-1 flex flex-col gap-2.5 max-w-[265px] mx-auto">
+            <!-- Golden Collect Rewards Button -->
+            <button id="btn-collect-pass" class="btn-gold w-full py-2 px-3 rounded-xl flex items-center justify-center gap-2">
+              <span class="w-6 h-6 rounded-full bg-indigo-900 border border-amber-200 flex items-center justify-center text-xs">🛡️</span>
+              <span class="font-game font-extrabold text-sm text-amber-950 tracking-wide">Collect Rewards</span>
+            </button>
+
+            <!-- Mode 1: Play Disc Pool -->
+            <button data-mode="disc" class="mode-card-btn mode-card-frame w-full text-left">
+              <div class="mode-disc rounded-xl px-3.5 py-3 flex items-center justify-between relative overflow-hidden">
+                <div>
+                  <div class="font-game text-lg font-extrabold text-white leading-tight text-stroke">Play</div>
+                  <div class="font-game text-xl font-extrabold text-white leading-tight text-stroke">Disc Pool</div>
+                </div>
+                <!-- Mini 3D Board Graphic -->
+                <div class="w-16 h-14 rounded-lg bg-amber-200 border-[3px] border-amber-800 shadow-lg transform rotate-6 flex items-center justify-center relative">
+                  <span class="w-3.5 h-3.5 rounded-full bg-red-500 border border-white shadow -mt-3 -ml-2"></span>
+                  <span class="w-3.5 h-3.5 rounded-full bg-white border border-gray-400 shadow ml-1"></span>
+                  <span class="w-4 h-4 rounded-full bg-emerald-500 border border-emerald-200 shadow mt-3 -ml-2"></span>
+                </div>
+              </div>
+            </button>
+
+            <!-- Mode 2: Play Carrom -->
+            <button data-mode="carrom" class="mode-card-btn mode-card-frame w-full text-left">
+              <div class="mode-carrom rounded-xl px-3.5 py-3 flex items-center justify-between relative overflow-hidden">
+                <div>
+                  <div class="font-game text-lg font-extrabold text-white leading-tight text-stroke">Play</div>
+                  <div class="font-game text-xl font-extrabold text-white leading-tight text-stroke">Carrom</div>
+                </div>
+                <!-- Mini 3D Board Graphic -->
+                <div class="w-16 h-14 rounded-lg bg-amber-200 border-[3px] border-amber-800 shadow-lg transform rotate-6 flex items-center justify-center relative">
+                  <span class="w-3.5 h-3.5 rounded-full bg-purple-500 border border-white shadow -mt-3 -ml-2"></span>
+                  <span class="w-3.5 h-3.5 rounded-full bg-red-600 border border-red-200 shadow"></span>
+                  <span class="w-4 h-4 rounded-full bg-amber-400 border border-yellow-100 shadow mt-3"></span>
+                </div>
+              </div>
+            </button>
+
+            <!-- Mode 3: Play Freestyle -->
+            <button data-mode="freestyle" class="mode-card-btn mode-card-frame w-full text-left">
+              <div class="mode-freestyle rounded-xl px-3.5 py-3 flex items-center justify-between relative overflow-hidden">
+                <div>
+                  <div class="font-game text-lg font-extrabold text-white leading-tight text-stroke">Play</div>
+                  <div class="font-game text-xl font-extrabold text-white leading-tight text-stroke">Freestyle</div>
+                </div>
+                <!-- Mini 3D Point Tiles Graphic -->
+                <div class="w-16 h-14 rounded-lg bg-amber-200 border-[3px] border-amber-800 shadow-lg transform rotate-6 flex items-center justify-center gap-0.5 px-1">
+                  <span class="px-1 py-0.5 rounded bg-emerald-600 text-[9px] font-extrabold text-white shadow">8</span>
+                  <span class="px-1 py-0.5 rounded bg-red-600 text-[9px] font-extrabold text-white shadow">2</span>
+                </div>
+              </div>
+            </button>
+          </div>
+
+          <!-- Right Floating Spin & Event Icons -->
+          <div class="flex flex-col gap-2.5 items-center pt-1">
+            <button id="btn-spin-wheel" class="flex flex-col items-center active:scale-95">
+              <div class="w-11 h-11 rounded-full bg-gradient-to-tr from-amber-500 via-emerald-400 to-red-500 border-2 border-yellow-200 flex items-center justify-center text-xl shadow-lg">🎡</div>
+              <span class="-mt-1.5 px-1.5 rounded bg-red-600 border border-yellow-300 text-[8px] font-extrabold uppercase">SPIN</span>
+            </button>
+            <button data-promo="Ultimate Bazaar" class="promo-badge flex flex-col items-center active:scale-95">
+              <div class="w-11 h-11 rounded-xl bg-gradient-to-b from-indigo-700 to-slate-900 border-2 border-amber-400 flex items-center justify-center text-lg shadow-lg">🏛️</div>
+              <span class="text-[7px] font-extrabold text-amber-200 uppercase text-center leading-tight mt-0.5">Bazaar</span>
+            </button>
+            <button data-promo="Club Arena" class="promo-badge flex flex-col items-center active:scale-95">
+              <div class="w-11 h-11 rounded-xl bg-gradient-to-b from-emerald-500 to-teal-900 border-2 border-amber-300 flex items-center justify-center text-lg shadow-lg">🦈</div>
+              <span class="-mt-1.5 px-1.5 rounded bg-red-700 border border-amber-300 text-[8px] font-extrabold uppercase">CLUB</span>
+            </button>
+            <button data-promo="Card Album" class="promo-badge relative flex flex-col items-center active:scale-95">
+              <div class="w-11 h-11 rounded-xl bg-gradient-to-b from-violet-500 to-indigo-900 border-2 border-yellow-300 flex items-center justify-center text-lg shadow-lg">⭐</div>
+              <span class="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-red-500 border border-white"></span>
+              <span class="-mt-1.5 px-1.5 rounded bg-red-700 border border-amber-300 text-[8px] font-extrabold uppercase">ALBUM</span>
+            </button>
+          </div>
         </div>
 
-        <div class="flex items-center bg-[#3b1c0b]/90 border border-[#7c4829] rounded-full pl-1.5 pr-1 py-0.5 shadow-inner">
-          <span class="w-4 h-4 rounded-full bg-gradient-to-b from-[#ffeaa7] to-[#f39c12] border border-[#d35400] text-[9px] font-black text-[#7f4f00] flex items-center justify-center mr-1">C</span>
-          <span id="ui-coins" class="text-xs sm:text-sm font-bold text-white mr-1.5">2 628 279</span>
-          <button type="button" onclick="App.addCurrency('coins', 5000)" class="w-5 h-5 rounded-full bg-gradient-to-b from-[#6ab04c] to-[#44bd32] border border-[#b8e994] text-white font-black text-xs flex items-center justify-center leading-none active:scale-90">+</button>
+        <!-- Bottom 4 Chest Slots -->
+        <div id="chest-slots-grid" class="grid grid-cols-4 gap-1.5 mt-2 pt-1">
+          <!-- Populated dynamically by ui.js -->
         </div>
       </div>
-    </header>
 
-    <!-- DYNAMIC FULL-SCREEN VIEWPORT -->
-    <main id="main-viewport" class="relative flex-1 w-full overflow-hidden flex flex-col"></main>
+      <!-- Bottom Navigation Bar -->
+      <nav class="wood-nav grid grid-cols-5 h-16 shrink-0 z-10">
+        <button data-nav="lobby" class="nav-btn nav-tab-active flex flex-col items-center justify-center gap-0.5 text-amber-100">
+          <span class="text-xl leading-none">🏠</span>
+          <span class="font-game text-[11px] font-bold">Home</span>
+        </button>
+        <button data-nav="friends" class="nav-btn relative flex flex-col items-center justify-center gap-0.5 text-amber-100/90">
+          <span class="absolute top-1.5 right-4 px-1 rounded-full bg-green-500 border border-white text-[9px] font-extrabold text-white">2</span>
+          <span class="text-xl leading-none">👥</span>
+          <span class="font-game text-[11px] font-bold">Friends</span>
+        </button>
+        <button data-nav="equipment" class="nav-btn relative flex flex-col items-center justify-center gap-0.5 text-amber-100/90">
+          <span class="absolute top-1.5 right-3 px-1 rounded-full bg-green-500 border border-white text-[9px] font-extrabold text-white">4</span>
+          <span class="text-xl leading-none">🎯</span>
+          <span class="font-game text-[11px] font-bold">Equipment</span>
+        </button>
+        <button data-nav="events" class="nav-btn relative flex flex-col items-center justify-center gap-0.5 text-amber-100/90">
+          <span class="absolute top-1.5 right-4 px-1 rounded-full bg-red-500 border border-white text-[9px] font-extrabold text-white">3</span>
+          <span class="text-xl leading-none">🏆</span>
+          <span class="font-game text-[11px] font-bold">Events</span>
+        </button>
+        <button data-nav="shop" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-amber-100/90">
+          <span class="text-xl leading-none">🛒</span>
+          <span class="font-game text-[11px] font-bold">Shop</span>
+        </button>
+      </nav>
+    </section>
 
-    <!-- BOTTOM WOODEN NAVIGATION BAR -->
-    <nav id="global-bottombar" class="hidden relative z-30 h-16 w-full wood-footer border-t-[3px] border-[#3d1f0d] grid grid-cols-5 items-stretch shadow-[0_-4px_12px_rgba(0,0,0,0.6)] shrink-0">
-      <button type="button" onclick="App.navigate('lobby')" data-tab="lobby" class="nav-tab flex flex-col items-center justify-center relative border-r border-[#4a2611]">
-        <span class="text-xl">🏠</span>
-        <span class="text-[11px] font-bold mt-0.5">Home</span>
-      </button>
+    <!-- =========================================================
+         4. STAGE / LOUNGE SELECTOR SCREEN (Matches Screenshots 4 & 5)
+    ========================================================== -->
+    <section id="screen-stages" class="screen splash-bg text-white z-25">
+      <!-- Top Resource Header -->
+      <header class="wood-header px-3 py-2 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <div id="stage-avatar-box" class="w-10 h-10 rounded-xl bg-amber-600 border-2 border-amber-300 flex items-center justify-center text-xl">🏴‍☠️</div>
+          <span id="stage-mode-title" class="font-game text-base font-extrabold text-amber-200 uppercase tracking-wide">Disc Pool</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <div class="pill-dark rounded-full px-2.5 py-0.5 flex items-center gap-1 text-xs font-game font-bold">
+            <span>💎</span><span id="stage-gems">100</span>
+          </div>
+          <div class="pill-dark rounded-full px-2.5 py-0.5 flex items-center gap-1 text-xs font-game font-bold">
+            <span>🪙</span><span id="stage-coins">2,500</span>
+          </div>
+        </div>
+      </header>
 
-      <button type="button" onclick="App.navigate('friends')" data-tab="friends" class="nav-tab flex flex-col items-center justify-center relative border-r border-[#4a2611]">
-        <span class="absolute top-1.5 right-3 sm:right-8 bg-[#44bd32] text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center border border-white">2</span>
-        <span class="text-xl">👥</span>
-        <span class="text-[11px] font-bold mt-0.5">Friends</span>
-      </button>
+      <!-- Daily Goal Banner -->
+      <div class="px-4 pt-3 shrink-0">
+        <div class="rounded-2xl bg-gradient-to-r from-indigo-700 via-purple-700 to-indigo-800 border-2 border-amber-300 p-2.5 flex items-center justify-between shadow-lg">
+          <div class="flex-1">
+            <div class="flex justify-between text-xs font-game font-bold mb-1">
+              <span>Daily Goal</span>
+              <span id="daily-goal-text" class="text-amber-200">20 / 100</span>
+            </div>
+            <div class="w-full h-3 rounded-full bg-black/50 p-0.5 border border-white/20">
+              <div id="daily-goal-bar" class="h-full rounded-full bg-gradient-to-r from-amber-400 to-yellow-200" style="width: 20%;"></div>
+            </div>
+          </div>
+          <div class="ml-3 flex items-center gap-1 bg-black/30 px-2.5 py-1 rounded-xl border border-amber-300/50">
+            <span class="text-xl">🎫</span>
+            <span class="font-game text-xs font-extrabold text-amber-300">x15</span>
+          </div>
+        </div>
+      </div>
 
-      <button type="button" onclick="App.navigate('equipment')" data-tab="equipment" class="nav-tab flex flex-col items-center justify-center relative border-r border-[#4a2611]">
-        <span class="absolute top-1.5 right-2 sm:right-7 bg-[#44bd32] text-white text-[10px] font-bold px-1 h-4 rounded-full flex items-center justify-center border border-white">27</span>
-        <span class="text-xl">🎯</span>
-        <span class="text-[11px] font-bold mt-0.5">Equipment</span>
-      </button>
+      <!-- Horizontal Scrollable Stage Cards -->
+      <div id="stage-cards-container" class="flex-1 flex items-center gap-4 px-6 overflow-x-auto no-scrollbar snap-x snap-mandatory py-4">
+        <!-- Rendered dynamically by ui.js -->
+      </div>
 
-      <button type="button" onclick="App.navigate('events')" data-tab="events" class="nav-tab active-tab flex flex-col items-center justify-center relative border-r border-[#4a2611]">
-        <span class="absolute top-1.5 right-3 sm:right-8 bg-[#e84118] text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center border border-white">8</span>
-        <span class="text-xl">🏆</span>
-        <span class="text-[11px] font-bold mt-0.5">Events</span>
-      </button>
+      <!-- Bottom Back Button -->
+      <div class="p-4 flex items-center justify-between shrink-0">
+        <button id="btn-stages-back" class="w-12 h-11 rounded-xl bg-gradient-to-b from-amber-500 to-amber-800 border-2 border-amber-200 shadow-lg flex items-center justify-center text-xl font-extrabold active:scale-95">
+          ⬅️
+        </button>
+        <span class="text-xs text-amber-200/80 font-medium">Swipe stages & tap a card to play</span>
+        <div class="w-12"></div>
+      </div>
+    </section>
 
-      <button type="button" onclick="App.navigate('shop')" data-tab="shop" class="nav-tab flex flex-col items-center justify-center relative">
-        <span class="text-xl">🛒</span>
-        <span class="text-[11px] font-bold mt-0.5">Shop</span>
-      </button>
-    </nav>
+    <!-- =========================================================
+         5. PROFILE SCREEN (Matches Screenshot 8)
+    ========================================================== -->
+    <section id="screen-profile" class="screen splash-bg text-white z-30">
+      <header class="wood-header px-4 py-2.5 flex items-center justify-between shrink-0">
+        <h2 class="font-game text-xl font-extrabold text-white text-stroke">Profile</h2>
+        <span id="profile-rank-badge" class="px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400 text-xs font-bold text-amber-300">Rank: Novice</span>
+      </header>
 
-    <!-- MODAL OVERLAY -->
-    <div id="modal-overlay" class="hidden absolute inset-0 z-50 bg-black/75 backdrop-blur-[2px] flex items-center justify-center p-4">
-      <div id="modal-content" class="w-full max-w-[400px] relative"></div>
+      <div class="flex-1 overflow-y-auto no-scrollbar p-3 space-y-3">
+        <!-- Top Identity Card -->
+        <div class="rounded-2xl bg-black/35 border border-amber-700/50 p-3 flex items-center gap-3">
+          <div id="prof-avatar-frame" class="relative w-20 h-20 rounded-2xl bg-gradient-to-b from-amber-400 to-amber-800 p-1 border-[3px] border-yellow-300 shadow-lg flex items-center justify-center text-4xl shrink-0">
+            <span id="prof-avatar-icon">🏴‍☠️</span>
+            <span class="absolute -bottom-1.5 -left-1.5 w-7 h-7 rounded-full bg-amber-500 border-2 border-yellow-200 flex items-center justify-center text-xs">🎃</span>
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 truncate">
+                <span id="prof-flag" class="text-xl">🇱🇰</span>
+                <span id="prof-name" class="font-game text-lg font-extrabold truncate">Player</span>
+              </div>
+              <button id="btn-edit-profile-inline" class="px-2 py-1 rounded-lg btn-blue text-xs font-bold">✏️</button>
+            </div>
+            <div id="prof-id" class="text-xs text-amber-300/90 font-semibold">ID: player_10001</div>
+            <div id="prof-rank" class="text-xs font-bold text-amber-100 mt-0.5">Rank: Guru</div>
+            <!-- XP Bar + Star -->
+            <div class="relative mt-2 flex items-center">
+              <div class="w-full h-4 rounded-full bg-black/60 border border-amber-600/60 overflow-hidden p-0.5">
+                <div id="prof-xp-bar" class="h-full rounded-full bg-gradient-to-r from-amber-500 to-yellow-300" style="width: 65%;"></div>
+              </div>
+              <div class=" -ml-3 w-7 h-7 rounded-full bg-gradient-to-b from-yellow-300 to-amber-600 border border-amber-950 flex items-center justify-center font-game text-xs font-extrabold text-amber-950 shadow">
+                <span id="prof-level">1</span>
+              </div>
+            </div>
+            <div id="prof-xp-text" class="text-[10px] text-amber-200/80 mt-0.5">650 / 1000 XP</div>
+          </div>
+        </div>
+
+        <!-- Tabs: Info | Avatars | Frames -->
+        <div class="grid grid-cols-3 gap-1.5">
+          <button data-ptab="info" class="ptab-btn py-2 rounded-t-xl font-game font-bold text-xs bg-amber-800 border-t-2 border-amber-400 text-white">Info</button>
+          <button data-ptab="avatars" class="ptab-btn py-2 rounded-t-xl font-game font-bold text-xs bg-black/40 text-amber-200/75">Avatars</button>
+          <button data-ptab="frames" class="ptab-btn py-2 rounded-t-xl font-game font-bold text-xs bg-black/40 text-amber-200/75">Frames</button>
+        </div>
+
+        <!-- Tab Content: Info -->
+        <div id="ptab-info" class="space-y-2.5">
+          <!-- Club Slot -->
+          <div class="rounded-xl bg-black/35 border border-amber-800/60 p-2.5 flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl border-2 border-dashed border-amber-500/50 flex items-center justify-center text-amber-300/60 text-lg">⬡</div>
+            <div>
+              <div class="font-game text-sm font-bold text-white">No Club</div>
+              <div class="text-[11px] text-amber-200/70">Join or create a club in Events</div>
+            </div>
+          </div>
+
+          <!-- Equipped Striker & Pucks -->
+          <div class="grid grid-cols-5 gap-2">
+            <!-- Striker Card (3 cols) -->
+            <div class="col-span-3 rounded-xl bg-black/35 border border-amber-800/60 p-2.5">
+              <div class="text-center">
+                <div id="prof-striker-name" class="font-game text-sm font-extrabold text-white">Redline</div>
+                <div id="prof-striker-rarity" class="text-[10px] font-extrabold tracking-wider text-amber-400">LEGENDARY</div>
+              </div>
+              <div class="flex items-center gap-2 mt-2">
+                <div id="prof-striker-icon" class="w-12 h-12 rounded-full bg-gradient-to-tr from-red-600 via-orange-400 to-yellow-300 p-1 shadow-lg flex items-center justify-center shrink-0">
+                  <div class="w-8 h-8 rounded-full bg-amber-100 border-2 border-red-600 flex items-center justify-center text-xs">🧭</div>
+                </div>
+                <div class="flex-1 space-y-1.5 text-[10px]">
+                  <div>
+                    <div class="flex justify-between text-amber-100/90 mb-0.5"><span>Force</span></div>
+                    <div id="prof-stat-force" class="flex gap-0.5"></div>
+                  </div>
+                  <div>
+                    <div class="flex justify-between text-amber-100/90 mb-0.5"><span>Aim</span></div>
+                    <div id="prof-stat-aim" class="flex gap-0.5"></div>
+                  </div>
+                  <div>
+                    <div class="flex justify-between text-amber-100/90 mb-0.5"><span>Time</span></div>
+                    <div id="prof-stat-time" class="flex gap-0.5"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Pucks Card (2 cols) -->
+            <div class="col-span-2 rounded-xl bg-black/35 border border-amber-800/60 p-2.5 flex flex-col items-center justify-between">
+              <div class="text-center">
+                <div id="prof-puck-name" class="font-game text-sm font-extrabold text-white">Candy</div>
+                <div id="prof-puck-rarity" class="text-[10px] font-extrabold tracking-wider text-fuchsia-400">EPIC</div>
+              </div>
+              <div id="prof-puck-cluster" class="grid grid-cols-3 gap-1 my-1">
+                <span class="w-4 h-4 rounded-full bg-gradient-to-r from-sky-400 via-yellow-300 to-sky-400 border border-white/70"></span>
+                <span class="w-4 h-4 rounded-full bg-gradient-to-r from-sky-400 via-yellow-300 to-sky-400 border border-white/70"></span>
+                <span class="w-4 h-4 rounded-full bg-gradient-to-r from-sky-400 via-yellow-300 to-sky-400 border border-white/70"></span>
+                <span class="w-4 h-4 rounded-full bg-gradient-to-r from-sky-400 via-yellow-300 to-sky-400 border border-white/70"></span>
+                <span class="w-4 h-4 rounded-full bg-red-600 border border-yellow-200"></span>
+                <span class="w-4 h-4 rounded-full bg-gradient-to-r from-sky-400 via-yellow-300 to-sky-400 border border-white/70"></span>
+              </div>
+              <span class="text-[10px] text-amber-200/70">Equipped</span>
+            </div>
+          </div>
+
+          <!-- Medals & Album Tokens -->
+          <div class="grid grid-cols-2 gap-2">
+            <div class="rounded-xl bg-black/35 border border-amber-800/60 p-2.5 flex flex-col items-center">
+              <span class="font-game text-xs font-bold text-amber-100 mb-1.5">Medals</span>
+              <div class="w-12 h-12 rounded-full bg-amber-500/20 border-2 border-amber-400 flex items-center justify-center text-2xl">🌐</div>
+            </div>
+            <div class="rounded-xl bg-black/35 border border-amber-800/60 p-2.5 flex flex-col items-center">
+              <span class="font-game text-xs font-bold text-amber-100 mb-1.5">Album Tokens</span>
+              <div class="w-12 h-12 rounded-full bg-gradient-to-b from-yellow-300 to-amber-600 border-2 border-yellow-100 flex items-center justify-center text-2xl shadow">🎃</div>
+            </div>
+          </div>
+
+          <!-- Winnings & Streak Bars -->
+          <div class="rounded-xl bg-black/35 border border-amber-800/60 py-2 px-3 text-center font-game text-sm font-bold">
+            Total Winnings: <span id="prof-winnings" class="text-amber-300">0</span> 🪙
+          </div>
+          <div class="rounded-xl bg-black/35 border border-amber-800/60 py-2 px-3 text-center font-game text-sm font-bold">
+            Daily Streak: <span id="prof-daily-streak" class="text-orange-400">1</span> 🔥
+          </div>
+
+          <!-- Detailed Match Stats -->
+          <div class="rounded-xl bg-black/35 border border-amber-800/60 p-3 space-y-1 text-xs font-semibold">
+            <div>Games Won: <span id="prof-games-won" class="text-amber-300">0 out of 0</span></div>
+            <div>Win Rate: <span id="prof-win-rate" class="text-amber-300">0%</span></div>
+            <div>Current Win Streak: <span id="prof-cur-streak" class="text-amber-300">0</span></div>
+            <div>Best Win Streak: <span id="prof-best-streak" class="text-amber-300">0</span></div>
+            <div>World Rank Record: <span class="text-amber-300">#674,132</span></div>
+            <div>Country Rank Record: <span class="text-amber-300">#11,772</span></div>
+          </div>
+        </div>
+
+        <!-- Tab Content: Avatars -->
+        <div id="ptab-avatars" class="hidden grid grid-cols-3 gap-2.5 p-2 rounded-xl bg-black/35 border border-amber-800/60">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Tab Content: Frames -->
+        <div id="ptab-frames" class="hidden grid grid-cols-2 gap-2.5 p-2 rounded-xl bg-black/35 border border-amber-800/60">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- Bottom Back Button -->
+      <div class="p-3 shrink-0">
+        <button id="btn-profile-back" class="w-12 h-11 rounded-xl bg-gradient-to-b from-amber-500 to-amber-800 border-2 border-amber-200 shadow-lg flex items-center justify-center text-xl active:scale-95">
+          ⬅️
+        </button>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         6. FRIENDS & PRIVATE ROOM SCREEN (Matches Screenshot 9)
+    ========================================================== -->
+    <section id="screen-friends" class="screen splash-bg text-white z-25">
+      <header class="wood-header px-3 py-2 flex items-center justify-between shrink-0">
+        <h2 class="font-game text-xl font-extrabold text-white text-stroke">Friends</h2>
+        <div class="flex items-center gap-1.5">
+          <div class="pill-dark rounded-full px-2.5 py-0.5 flex items-center gap-1 text-xs font-game font-bold">
+            <span>💎</span><span id="friends-gems">100</span>
+          </div>
+          <div class="pill-dark rounded-full px-2.5 py-0.5 flex items-center gap-1 text-xs font-game font-bold">
+            <span>🪙</span><span id="friends-coins">2,500</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Tabs: Challenge | Gifts | Inbox -->
+      <div class="grid grid-cols-3 gap-1.5 px-3 pt-2.5 shrink-0">
+        <button data-ftab="challenge" class="ftab-btn py-2 rounded-t-xl font-game font-bold text-xs bg-amber-800 border-t-2 border-amber-400 text-white">Challenge</button>
+        <button data-ftab="gifts" class="ftab-btn py-2 rounded-t-xl font-game font-bold text-xs bg-black/40 text-amber-200/75">Gifts</button>
+        <button data-ftab="inbox" class="ftab-btn relative py-2 rounded-t-xl font-game font-bold text-xs bg-black/40 text-amber-200/75">
+          Inbox
+          <span class="ml-1 px-1.5 rounded-full bg-red-600 text-[10px] text-white">!</span>
+        </button>
+      </div>
+
+      <!-- Private Room Banner -->
+      <div class="px-3 pt-2 shrink-0">
+        <div class="rounded-2xl bg-black/40 border border-amber-700/60 p-3 flex items-center justify-between gap-2">
+          <div class="text-xs font-semibold text-amber-100 leading-tight max-w-[105px]">
+            Private room with friends
+          </div>
+          <button id="btn-create-room" class="flex-1 py-2.5 px-2 rounded-xl btn-green font-game font-extrabold text-xs text-white text-stroke">
+            Create Room
+          </button>
+          <button id="btn-join-room" class="flex-1 py-2.5 px-2 rounded-xl btn-gold font-game font-extrabold text-xs text-amber-950">
+            Join Room
+          </button>
+        </div>
+      </div>
+
+      <!-- Search & Friend List -->
+      <div class="flex-1 overflow-y-auto no-scrollbar p-3 space-y-2" id="friends-list-container">
+        <!-- Populated by ui.js -->
+      </div>
+
+      <!-- Bottom Nav Bar Mirror -->
+      <nav class="wood-nav grid grid-cols-5 h-16 shrink-0">
+        <button data-nav="lobby" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-amber-100/90">
+          <span class="text-xl leading-none">🏠</span>
+          <span class="font-game text-[11px] font-bold">Home</span>
+        </button>
+        <button data-nav="friends" class="nav-btn nav-tab-active flex flex-col items-center justify-center gap-0.5">
+          <span class="text-xl leading-none">👥</span>
+          <span class="font-game text-[11px] font-bold">Friends</span>
+        </button>
+        <button data-nav="equipment" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-amber-100/90">
+          <span class="text-xl leading-none">🎯</span>
+          <span class="font-game text-[11px] font-bold">Equipment</span>
+        </button>
+        <button data-nav="events" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-amber-100/90">
+          <span class="text-xl leading-none">🏆</span>
+          <span class="font-game text-[11px] font-bold">Events</span>
+        </button>
+        <button data-nav="shop" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-amber-100/90">
+          <span class="text-xl leading-none">🛒</span>
+          <span class="font-game text-[11px] font-bold">Shop</span>
+        </button>
+      </nav>
+    </section>
+
+    <!-- =========================================================
+         7. REAL-TIME MULTIPLAYER GAMEPLAY SCREEN (Screenshots 3,6,7,10)
+    ========================================================== -->
+    <section id="screen-game" class="screen splash-bg text-white z-35">
+      <!-- Top Player vs Opponent HUD -->
+      <div class="px-3 pt-2.5 pb-1 flex items-start justify-between shrink-0 z-10">
+        <!-- Left Player (Me) -->
+        <div class="flex flex-col items-start">
+          <div class="relative">
+            <div id="game-my-avatar" class="w-14 h-14 rounded-2xl bg-gradient-to-b from-amber-400 to-amber-800 p-0.5 border-2 border-yellow-300 shadow-lg flex items-center justify-center text-3xl">
+              🏴‍☠️
+            </div>
+            <div id="game-my-turn-ring" class="hidden absolute -inset-1 rounded-2xl border-2 border-emerald-400 animate-pulse pointer-events-none"></div>
+          </div>
+          <span id="game-my-name" class="font-game text-xs font-bold mt-1 max-w-[90px] truncate">You</span>
+          <div class="flex items-center gap-1.5 mt-0.5">
+            <span id="game-my-score" class="font-game text-lg font-extrabold">0</span>
+            <span id="game-my-puck-icon" class="w-5 h-5 rounded-full bg-gradient-to-r from-sky-400 via-yellow-300 to-sky-400 border border-white shadow inline-block"></span>
+          </div>
+        </div>
+
+        <!-- Center Pot Stake Coins -->
+        <div class="flex flex-col items-center mt-1">
+          <div class="text-3xl drop-shadow-[0_4px_8px_rgba(255,200,50,0.45)]">🪙</div>
+          <span id="game-pot-amount" class="font-game text-xl font-extrabold text-white text-stroke">400</span>
+          <span id="game-room-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-black/45 border border-amber-400/40 text-amber-200 font-semibold mt-0.5">
+            Disc Pool
+          </span>
+        </div>
+
+        <!-- Right Player (Opponent) -->
+        <div class="flex flex-col items-end">
+          <div class="relative">
+            <div id="game-opp-avatar" class="w-14 h-14 rounded-2xl bg-gradient-to-b from-amber-400 to-amber-800 p-0.5 border-2 border-amber-300 shadow-lg flex items-center justify-center text-3xl">
+              🏏
+            </div>
+            <div id="game-opp-turn-ring" class="hidden absolute -inset-1 rounded-2xl border-2 border-emerald-400 animate-pulse pointer-events-none"></div>
+          </div>
+          <span id="game-opp-name" class="font-game text-xs font-bold mt-1 max-w-[90px] truncate">Opponent</span>
+          <div class="flex items-center gap-1.5 mt-0.5">
+            <span id="game-opp-puck-icon" class="w-5 h-5 rounded-full bg-zinc-900 border border-zinc-400 shadow inline-block"></span>
+            <span id="game-opp-score" class="font-game text-lg font-extrabold">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Status / Rule Toast Banner -->
+      <div class="px-4 flex justify-center shrink-0 z-10 min-h-[30px]">
+        <div id="game-top-banner" class="px-4 py-1 rounded-xl bg-black/80 border border-white/15 text-xs font-semibold text-white shadow-lg text-center transition-opacity">
+          Pot all your pucks to win the match
+        </div>
+      </div>
+
+      <!-- High-DPI HTML5 Canvas Board Container -->
+      <div id="board-wrapper" class="flex-1 w-full flex items-center justify-center px-2.5 py-1 relative">
+        <canvas id="carrom-canvas" class="touch-none rounded-2xl shadow-[0_14px_32px_rgba(0,0,0,0.75)]"></canvas>
+
+        <!-- Opponent Quick Chat Floating Bubble -->
+        <div id="opp-chat-bubble" class="hidden absolute top-3 right-5 px-3 py-1.5 rounded-2xl bg-white text-zinc-900 font-game text-xs font-bold shadow-xl border-2 border-amber-400 z-20">
+          Well played! 👏
+        </div>
+        <div id="my-chat-bubble" class="hidden absolute bottom-3 left-5 px-3 py-1.5 rounded-2xl bg-amber-300 text-amber-950 font-game text-xs font-bold shadow-xl border-2 border-white z-20">
+          Good luck! 🎯
+        </div>
+      </div>
+
+      <!-- Bottom Striker Positioning Slider + Chat & Menu Controls -->
+      <div class="px-3 pb-3 pt-1 flex flex-col items-center gap-2 shrink-0 z-10">
+        <!-- Striker Horizontal Slider Track -->
+        <div class="w-full max-w-[300px] px-2">
+          <div id="striker-slider-track" class="striker-track relative w-full h-8 rounded-full flex items-center px-2 cursor-pointer touch-none">
+            <div id="striker-slider-knob" class="w-7 h-7 rounded-full bg-gradient-to-tr from-red-600 via-orange-400 to-yellow-300 p-0.5 border border-white shadow-md flex items-center justify-center pointer-events-none" style="transform: translateX(118px);">
+              <div class="w-4 h-4 rounded-full bg-amber-100 border border-red-600 flex items-center justify-center text-[8px]">🧭</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Bar: Chat Button | Turn Status Pill | Pause Menu Button -->
+        <div class="w-full flex items-center justify-between px-1">
+          <button id="btn-game-chat" class="w-12 h-12 rounded-full btn-gold flex items-center justify-center text-xl shadow-lg active:scale-95">
+            💬
+          </button>
+
+          <div id="game-turn-pill" class="px-4 py-1.5 rounded-xl bg-black/80 border border-white/15 font-game text-xs sm:text-sm font-bold text-white shadow">
+            You go first, it's your turn
+          </div>
+
+          <button id="btn-game-menu" class="w-12 h-12 rounded-full btn-gold flex items-center justify-center text-xl font-extrabold text-amber-950 shadow-lg active:scale-95">
+            ☰
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         GENERIC OVERLAY MODAL SYSTEM (Matchmaking, Shop, Equipment, Events, Spin, Lucky Shot, Room Codes, Victory)
+    ========================================================== -->
+    <div id="modal-backdrop" class="hidden absolute inset-0 bg-black/75 backdrop-blur-[2px] z-50 flex items-center justify-center p-4">
+      <div id="modal-card" class="relative w-full max-w-sm rounded-3xl bg-gradient-to-b from-[#7a3119] to-[#3f1409] border-2 border-amber-400 shadow-2xl p-4 text-white max-h-[85vh] overflow-y-auto no-scrollbar">
+        <!-- Dynamic modal content injected here -->
+      </div>
     </div>
-
-    <!-- TOAST BOX -->
-    <div id="toast-box" class="pointer-events-none hidden absolute top-16 left-1/2 -translate-x-1/2 z-50 bg-black/85 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-full border border-amber-400/40 shadow-lg whitespace-nowrap"></div>
-
   </div>
 
-  <!-- Firebase Compat SDKs -->
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-analytics-compat.js"></script>
+  <!-- =========================================================
+       MODULAR ES6 JAVASCRIPT ARCHITECTURE
+  ========================================================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth,
+      onAuthStateChanged,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      signInAnonymously,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getDatabase,
+      ref,
+      set,
+      get,
+      update,
+      push,
+      onValue,
+      off,
+      remove,
+      onDisconnect,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-  <!-- App Scripts -->
-  <script src="firebaseConfig.js"></script>
-  <script src="data.js"></script>
-  <script src="firebase-auth-profile.js"></script>
-  <script src="game.js"></script>
-  <script src="lobby.js"></script>
-  <script src="profile.js"></script>
-  <script src="app.js"></script>
+    /* =========================================================================
+       MODULE 1: firebase.js — Initialization & Game Catalog Constants
+    ========================================================================= */
+    const firebaseConfig = {
+      apiKey: "AIzaSyDnC7N3Yl1_t1dvBLKawVND1-ZVozJxqX4",
+      authDomain: "caram-game-d6a41.firebaseapp.com",
+      databaseURL: "https://caram-game-d6a41-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "caram-game-d6a41",
+      storageBucket: "caram-game-d6a41.firebasestorage.app",
+      messagingSenderId: "350574889547",
+      appId: "1:350574889547:web:5991b5ae657b453da21bce",
+      measurementId: "G-J8EYHQELLS"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+
+    const CATALOG = {
+      avatars: [
+        { id: "pirate", icon: "🏴‍☠️", name: "Pirate Queen" },
+        { id: "warrior", icon: "⚔️", name: "Royal Knight" },
+        { id: "ace", icon: "🏏", name: "Cricket Ace" },
+        { id: "mystic", icon: "🔮", name: "Mystic Lord" },
+        { id: "tiger", icon: "🐯", name: "Bengal Tiger" },
+        { id: "crown", icon: "👑", name: "Emperor" }
+      ],
+      frames: [
+        { id: "gold", name: "Royal Gold", border: "border-yellow-300", bg: "from-amber-400 to-amber-800" },
+        { id: "fire", name: "Inferno Skull", border: "border-orange-500", bg: "from-red-600 to-amber-900" },
+        { id: "cosmic", name: "Cosmic Mythic", border: "border-fuchsia-400", bg: "from-indigo-600 to-purple-950" },
+        { id: "emerald", name: "Jade Viper", border: "border-emerald-400", bg: "from-emerald-500 to-teal-950" }
+      ],
+      strikers: [
+        { id: "redline", name: "Redline", rarity: "LEGENDARY", force: 7, aim: 8, time: 7, color1: "#ef4444", color2: "#f59e0b", cost: 0 },
+        { id: "astro", name: "Astro", rarity: "MYTHIC", force: 9, aim: 9, time: 8, color1: "#6366f1", color2: "#f97316", cost: 1500 },
+        { id: "pearl", name: "Royal Pearl", rarity: "RARE", force: 5, aim: 6, time: 6, color1: "#f8fafc", color2: "#eab308", cost: 500 },
+        { id: "viper", name: "Venom Strike", rarity: "EPIC", force: 8, aim: 7, time: 7, color1: "#10b981", color2: "#064e3b", cost: 1000 }
+      ],
+      pucks: [
+        { id: "candy", name: "Candy", rarity: "EPIC", primary: "#38bdf8", stripe: "#facc15", cost: 0 },
+        { id: "indigo", name: "Indigo", rarity: "RARE", primary: "#2563eb", stripe: "#93c5fd", cost: 600 },
+        { id: "emerald", name: "Jade", rarity: "LEGENDARY", primary: "#10b981", stripe: "#fde047", cost: 1200 }
+      ],
+      stages: [
+        { id: "paris", name: "PARIS", sub: "Stage", css: "stage-paris", landmark: "🏛️", entry: 200, reward: 400, cp: 30, pieces: 6 },
+        { id: "delhi", name: "DELHI", sub: "Lounge", css: "stage-delhi", landmark: "🪷", entry: 500, reward: 1000, cp: 30, pieces: 6 },
+        { id: "london", name: "LONDON", sub: "Palace", css: "stage-london", landmark: "🌉", entry: 2500, reward: 5000, cp: 30, pieces: 9 },
+        { id: "dubai", name: "DUBAI", sub: "Arena", css: "stage-dubai", landmark: "🏙️", entry: 10000, reward: 20000, cp: 50, pieces: 9 }
+      ],
+      friends: [
+        { uid: "bot_ramesh", name: "Ramesh", idCode: "Ramesh_386887", flag: "🇮🇳", avatar: "crown", frame: "cosmic", rank: "Lord", level: 34, xp: 7020, maxXp: 14165, striker: "astro", puck: "indigo", winnings: "6.1M", streak: 14, won: 612, played: 980, online: true },
+        { uid: "bot_kusal", name: "Kusal Mendis", idCode: "Kusal_90124", flag: "🇱🇰", avatar: "ace", frame: "fire", rank: "Guru", level: 27, xp: 8400, maxXp: 11200, striker: "redline", puck: "candy", winnings: "3.8M", streak: 5, won: 390, played: 650, online: true },
+        { uid: "bot_pranjit", name: "pranjit", idCode: "pranjit_44102", flag: "🇮🇳", avatar: "warrior", frame: "gold", rank: "Master", level: 31, xp: 5100, maxXp: 12500, striker: "viper", puck: "emerald", winnings: "4.2M", streak: 3, won: 440, played: 790, online: true },
+        { uid: "bot_assamese", name: "Assamese Ace", idCode: "Ace_77219", flag: "🇮🇳", avatar: "tiger", frame: "emerald", rank: "Expert", level: 21, xp: 4300, maxXp: 9000, striker: "pearl", puck: "candy", winnings: "1.9M", streak: 2, won: 210, played: 400, online: false }
+      ],
+      tips: [
+        "Tip: Win exclusive rewards with Carrom Pass",
+        "Tip: Upgrade Strikers to boost Force, Aim & Time!",
+        "Tip: Cover the Queen by potting one of your pucks immediately",
+        "Tip: Use the bottom slider for micro-accurate baseline shots"
+      ]
+    };
+
+    /* =========================================================================
+       MODULE 2: audio.js — Web Audio API Synthesizer (No External Assets)
+    ========================================================================= */
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = localStorage.getItem("carrom_muted") === "true";
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === "suspended") {
+          this.ctx.resume();
+        }
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        localStorage.setItem("carrom_muted", String(this.muted));
+        return this.muted;
+      }
+
+      playClick() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(280, now + 0.06);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+        osc.connect(gain).connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.065);
+      }
+
+      playClack(intensity = 0.7) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const vol = Math.min(0.45, Math.max(0.05, intensity * 0.4));
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(980 + Math.random() * 240, now);
+        osc.frequency.exponentialRampToValueAtTime(340, now + 0.045);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+        osc.connect(gain).connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.055);
+      }
+
+      playWall(intensity = 0.5) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.exponentialRampToValueAtTime(95, now + 0.06);
+        gain.gain.setValueAtTime(Math.min(0.3, intensity * 0.25), now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+        osc.connect(gain).connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.07);
+      }
+
+      playPocket() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(420, now);
+        osc.frequency.exponentialRampToValueAtTime(140, now + 0.18);
+        gain.gain.setValueAtTime(0.28, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+        osc.connect(gain).connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.2);
+      }
+
+      playFanfare(win = true) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const notes = win ? [523.25, 659.25, 783.99, 1046.5] : [392.0, 349.23, 311.13, 261.63];
+        notes.forEach((freq, idx) => {
+          const now = this.ctx.currentTime + idx * 0.11;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+          osc.connect(gain).connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.3);
+        });
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    /* =========================================================================
+       MODULE 3: auth.js — Firebase Auth & RTDB User Profile State
+    ========================================================================= */
+    const state = {
+      user: null,
+      profile: null,
+      selectedMode: "disc",
+      selectedStage: CATALOG.stages[0],
+      chests: [
+        { slot: 0, type: "Wooden", unlockAt: 0, durationSec: 30, ready: true },
+        { slot: 1, type: "Silver", unlockAt: 0, durationSec: 90, ready: false },
+        { slot: 2, type: "Wooden", unlockAt: 0, durationSec: 45, ready: false },
+        { slot: 3, type: "Wooden", unlockAt: 0, durationSec: 60, ready: false }
+      ],
+      luckyShotCooldown: 0
+    };
+
+    function getRankFromLevel(lvl) {
+      if (lvl >= 30) return "Lord";
+      if (lvl >= 20) return "Guru";
+      if (lvl >= 12) return "Master";
+      if (lvl >= 6) return "Expert";
+      return "Novice";
+    }
+
+    function createDefaultProfile(uid, custom = {}) {
+      const baseName = (custom.name || "Player").trim() || "Player";
+      const randNum = Math.floor(10000 + Math.random() * 89999);
+      return {
+        uid,
+        name: baseName,
+        idCode: `${baseName.toLowerCase().replace(/[^a-z0-9]/g, "") || "player"}_${randNum}`,
+        flag: custom.flag || "🇱🇰",
+        countryName: custom.countryName || "Sri Lanka",
+        avatar: custom.avatar || "pirate",
+        frame: custom.frame || "gold",
+        coins: 2500,
+        gems: 100,
+        level: 1,
+        xp: 250,
+        rank: "Novice",
+        equippedStriker: "redline",
+        equippedPuck: "candy",
+        unlockedStrikers: ["redline"],
+        unlockedPucks: ["candy"],
+        gamesWon: 0,
+        gamesPlayed: 0,
+        winStreak: 0,
+        bestWinStreak: 0,
+        totalWinnings: 0,
+        dailyStreak: 1,
+        dailyGoal: 20,
+        lastFreeReward: 0,
+        createdAt: Date.now()
+      };
+    }
+
+    async function loadOrInitUserProfile(firebaseUser, customData = null) {
+      const userRef = ref(db, `users/${firebaseUser.uid}`);
+      const snap = await get(userRef);
+      if (snap.exists()) {
+        state.profile = snap.val();
+        // Ensure backward-compatible defaults
+        if (!state.profile.unlockedStrikers) state.profile.unlockedStrikers = ["redline"];
+        if (!state.profile.unlockedPucks) state.profile.unlockedPucks = ["candy"];
+      } else {
+        const defaultName = customData?.name || (firebaseUser.isAnonymous ? `Guest_${Math.floor(100 + Math.random() * 900)}` : firebaseUser.email.split("@")[0]);
+        state.profile = createDefaultProfile(firebaseUser.uid, {
+          name: defaultName,
+          flag: customData?.flag || "🇱🇰",
+          countryName: customData?.countryName || "Sri Lanka",
+          avatar: customData?.avatar || "pirate"
+        });
+        await set(userRef, state.profile);
+      }
+      return state.profile;
+    }
+
+    async function saveProfileUpdates(partial) {
+      if (!state.user || !state.profile) return;
+      Object.assign(state.profile, partial);
+      state.profile.rank = getRankFromLevel(state.profile.level || 1);
+      await update(ref(db, `users/${state.user.uid}`), partial);
+      UI.refreshAllDisplays();
+    }
+
+    /* =========================================================================
+       MODULE 4: physics.js — 2D Carrom Physics Engine & Rules
+    ========================================================================= */
+    const BOARD = {
+      size: 600,          // Virtual logical coordinate space 600x600
+      frameWidth: 38,     // Wooden outer rail thickness
+      pocketRadius: 27,   // Corner pocket radius
+      strikerRadius: 20,
+      puckRadius: 14.5,
+      friction: 0.984,    // Smooth wood sliding friction
+      wallRestitution: 0.78,
+      puckRestitution: 0.90,
+      minVel: 0.14
+    };
+
+    // Baseline Y coordinates in virtual 600x600 space
+    const BASELINE_BOTTOM_Y = 486;
+    const BASELINE_TOP_Y = 114;
+    const BASELINE_MIN_X = 148;
+    const BASELINE_MAX_X = 452;
+
+    class CarromEngine {
+      constructor() {
+        this.mode = "disc"; // "disc" | "carrom" | "freestyle"
+        this.pieces = [];   // { id, type: 'white'|'black'|'queen', x, y, vx, vy, potted, pocketAnim }
+        this.striker = {
+          x: 300,
+          y: BASELINE_BOTTOM_Y,
+          vx: 0,
+          vy: 0,
+          radius: BOARD.strikerRadius,
+          potted: false,
+          pocketAnim: 0
+        };
+        this.turn = "me";       // "me" | "opp"
+        this.myColor = "white"; // "white" (yellow/blue Candy) | "black"
+        this.oppColor = "black";
+        this.myScore = 0;
+        this.oppScore = 0;
+        this.queenState = "board"; // "board" | "pending_me" | "pending_opp" | "covered"
+        this.isSimulating = false;
+        this.shotStats = {
+          pottedMy: 0,
+          pottedOpp: 0,
+          pottedQueen: false,
+          strikerFoul: false
+        };
+        this.onPocketEvent = null;
+        this.onTurnEnd = null;
+      }
+
+      setupRack(mode = "disc", customPieces = null) {
+        this.mode = mode;
+        this.pieces = [];
+        this.myScore = 0;
+        this.oppScore = 0;
+        this.queenState = "board";
+        this.turn = "me";
+        this.myColor = "white";
+        this.oppColor = "black";
+        this.isSimulating = false;
+
+        if (customPieces && Array.isArray(customPieces)) {
+          this.pieces = JSON.parse(JSON.stringify(customPieces));
+          this.resetStriker("me");
+          return;
+        }
+
+        const cx = 300;
+        const cy = 300;
+        const r = BOARD.puckRadius * 2.05;
+
+        if (mode === "disc") {
+          // 6 white (Candy) + 6 black pucks arranged symmetrically
+          const innerAngles = [0, 60, 120, 180, 240, 300];
+          innerAngles.forEach((deg, idx) => {
+            const rad = (deg * Math.PI) / 180;
+            this.pieces.push({
+              id: `p_${idx}`,
+              type: idx % 2 === 0 ? "white" : "black",
+              x: cx + Math.cos(rad) * r,
+              y: cy + Math.sin(rad) * r,
+              vx: 0,
+              vy: 0,
+              potted: false,
+              pocketAnim: 0
+            });
+          });
+          const outerAngles = [30, 90, 150, 210, 270, 330];
+          outerAngles.forEach((deg, idx) => {
+            const rad = (deg * Math.PI) / 180;
+            this.pieces.push({
+              id: `p_${idx + 6}`,
+              type: idx % 2 === 0 ? "black" : "white",
+              x: cx + Math.cos(rad) * (r * 1.92),
+              y: cy + Math.sin(rad) * (r * 1.92),
+              vx: 0,
+              vy: 0,
+              potted: false,
+              pocketAnim: 0
+            });
+          });
+        } else {
+          // Standard Carrom or Freestyle: Queen in center + 6 inner + 12 outer = 19 pieces
+          this.pieces.push({
+            id: "queen",
+            type: "queen",
+            x: cx,
+            y: cy,
+            vx: 0,
+            vy: 0,
+            potted: false,
+            pocketAnim: 0
+          });
+          for (let i = 0; i < 6; i++) {
+            const rad = ((i * 60) * Math.PI) / 180;
+            this.pieces.push({
+              id: `in_${i}`,
+              type: i % 2 === 0 ? "white" : "black",
+              x: cx + Math.cos(rad) * r,
+              y: cy + Math.sin(rad) * r,
+              vx: 0,
+              vy: 0,
+              potted: false,
+              pocketAnim: 0
+            });
+          }
+          for (let i = 0; i < 12; i++) {
+            const rad = ((i * 30) * Math.PI) / 180;
+            const dist = i % 2 === 0 ? r * 2 : r * 1.74;
+            this.pieces.push({
+              id: `out_${i}`,
+              type: i % 3 === 0 ? "white" : "black",
+              x: cx + Math.cos(rad) * dist,
+              y: cy + Math.sin(rad) * dist,
+              vx: 0,
+              vy: 0,
+              potted: false,
+              pocketAnim: 0
+            });
+          }
+        }
+        this.resetStriker("me");
+      }
+
+      resetStriker(who = this.turn) {
+        this.turn = who;
+        this.striker.potted = false;
+        this.striker.pocketAnim = 0;
+        this.striker.vx = 0;
+        this.striker.vy = 0;
+        this.striker.y = who === "me" ? BASELINE_BOTTOM_Y : BASELINE_TOP_Y;
+        this.striker.x = this.findSafeBaselineX(300, this.striker.y);
+      }
+
+      findSafeBaselineX(targetX, y) {
+        let clamped = Math.max(BASELINE_MIN_X, Math.min(BASELINE_MAX_X, targetX));
+        const minDist = BOARD.strikerRadius + BOARD.puckRadius + 2;
+        const collides = (testX) =>
+          this.pieces.some(
+            (p) => !p.potted && Math.hypot(p.x - testX, p.y - y) < minDist
+          );
+
+        if (!collides(clamped)) return clamped;
+        for (let offset = 4; offset <= 160; offset += 4) {
+          if (clamped + offset <= BASELINE_MAX_X && !collides(clamped + offset)) return clamped + offset;
+          if (clamped - offset >= BASELINE_MIN_X && !collides(clamped - offset)) return clamped - offset;
+        }
+        return clamped;
+      }
+
+      setStrikerBaselinePos(normRatio) {
+        if (this.isSimulating) return;
+        const rawX = BASELINE_MIN_X + normRatio * (BASELINE_MAX_X - BASELINE_MIN_X);
+        this.striker.x = this.findSafeBaselineX(rawX, this.striker.y);
+      }
+
+      shoot(vx, vy) {
+        if (this.isSimulating) return;
+        this.striker.vx = vx;
+        this.striker.vy = vy;
+        this.isSimulating = true;
+        this.shotStats = {
+          pottedMy: 0,
+          pottedOpp: 0,
+          pottedQueen: false,
+          strikerFoul: false
+        };
+        sound.playClack(0.95);
+      }
+
+      getPocketCenters() {
+        const offset = BOARD.frameWidth + BOARD.pocketRadius - 2;
+        return [
+          { x: offset, y: offset },
+          { x: BOARD.size - offset, y: offset },
+          { x: offset, y: BOARD.size - offset },
+          { x: BOARD.size - offset, y: BOARD.size - offset }
+        ];
+      }
+
+      step() {
+        if (!this.isSimulating) return;
+
+        // Sub-stepping (4x) prevents tunneling at high striker speeds
+        const subSteps = 4;
+        const pockets = this.getPocketCenters();
+        const minBound = BOARD.frameWidth;
+        const maxBound = BOARD.size - BOARD.frameWidth;
+
+        for (let s = 0; s < subSteps; s++) {
+          const allBodies = [];
+          if (!this.striker.potted) {
+            allBodies.push({ isStriker: true, ref: this.striker, r: BOARD.strikerRadius, mass: 1.8 });
+          }
+          for (const p of this.pieces) {
+            if (!p.potted) {
+              allBodies.push({ isStriker: false, ref: p, r: BOARD.puckRadius, mass: 1.0 });
+            }
+          }
+
+          // Move & Wall Bounce
+          for (const b of allBodies) {
+            b.ref.x += b.ref.vx / subSteps;
+            b.ref.y += b.ref.vy / subSteps;
+
+            if (b.ref.x - b.r < minBound) {
+              b.ref.x = minBound + b.r;
+              b.ref.vx = Math.abs(b.ref.vx) * BOARD.wallRestitution;
+              if (s === 0) sound.playWall(Math.abs(b.ref.vx) / 20);
+            } else if (b.ref.x + b.r > maxBound) {
+              b.ref.x = maxBound - b.r;
+              b.ref.vx = -Math.abs(b.ref.vx) * BOARD.wallRestitution;
+              if (s === 0) sound.playWall(Math.abs(b.ref.vx) / 20);
+            }
+
+            if (b.ref.y - b.r < minBound) {
+              b.ref.y = minBound + b.r;
+              b.ref.vy = Math.abs(b.ref.vy) * BOARD.wallRestitution;
+              if (s === 0) sound.playWall(Math.abs(b.ref.vy) / 20);
+            } else if (b.ref.y + b.r > maxBound) {
+              b.ref.y = maxBound - b.r;
+              b.ref.vy = -Math.abs(b.ref.vy) * BOARD.wallRestitution;
+              if (s === 0) sound.playWall(Math.abs(b.ref.vy) / 20);
+            }
+
+            // Pocket detection
+            for (const pk of pockets) {
+              const dist = Math.hypot(b.ref.x - pk.x, b.ref.y - pk.y);
+              if (dist < BOARD.pocketRadius * 0.92) {
+                b.ref.potted = true;
+                b.ref.vx = 0;
+                b.ref.vy = 0;
+                b.ref.x = pk.x;
+                b.ref.y = pk.y;
+                sound.playPocket();
+                this.handlePocketedBody(b);
+                break;
+              }
+            }
+          }
+
+          // Circle-Circle Elastic Collisions
+          for (let i = 0; i < allBodies.length; i++) {
+            for (let j = i + 1; j < allBodies.length; j++) {
+              const A = allBodies[i];
+              const B = allBodies[j];
+              if (A.ref.potted || B.ref.potted) continue;
+
+              const dx = B.ref.x - A.ref.x;
+              const dy = B.ref.y - A.ref.y;
+              const dist = Math.hypot(dx, dy);
+              const minDist = A.r + B.r;
+
+              if (dist > 0 && dist < minDist) {
+                const nx = dx / dist;
+                const ny = dy / dist;
+
+                // Positional separation
+                const overlap = minDist - dist;
+                const totalMass = A.mass + B.mass;
+                A.ref.x -= nx * overlap * (B.mass / totalMass);
+                A.ref.y -= ny * overlap * (B.mass / totalMass);
+                B.ref.x += nx * overlap * (A.mass / totalMass);
+                B.ref.y += ny * overlap * (A.mass / totalMass);
+
+                // Relative velocity along normal
+                const rvx = B.ref.vx - A.ref.vx;
+                const rvy = B.ref.vy - A.ref.vy;
+                const velAlongNormal = rvx * nx + rvy * ny;
+
+                if (velAlongNormal < 0) {
+                  const impulse = (-(1 + BOARD.puckRestitution) * velAlongNormal) / (1 / A.mass + 1 / B.mass);
+                  A.ref.vx -= (impulse / A.mass) * nx;
+                  A.ref.vy -= (impulse / A.mass) * ny;
+                  B.ref.vx += (impulse / B.mass) * nx;
+                  B.ref.vy += (impulse / B.mass) * ny;
+
+                  if (s === 0 && Math.abs(velAlongNormal) > 1.2) {
+                    sound.playClack(Math.min(1, Math.abs(velAlongNormal) / 18));
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        // Apply sliding friction once per frame
+        let anyMoving = false;
+        if (!this.striker.potted) {
+          this.striker.vx *= BOARD.friction;
+          this.striker.vy *= BOARD.friction;
+          if (Math.hypot(this.striker.vx, this.striker.vy) < BOARD.minVel) {
+            this.striker.vx = 0;
+            this.striker.vy = 0;
+          } else {
+            anyMoving = true;
+          }
+        }
+
+        for (const p of this.pieces) {
+          if (!p.potted) {
+            p.vx *= BOARD.friction;
+            p.vy *= BOARD.friction;
+            if (Math.hypot(p.vx, p.vy) < BOARD.minVel) {
+              p.vx = 0;
+              p.vy = 0;
+            } else {
+              anyMoving = true;
+            }
+          }
+        }
+
+        if (!anyMoving) {
+          this.isSimulating = false;
+          this.resolveTurn();
+        }
+      }
+
+      handlePocketedBody(body) {
+        if (body.isStriker) {
+          this.shotStats.strikerFoul = true;
+          return;
+        }
+        const p = body.ref;
+        if (this.mode === "freestyle") {
+          const pts = p.type === "queen" ? 50 : p.type === "white" ? 20 : 10;
+          if (this.turn === "me") {
+            this.myScore += pts;
+            this.shotStats.pottedMy++;
+          } else {
+            this.oppScore += pts;
+            this.shotStats.pottedOpp++;
+          }
+        } else {
+          if (p.type === "queen") {
+            this.shotStats.pottedQueen = true;
+            this.queenState = this.turn === "me" ? "pending_me" : "pending_opp";
+          } else if (p.type === this.myColor) {
+            this.shotStats.pottedMy++;
+          } else {
+            this.shotStats.pottedOpp++;
+          }
+        }
+        if (this.onPocketEvent) this.onPocketEvent(p, this.turn);
+      }
+
+      returnOnePuckToCenter(colorType) {
+        const pottedPiece = this.pieces.find((p) => p.potted && p.type === colorType);
+        if (pottedPiece) {
+          pottedPiece.potted = false;
+          pottedPiece.vx = 0;
+          pottedPiece.vy = 0;
+          pottedPiece.x = 300 + (Math.random() - 0.5) * 16;
+          pottedPiece.y = 300 + (Math.random() - 0.5) * 16;
+        }
+      }
+
+      resolveTurn() {
+        const activeColor = this.turn === "me" ? this.myColor : this.oppColor;
+        const myPottedThisShot = this.turn === "me" ? this.shotStats.pottedMy : this.shotStats.pottedOpp;
+
+        // Handle Striker Foul
+        if (this.shotStats.strikerFoul) {
+          this.returnOnePuckToCenter(activeColor);
+          if (this.mode === "freestyle") {
+            if (this.turn === "me") this.myScore = Math.max(0, this.myScore - 10);
+            else this.oppScore = Math.max(0, this.oppScore - 10);
+          }
+          if (this.queenState === "pending_me" || this.queenState === "pending_opp") {
+            this.returnOnePuckToCenter("queen");
+            this.queenState = "board";
+          }
+        } else if (this.mode === "carrom") {
+          // Queen covering logic
+          if (this.queenState === "pending_me" && this.turn === "me") {
+            if (this.shotStats.pottedMy > 0) {
+              this.queenState = "covered";
+            } else if (!this.shotStats.pottedQueen) {
+              // Failed to cover on next shot
+              this.returnOnePuckToCenter("queen");
+              this.queenState = "board";
+            }
+          } else if (this.queenState === "pending_opp" && this.turn === "opp") {
+            if (this.shotStats.pottedOpp > 0) {
+              this.queenState = "covered";
+            } else if (!this.shotStats.pottedQueen) {
+              this.returnOnePuckToCenter("queen");
+              this.queenState = "board";
+            }
+          }
+        }
+
+        // Update scores in Disc Pool / Carrom
+        if (this.mode !== "freestyle") {
+          const totalWhite = this.pieces.filter((p) => p.type === "white").length;
+          const totalBlack = this.pieces.filter((p) => p.type === "black").length;
+          const pottedWhite = this.pieces.filter((p) => p.type === "white" && p.potted).length;
+          const pottedBlack = this.pieces.filter((p) => p.type === "black" && p.potted).length;
+          this.myScore = this.myColor === "white" ? pottedWhite : pottedBlack;
+          this.oppScore = this.oppColor === "white" ? pottedWhite : pottedBlack;
+
+          // Check Victory
+          if (pottedWhite === totalWhite) {
+            if (this.onTurnEnd) this.onTurnEnd({ winner: this.myColor === "white" ? "me" : "opp" });
+            return;
+          }
+          if (pottedBlack === totalBlack) {
+            if (this.onTurnEnd) this.onTurnEnd({ winner: this.myColor === "black" ? "me" : "opp" });
+            return;
+          }
+        } else {
+          // Freestyle ends when all pieces are potted or someone reaches 120 pts
+          const remaining = this.pieces.filter((p) => !p.potted).length;
+          if (remaining === 0 || this.myScore >= 120 || this.oppScore >= 120) {
+            const winner = this.myScore >= this.oppScore ? "me" : "opp";
+            if (this.onTurnEnd) this.onTurnEnd({ winner });
+            return;
+          }
+        }
+
+        // Keep turn if active player potted their puck (or Queen) without foul
+        const keepTurn = !this.shotStats.strikerFoul && (myPottedThisShot > 0 || this.shotStats.pottedQueen);
+        const nextTurn = keepTurn ? this.turn : (this.turn === "me" ? "opp" : "me");
+        this.resetStriker(nextTurn);
+
+        if (this.onTurnEnd) {
+          this.onTurnEnd({
+            winner: null,
+            nextTurn,
+            foul: this.shotStats.strikerFoul,
+            keepTurn
+          });
+        }
+      }
+    }
+
+    /* =========================================================================
+       MODULE 5: renderer.js — High-DPI HTML5 Canvas Carrom Board Renderer
+    ========================================================================= */
+    class BoardRenderer {
+      constructor(canvas, engine) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext("2d");
+        this.engine = engine;
+        this.scale = 1;
+        this.aimVector = null; // { dx, dy, power }
+        this.woodPattern = null;
+        this.resize();
+      }
+
+      resize() {
+        const parent = this.canvas.parentElement;
+        if (!parent) return;
+        const rect = parent.getBoundingClientRect();
+        const side = Math.floor(Math.min(rect.width - 12, rect.height - 8, 420));
+        if (side <= 0) return;
+        const dpr = window.devicePixelRatio || 1;
+        this.canvas.style.width = `${side}px`;
+        this.canvas.style.height = `${side}px`;
+        this.canvas.width = side * dpr;
+        this.canvas.height = side * dpr;
+        this.scale = (side * dpr) / BOARD.size;
+        this.woodPattern = this.createWoodGrainPattern();
+      }
+
+      createWoodGrainPattern() {
+        const off = document.createElement("canvas");
+        off.width = 256;
+        off.height = 256;
+        const octx = off.getContext("2d");
+        const grad = octx.createLinearGradient(0, 0, 256, 256);
+        grad.addColorStop(0, "#e5b887");
+        grad.addColorStop(0.5, "#d8a46f");
+        grad.addColorStop(1, "#cc945c");
+        octx.fillStyle = grad;
+        octx.fillRect(0, 0, 256, 256);
+
+        // Subtle horizontal wood grain streaks
+        octx.strokeStyle = "rgba(135, 76, 30, 0.08)";
+        octx.lineWidth = 1.5;
+        for (let y = 0; y < 256; y += 4) {
+          octx.beginPath();
+          octx.moveTo(0, y);
+          octx.bezierCurveTo(85, y + Math.sin(y * 0.05) * 3, 170, y - Math.cos(y * 0.05) * 3, 256, y);
+          octx.stroke();
+        }
+        return this.ctx.createPattern(off, "repeat");
+      }
+
+      screenToBoard(clientX, clientY) {
+        const rect = this.canvas.getBoundingClientRect();
+        const x = ((clientX - rect.left) / rect.width) * BOARD.size;
+        const y = ((clientY - rect.top) / rect.height) * BOARD.size;
+        return { x, y };
+      }
+
+      render() {
+        const ctx = this.ctx;
+        ctx.save();
+        ctx.scale(this.scale, this.scale);
+
+        const S = BOARD.size;
+        const FW = BOARD.frameWidth;
+
+        // 1. Outer Dark Wooden Frame
+        ctx.fillStyle = "#3a1b0d";
+        this.roundRect(ctx, 0, 0, S, S, 26);
+        ctx.fill();
+
+        // Inner wood rail bevel
+        const frameGrad = ctx.createLinearGradient(0, 0, S, S);
+        frameGrad.addColorStop(0, "#693418");
+        frameGrad.addColorStop(0.5, "#4a220e");
+        frameGrad.addColorStop(1, "#2f1306");
+        ctx.fillStyle = frameGrad;
+        this.roundRect(ctx, 4, 4, S - 8, S - 8, 22);
+        ctx.fill();
+
+        // Orange Corner Bumpers (Matches Screenshot 3 & 7)
+        ctx.fillStyle = "#f97316";
+        const bSize = 54;
+        // Top-left
+        ctx.beginPath(); ctx.moveTo(0, 26); ctx.quadraticCurveTo(0, 0, 26, 0); ctx.lineTo(bSize, 0); ctx.lineTo(bSize, 12); ctx.lineTo(12, 12); ctx.lineTo(12, bSize); ctx.lineTo(0, bSize); ctx.closePath(); ctx.fill();
+        // Top-right
+        ctx.beginPath(); ctx.moveTo(S - bSize, 0); ctx.lineTo(S - 26, 0); ctx.quadraticCurveTo(S, 0, S, 26); ctx.lineTo(S, bSize); ctx.lineTo(S - 12, bSize); ctx.lineTo(S - 12, 12); ctx.lineTo(S - bSize, 12); ctx.closePath(); ctx.fill();
+        // Bottom-left
+        ctx.beginPath(); ctx.moveTo(0, S - bSize); ctx.lineTo(12, S - bSize); ctx.lineTo(12, S - 12); ctx.lineTo(bSize, S - 12); ctx.lineTo(bSize, S); ctx.lineTo(26, S); ctx.quadraticCurveTo(0, S, 0, S - 26); ctx.closePath(); ctx.fill();
+        // Bottom-right
+        ctx.beginPath(); ctx.moveTo(S - bSize, S); ctx.lineTo(S - bSize, S - 12); ctx.lineTo(S - 12, S - 12); ctx.lineTo(S - 12, S - bSize); ctx.lineTo(S, S - bSize); ctx.lineTo(S, S - 26); ctx.quadraticCurveTo(S, S, S - 26, S); ctx.closePath(); ctx.fill();
+
+        // 2. Playing Surface
+        ctx.fillStyle = this.woodPattern || "#deb07e";
+        this.roundRect(ctx, FW, FW, S - FW * 2, S - FW * 2, 12);
+        ctx.fill();
+
+        // Inner Rail Shadow
+        ctx.strokeStyle = "rgba(45, 18, 6, 0.45)";
+        ctx.lineWidth = 6;
+        this.roundRect(ctx, FW + 2, FW + 2, S - (FW + 2) * 2, S - (FW + 2) * 2, 10);
+        ctx.stroke();
+
+        // 3. Board Markings (Baselines, End Circles, Center Rose)
+        this.drawBoardMarkings(ctx);
+
+        // 4. Corner Pockets
+        for (const pk of this.engine.getPocketCenters()) {
+          const pGrad = ctx.createRadialGradient(pk.x - 4, pk.y - 4, 3, pk.x, pk.y, BOARD.pocketRadius);
+          pGrad.addColorStop(0, "#242424");
+          pGrad.addColorStop(0.7, "#0d0d0d");
+          pGrad.addColorStop(1, "#000000");
+          ctx.fillStyle = pGrad;
+          ctx.beginPath();
+          ctx.arc(pk.x, pk.y, BOARD.pocketRadius, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = "#4d2612";
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+        }
+
+        // 5. Pucks
+        for (const p of this.engine.pieces) {
+          if (!p.potted) this.drawPuck(ctx, p);
+        }
+
+        // 6. Aim Trajectory & Power Ring (when aiming)
+        if (this.aimVector && !this.engine.isSimulating && this.engine.turn === "me") {
+          this.drawAimGuide(ctx, this.engine.striker, this.aimVector);
+        }
+
+        // 7. Striker
+        if (!this.engine.striker.potted) {
+          this.drawStriker(ctx, this.engine.striker);
+        }
+
+        ctx.restore();
+      }
+
+      drawBoardMarkings(ctx) {
+        const lineCol = "#7a3b18";
+        ctx.strokeStyle = lineCol;
+        ctx.lineWidth = 2;
+
+        // Center Outer Circle
+        ctx.beginPath();
+        ctx.arc(300, 300, 96, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Center Inner Circle
+        ctx.beginPath();
+        ctx.arc(300, 300, 22, 0, Math.PI * 2);
+        ctx.strokeStyle = "#b45309";
+        ctx.stroke();
+
+        // 4 Baselines (Top, Bottom, Left, Right)
+        const lines = [
+          { x1: BASELINE_MIN_X, y1: BASELINE_BOTTOM_Y, x2: BASELINE_MAX_X, y2: BASELINE_BOTTOM_Y, horiz: true },
+          { x1: BASELINE_MIN_X, y1: BASELINE_TOP_Y, x2: BASELINE_MAX_X, y2: BASELINE_TOP_Y, horiz: true },
+          { x1: BASELINE_TOP_Y, y1: BASELINE_MIN_X, x2: BASELINE_TOP_Y, y2: BASELINE_MAX_X, horiz: false },
+          { x1: BASELINE_BOTTOM_Y, y1: BASELINE_MIN_X, x2: BASELINE_BOTTOM_Y, y2: BASELINE_MAX_X, horiz: false }
+        ];
+
+        for (const b of lines) {
+          ctx.strokeStyle = lineCol;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          if (b.horiz) {
+            ctx.moveTo(b.x1, b.y1 - 14); ctx.lineTo(b.x2, b.y2 - 14);
+            ctx.moveTo(b.x1, b.y1 + 14); ctx.lineTo(b.x2, b.y2 + 14);
+          } else {
+            ctx.moveTo(b.x1 - 14, b.y1); ctx.lineTo(b.x2 - 14, b.y2);
+            ctx.moveTo(b.x1 + 14, b.y1); ctx.lineTo(b.x2 + 14, b.y2);
+          }
+          ctx.stroke();
+
+          // Orange End Circles
+          const ends = [{ x: b.x1, y: b.y1 }, { x: b.x2, y: b.y2 }];
+          for (const e of ends) {
+            ctx.fillStyle = "#d97706";
+            ctx.beginPath();
+            ctx.arc(e.x, e.y, 15, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = "#78350f";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          }
+        }
+      }
+
+      drawPuck(ctx, p) {
+        const r = BOARD.puckRadius;
+        // Drop shadow
+        ctx.fillStyle = "rgba(0,0,0,0.35)";
+        ctx.beginPath();
+        ctx.arc(p.x + 2, p.y + 3, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        const puckTheme = CATALOG.pucks.find((pk) => pk.id === (state.profile?.equippedPuck || "candy")) || CATALOG.pucks[0];
+
+        if (p.type === "queen") {
+          const grad = ctx.createRadialGradient(p.x - 4, p.y - 4, 2, p.x, p.y, r);
+          grad.addColorStop(0, "#fca5a5");
+          grad.addColorStop(0.45, "#dc2626");
+          grad.addColorStop(1, "#7f1d1d");
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#fef08a";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, r * 0.58, 0, Math.PI * 2);
+          ctx.stroke();
+        } else if (p.type === "black") {
+          const grad = ctx.createRadialGradient(p.x - 4, p.y - 4, 2, p.x, p.y, r);
+          grad.addColorStop(0, "#71717a");
+          grad.addColorStop(0.45, "#27272a");
+          grad.addColorStop(1, "#09090b");
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "rgba(255,255,255,0.22)";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, r * 0.62, 0, Math.PI * 2);
+          ctx.stroke();
+        } else {
+          // Candy / Equipped Light Puck (Blue & Yellow stripes matching screenshots)
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+          ctx.clip();
+
+          ctx.fillStyle = puckTheme.primary;
+          ctx.fillRect(p.x - r, p.y - r, r * 2, r * 2);
+
+          // Center stripe
+          ctx.fillStyle = puckTheme.stripe;
+          ctx.fillRect(p.x - r * 0.38, p.y - r, r * 0.76, r * 2);
+
+          // Gloss highlight
+          const gloss = ctx.createRadialGradient(p.x - 4, p.y - 4, 1, p.x, p.y, r);
+          gloss.addColorStop(0, "rgba(255,255,255,0.55)");
+          gloss.addColorStop(1, "rgba(0,0,0,0.25)");
+          ctx.fillStyle = gloss;
+          ctx.fillRect(p.x - r, p.y - r, r * 2, r * 2);
+          ctx.restore();
+
+          ctx.strokeStyle = "rgba(255,255,255,0.45)";
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+
+      drawStriker(ctx, s) {
+        const r = s.radius;
+        const strikerTheme = CATALOG.strikers.find((st) => st.id === (state.profile?.equippedStriker || "redline")) || CATALOG.strikers[0];
+
+        // Outer Flame / Aura Ring
+        const aura = ctx.createRadialGradient(s.x, s.y, r * 0.6, s.x, s.y, r * 1.45);
+        aura.addColorStop(0, strikerTheme.color1);
+        aura.addColorStop(0.6, strikerTheme.color2);
+        aura.addColorStop(1, "rgba(255, 165, 0, 0)");
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, r * 1.45, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Striker Body
+        const bodyGrad = ctx.createRadialGradient(s.x - 5, s.y - 5, 2, s.x, s.y, r);
+        bodyGrad.addColorStop(0, "#ffffff");
+        bodyGrad.addColorStop(0.7, "#fef3c7");
+        bodyGrad.addColorStop(1, strikerTheme.color1);
+        ctx.fillStyle = bodyGrad;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = strikerTheme.color1;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // Decorative Inner Compass Dial
+        ctx.strokeStyle = "#b45309";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, r * 0.58, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = strikerTheme.color1;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      drawAimGuide(ctx, striker, aim) {
+        const { dirX, dirY, power } = aim;
+        if (power < 0.05) return;
+
+        // Power ring around striker
+        const ringRadius = striker.radius + 12 + power * 36;
+        ctx.strokeStyle = power > 0.8 ? "#ef4444" : power > 0.45 ? "#f59e0b" : "#22c55e";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(striker.x, striker.y, ringRadius, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Trajectory dots scaled by equipped Striker Aim stat
+        const strikerTheme = CATALOG.strikers.find((st) => st.id === (state.profile?.equippedStriker || "redline")) || CATALOG.strikers[0];
+        const dotCount = 5 + strikerTheme.aim;
+        const stepDist = 20;
+
+        for (let i = 1; i <= dotCount; i++) {
+          const px = striker.x + dirX * i * stepDist;
+          const py = striker.y + dirY * i * stepDist;
+          if (px < BOARD.frameWidth || px > BOARD.size - BOARD.frameWidth || py < BOARD.frameWidth || py > BOARD.size - BOARD.frameWidth) {
+            break;
+          }
+          ctx.fillStyle = `rgba(255, 255, 255, ${1 - i / (dotCount + 2)})`;
+          ctx.beginPath();
+          ctx.arc(px, py, Math.max(2.2, 5 - i * 0.25), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      roundRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+    }
+
+    /* =========================================================================
+       MODULE 6: matchmaking.js — Firebase RTDB Multiplayer & Smart AI Fallback
+    ========================================================================= */
+    class MatchManager {
+      constructor(engine, renderer) {
+        this.engine = engine;
+        this.renderer = renderer;
+        this.roomId = null;
+        this.isHost = false;
+        this.isBotMatch = false;
+        this.opponent = null;
+        this.stage = CATALOG.stages[0];
+        this.mode = "disc";
+        this.roomRef = null;
+        this.queueRef = null;
+        this.searchTimer = null;
+        this.botTimer = null;
+      }
+
+      cleanup() {
+        if (this.searchTimer) clearTimeout(this.searchTimer);
+        if (this.botTimer) clearTimeout(this.botTimer);
+        if (this.queueRef) {
+          remove(this.queueRef).catch(() => {});
+          this.queueRef = null;
+        }
+        if (this.roomRef) {
+          off(this.roomRef);
+          this.roomRef = null;
+        }
+        this.roomId = null;
+        this.isBotMatch = false;
+      }
+
+      async startQuickMatch(mode, stage) {
+        this.cleanup();
+        this.mode = mode;
+        this.stage = stage;
+
+        const uid = state.user.uid;
+        const myInfo = {
+          uid,
+          name: state.profile.name,
+          avatar: state.profile.avatar,
+          frame: state.profile.frame,
+          flag: state.profile.flag,
+          stageId: stage.id,
+          createdAt: Date.now()
+        };
+
+        UI.showModal(`
+          <div class="text-center py-4 space-y-4">
+            <h3 class="font-game text-xl font-extrabold text-amber-300">Searching Opponent...</h3>
+            <p class="text-xs text-amber-100/80">${stage.name} ${stage.sub} • Pot: 🪙 ${(stage.entry * 2).toLocaleString()}</p>
+            <div class="flex items-center justify-around py-3">
+              <div class="flex flex-col items-center">
+                <div class="w-16 h-16 rounded-2xl bg-amber-600 border-2 border-yellow-300 flex items-center justify-center text-3xl">${UI.getAvatarIcon(state.profile.avatar)}</div>
+                <span class="font-game text-xs font-bold mt-1">${state.profile.name}</span>
+              </div>
+              <span class="font-game text-2xl font-extrabold text-amber-400 animate-pulse">VS</span>
+              <div class="flex flex-col items-center">
+                <div class="w-16 h-16 rounded-2xl bg-black/50 border-2 border-dashed border-amber-400 flex items-center justify-center text-2xl animate-spin">⏳</div>
+                <span class="font-game text-xs font-bold mt-1 text-amber-200/75">Finding...</span>
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <button id="mm-cancel-btn" class="flex-1 py-2.5 rounded-xl bg-red-800 border border-red-400 font-game text-xs font-bold">Cancel</button>
+              <button id="mm-bot-now-btn" class="flex-1 py-2.5 rounded-xl btn-green font-game text-xs font-bold">Play Now (Bot)</button>
+            </div>
+          </div>
+        `);
+
+        document.getElementById("mm-cancel-btn").onclick = () => {
+          this.cleanup();
+          UI.closeModal();
+        };
+        document.getElementById("mm-bot-now-btn").onclick = () => {
+          this.startBotMatch(mode, stage);
+        };
+
+        try {
+          const queueRoot = ref(db, `matchmaking/${mode}_${stage.id}`);
+          const snap = await get(queueRoot);
+          let matchedOpponent = null;
+
+          if (snap.exists()) {
+            const entries = snap.val();
+            for (const [oppUid, oppData] of Object.entries(entries)) {
+              if (oppUid !== uid && Date.now() - (oppData.createdAt || 0) < 25000) {
+                matchedOpponent = oppData;
+                break;
+              }
+            }
+          }
+
+          if (matchedOpponent) {
+            // Pair into a shared room!
+            await remove(ref(db, `matchmaking/${mode}_${stage.id}/${matchedOpponent.uid}`));
+            const newRoomRef = push(ref(db, "rooms"));
+            const roomId = newRoomRef.key;
+            this.engine.setupRack(mode);
+
+            await set(newRoomRef, {
+              roomId,
+              mode,
+              stageId: stage.id,
+              status: "playing",
+              host: matchedOpponent,
+              guest: myInfo,
+              turnUid: matchedOpponent.uid,
+              pieces: this.engine.pieces,
+              lastShot: null,
+              chat: null
+            });
+
+            this.joinOnlineRoom(roomId, false, matchedOpponent);
+          } else {
+            // Enqueue self and wait for joiner
+            this.queueRef = ref(db, `matchmaking/${mode}_${stage.id}/${uid}`);
+            await set(this.queueRef, myInfo);
+            onDisconnect(this.queueRef).remove();
+
+            // Listen if someone creates a room with us as host
+            const roomsSnap = ref(db, "rooms");
+            const unsub = onValue(roomsSnap, (rSnap) => {
+              if (!rSnap.exists()) return;
+              const allRooms = rSnap.val();
+              for (const [rId, rVal] of Object.entries(allRooms)) {
+                if (rVal.status === "playing" && rVal.host?.uid === uid && rVal.guest) {
+                  off(roomsSnap);
+                  this.cleanup();
+                  this.joinOnlineRoom(rId, true, rVal.guest);
+                  return;
+                }
+              }
+            });
+
+            // Auto-fallback to Bot after 6 seconds so players never get stuck waiting
+            this.searchTimer = setTimeout(() => {
+              off(roomsSnap);
+              this.startBotMatch(mode, stage);
+            }, 6000);
+          }
+        } catch (err) {
+          console.warn("Matchmaking fallback to bot:", err);
+          this.startBotMatch(mode, stage);
+        }
+      }
+
+      async createPrivateRoom(mode = "disc", stage = CATALOG.stages[0]) {
+        this.cleanup();
+        this.mode = mode;
+        this.stage = stage;
+        const code = Math.random().toString(36).substring(2, 8).toUpperCase();
+        const uid = state.user.uid;
+        const myInfo = {
+          uid,
+          name: state.profile.name,
+          avatar: state.profile.avatar,
+          frame: state.profile.frame,
+          flag: state.profile.flag
+        };
+
+        const newRoomRef = push(ref(db, "rooms"));
+        const roomId = newRoomRef.key;
+        this.engine.setupRack(mode);
+
+        await set(newRoomRef, {
+          roomId,
+          code,
+          mode,
+          stageId: stage.id,
+          status: "waiting",
+          host: myInfo,
+          guest: null,
+          turnUid: uid,
+          pieces: this.engine.pieces
+        });
+        await set(ref(db, `privateCodes/${code}`), roomId);
+
+        UI.showModal(`
+          <div class="text-center py-3 space-y-3">
+            <h3 class="font-game text-xl font-extrabold text-amber-300">Private Room Created</h3>
+            <p class="text-xs text-amber-100/80">Share this code with your friend to join:</p>
+            <div class="py-3 px-4 rounded-2xl bg-black/50 border-2 border-dashed border-amber-400 font-game text-3xl font-extrabold tracking-[0.25em] text-yellow-300 select-all">
+              ${code}
+            </div>
+            <p class="text-xs text-amber-200/75 animate-pulse">Waiting for friend to join...</p>
+            <button id="priv-cancel-btn" class="w-full py-2.5 rounded-xl bg-red-800 border border-red-400 font-game text-xs font-bold">Cancel Room</button>
+          </div>
+        `);
+
+        document.getElementById("priv-cancel-btn").onclick = () => {
+          remove(ref(db, `privateCodes/${code}`)).catch(() => {});
+          remove(newRoomRef).catch(() => {});
+          this.cleanup();
+          UI.closeModal();
+        };
+
+        const rRef = ref(db, `rooms/${roomId}`);
+        onValue(rRef, (snap) => {
+          const data = snap.val();
+          if (data && data.status === "playing" && data.guest) {
+            off(rRef);
+            this.joinOnlineRoom(roomId, true, data.guest);
+          }
+        });
+      }
+
+      async joinPrivateRoomByCode(rawCode) {
+        const code = rawCode.trim().toUpperCase();
+        if (!code) return;
+        const codeSnap = await get(ref(db, `privateCodes/${code}`));
+        if (!codeSnap.exists()) {
+          UI.toast("Room code not found!");
+          return;
+        }
+        const roomId = codeSnap.val();
+        const rRef = ref(db, `rooms/${roomId}`);
+        const roomSnap = await get(rRef);
+        if (!roomSnap.exists()) {
+          UI.toast("Room expired!");
+          return;
+        }
+        const roomData = roomSnap.val();
+        const myInfo = {
+          uid: state.user.uid,
+          name: state.profile.name,
+          avatar: state.profile.avatar,
+          frame: state.profile.frame,
+          flag: state.profile.flag
+        };
+
+        await update(rRef, {
+          status: "playing",
+          guest: myInfo
+        });
+        await remove(ref(db, `privateCodes/${code}`)).catch(() => {});
+        this.mode = roomData.mode || "disc";
+        this.stage = CATALOG.stages.find((s) => s.id === roomData.stageId) || CATALOG.stages[0];
+        this.joinOnlineRoom(roomId, false, roomData.host);
+      }
+
+      async joinOnlineRoom(roomId, isHost, opponentInfo) {
+        this.cleanup();
+        this.roomId = roomId;
+        this.isHost = isHost;
+        this.isBotMatch = false;
+        this.opponent = opponentInfo;
+
+        // Deduct entry fee
+        await saveProfileUpdates({ coins: Math.max(0, state.profile.coins - this.stage.entry) });
+
+        UI.closeModal();
+        UI.showScreen("game");
+        this.renderer.resize();
+
+        const roomSnap = await get(ref(db, `rooms/${roomId}`));
+        const rData = roomSnap.val();
+        this.engine.setupRack(this.mode, rData?.pieces || null);
+
+        if (isHost) {
+          this.engine.myColor = "white";
+          this.engine.oppColor = "black";
+          this.engine.resetStriker("me");
+        } else {
+          this.engine.myColor = "black";
+          this.engine.oppColor = "white";
+          this.engine.resetStriker("opp");
+        }
+
+        UI.setupGameHUD(this.opponent, this.stage, this.mode, isHost ? "me" : "opp");
+
+        this.roomRef = ref(db, `rooms/${roomId}`);
+        let lastShotTimestamp = 0;
+        let lastChatTimestamp = 0;
+
+        onValue(this.roomRef, (snap) => {
+          const val = snap.val();
+          if (!val) return;
+
+          // Sync opponent's striker slide position
+          if (!isHost && val.hostStrikerX && this.engine.turn === "opp" && !this.engine.isSimulating) {
+            this.engine.striker.x = val.hostStrikerX;
+          }
+          if (isHost && val.guestStrikerX && this.engine.turn === "opp" && !this.engine.isSimulating) {
+            this.engine.striker.x = val.guestStrikerX;
+          }
+
+          // Sync opponent's shot execution
+          if (val.lastShot && val.lastShot.ts > lastShotTimestamp && val.lastShot.shooterUid !== state.user.uid) {
+            lastShotTimestamp = val.lastShot.ts;
+            this.engine.striker.x = val.lastShot.x;
+            this.engine.striker.y = BASELINE_TOP_Y;
+            // Mirror Y velocity because opponent shoots from top baseline downward
+            this.engine.shoot(val.lastShot.vx, -val.lastShot.vy);
+          }
+
+          // Sync quick chat
+          if (val.chat && val.chat.ts > lastChatTimestamp && val.chat.uid !== state.user.uid) {
+            lastChatTimestamp = val.chat.ts;
+            UI.showChatBubble("opp", val.chat.text);
+          }
+        });
+      }
+
+      async startBotMatch(mode, stage, specificFriend = null) {
+        this.cleanup();
+        this.mode = mode;
+        this.stage = stage;
+        this.isBotMatch = true;
+        this.isHost = true;
+
+        const bot = specificFriend || CATALOG.friends[Math.floor(Math.random() * CATALOG.friends.length)];
+        this.opponent = bot;
+
+        await saveProfileUpdates({ coins: Math.max(0, state.profile.coins - stage.entry) });
+
+        UI.closeModal();
+        UI.showScreen("game");
+        this.renderer.resize();
+
+        this.engine.setupRack(mode);
+        this.engine.myColor = "white";
+        this.engine.oppColor = "black";
+        this.engine.resetStriker("me");
+
+        UI.setupGameHUD(bot, stage, mode, "me");
+      }
+
+      broadcastStrikerX(x) {
+        if (this.isBotMatch || !this.roomRef) return;
+        const key = this.isHost ? "hostStrikerX" : "guestStrikerX";
+        update(this.roomRef, { [key]: x }).catch(() => {});
+      }
+
+      broadcastShot(x, vx, vy) {
+        if (this.isBotMatch || !this.roomRef) return;
+        update(this.roomRef, {
+          lastShot: {
+            shooterUid: state.user.uid,
+            x,
+            vx,
+            vy,
+            ts: Date.now()
+          }
+        }).catch(() => {});
+      }
+
+      broadcastChat(text) {
+        UI.showChatBubble("me", text);
+        if (this.isBotMatch) {
+          setTimeout(() => {
+            const replies = ["Nice shot! 🔥", "Good luck! 🎯", "Haha 😄", "Well played! 👏"];
+            UI.showChatBubble("opp", replies[Math.floor(Math.random() * replies.length)]);
+          }, 1200);
+          return;
+        }
+        if (this.roomRef) {
+          update(this.roomRef, {
+            chat: { uid: state.user.uid, text, ts: Date.now() }
+          }).catch(() => {});
+        }
+      }
+
+      scheduleBotShot() {
+        if (!this.isBotMatch || this.engine.turn !== "opp") return;
+        this.botTimer = setTimeout(() => {
+          if (this.engine.turn !== "opp" || this.engine.isSimulating) return;
+
+          // Pick target puck for Bot
+          const targets = this.engine.pieces.filter((p) =>
+            !p.potted && (this.mode === "freestyle" || p.type === this.engine.oppColor || p.type === "queen")
+          );
+          const pockets = this.engine.getPocketCenters();
+
+          if (targets.length > 0) {
+            const target = targets[Math.floor(Math.random() * targets.length)];
+            // Aim towards a pocket near the target
+            const bestPocket = pockets.reduce((best, pk) => {
+              const d = Math.hypot(pk.x - target.x, pk.y - target.y);
+              return d < best.d ? { pk, d } : best;
+            }, { pk: pockets[2], d: 9999 }).pk;
+
+            const toPocketAngle = Math.atan2(bestPocket.y - target.y, bestPocket.x - target.x);
+            const ghostX = target.x - Math.cos(toPocketAngle) * (BOARD.puckRadius + BOARD.strikerRadius * 0.8);
+            const ghostY = target.y - Math.sin(toPocketAngle) * (BOARD.puckRadius + BOARD.strikerRadius * 0.8);
+
+            // Position striker along top baseline
+            const desiredX = Math.max(BASELINE_MIN_X, Math.min(BASELINE_MAX_X, ghostX + (Math.random() - 0.5) * 35));
+            this.engine.striker.x = this.engine.findSafeBaselineX(desiredX, BASELINE_TOP_Y);
+
+            const shotAngle = Math.atan2(ghostY - BASELINE_TOP_Y, ghostX - this.engine.striker.x) + (Math.random() - 0.5) * 0.08;
+            const speed = 22 + Math.random() * 8;
+            this.engine.shoot(Math.cos(shotAngle) * speed, Math.sin(shotAngle) * speed);
+          } else {
+            this.engine.shoot((Math.random() - 0.5) * 10, 22);
+          }
+        }, 1400);
+      }
+    }
+
+    /* =========================================================================
+       MODULE 7: ui.js — Screen Router, Modals, Chests, Equipment & HUD Updates
+    ========================================================================= */
+    const UI = {
+      screens: {
+        splash: document.getElementById("screen-splash"),
+        auth: document.getElementById("screen-auth"),
+        lobby: document.getElementById("screen-lobby"),
+        stages: document.getElementById("screen-stages"),
+        profile: document.getElementById("screen-profile"),
+        friends: document.getElementById("screen-friends"),
+        game: document.getElementById("screen-game")
+      },
+
+      showScreen(name) {
+        Object.entries(this.screens).forEach(([key, el]) => {
+          el.classList.toggle("active", key === name);
+        });
+        document.querySelectorAll(".nav-btn").forEach((btn) => {
+          btn.classList.toggle("nav-tab-active", btn.dataset.nav === name);
+        });
+        this.refreshAllDisplays();
+      },
+
+      getAvatarIcon(id) {
+        return (CATALOG.avatars.find((a) => a.id === id) || CATALOG.avatars[0]).icon;
+      },
+
+      getFrameObj(id) {
+        return CATALOG.frames.find((f) => f.id === id) || CATALOG.frames[0];
+      },
+
+      refreshAllDisplays() {
+        const p = state.profile;
+        if (!p) return;
+
+        const icon = this.getAvatarIcon(p.avatar);
+        const frame = this.getFrameObj(p.frame);
+
+        // Lobby Header
+        document.getElementById("lobby-avatar-box").textContent = icon;
+        document.getElementById("lobby-avatar-box").className = `w-11 h-11 rounded-xl bg-gradient-to-b ${frame.bg} p-0.5 border-2 ${frame.border} shadow-md overflow-hidden flex items-center justify-center text-2xl`;
+        document.getElementById("lobby-level").textContent = p.level || 1;
+        document.getElementById("lobby-gems").textContent = (p.gems || 0).toLocaleString();
+        document.getElementById("lobby-coins").textContent = (p.coins || 0).toLocaleString();
+
+        // Stage & Friends Headers
+        document.getElementById("stage-avatar-box").textContent = icon;
+        document.getElementById("stage-gems").textContent = (p.gems || 0).toLocaleString();
+        document.getElementById("stage-coins").textContent = (p.coins || 0).toLocaleString();
+        document.getElementById("friends-gems").textContent = (p.gems || 0).toLocaleString();
+        document.getElementById("friends-coins").textContent = (p.coins || 0).toLocaleString();
+
+        // Free Reward Badge
+        const canClaimFree = Date.now() - (p.lastFreeReward || 0) > 60000;
+        document.getElementById("free-reward-badge").classList.toggle("hidden", !canClaimFree);
+        document.getElementById("free-reward-sub").textContent = canClaimFree ? "Collect Now!" : "Claimed ✓";
+
+        // Daily Goal
+        const dg = Math.min(100, p.dailyGoal || 20);
+        document.getElementById("daily-goal-text").textContent = `${dg} / 100`;
+        document.getElementById("daily-goal-bar").style.width = `${dg}%`;
+
+        // Render Chests
+        this.renderChests();
+      },
+
+      renderChests() {
+        const grid = document.getElementById("chest-slots-grid");
+        if (!grid) return;
+        const now = Date.now();
+        grid.innerHTML = state.chests
+          .map((c) => {
+            const isUnlocking = c.unlockAt > now;
+            const isReady = c.ready || (c.unlockAt > 0 && c.unlockAt <= now);
+            const remSec = Math.max(0, Math.ceil((c.unlockAt - now) / 1000));
+
+            let topPill = `<span class="w-full py-0.5 rounded-t-lg bg-blue-600 text-[9px] font-extrabold text-center uppercase">Tap to Unlock</span>`;
+            let bottomLabel = `${c.durationSec}s`;
+
+            if (isReady) {
+              topPill = `<span class="w-full py-0.5 rounded-t-lg bg-emerald-500 text-emerald-950 text-[9px] font-extrabold text-center uppercase animate-pulse">OPEN NOW!</span>`;
+              bottomLabel = "Ready";
+            } else if (isUnlocking) {
+              topPill = `<span class="w-full py-0.5 rounded-t-lg bg-amber-500 text-amber-950 text-[9px] font-extrabold text-center uppercase">Unlocking</span>`;
+              bottomLabel = `${remSec}s`;
+            }
+
+            const chestEmoji = c.type === "Silver" ? "🧰" : "📦";
+            return `
+              <button data-chest="${c.slot}" class="chest-btn chest-card rounded-xl flex flex-col items-center justify-between pb-1.5 overflow-hidden active:scale-95">
+                ${topPill}
+                <div class="text-2xl my-1 drop-shadow">${chestEmoji}</div>
+                <span class="text-[10px] font-bold text-amber-100">${bottomLabel}</span>
+              </button>
+            `;
+          })
+          .join("");
+
+        grid.querySelectorAll(".chest-btn").forEach((btn) => {
+          btn.onclick = () => this.handleChestClick(Number(btn.dataset.chest));
+        });
+      },
+
+      async handleChestClick(slotIdx) {
+        sound.playClick();
+        const c = state.chests[slotIdx];
+        const now = Date.now();
+        const isReady = c.ready || (c.unlockAt > 0 && c.unlockAt <= now);
+
+        if (isReady) {
+          const coinGain = c.type === "Silver" ? 650 : 250;
+          const gemGain = c.type === "Silver" ? 15 : 5;
+          c.ready = false;
+          c.unlockAt = 0;
+          await saveProfileUpdates({
+            coins: state.profile.coins + coinGain,
+            gems: state.profile.gems + gemGain,
+            xp: (state.profile.xp || 0) + 120
+          });
+          sound.playFanfare(true);
+          this.showModal(`
+            <div class="text-center py-4 space-y-3">
+              <div class="text-5xl">🎉</div>
+              <h3 class="font-game text-2xl font-extrabold text-amber-300">${c.type} Chest Opened!</h3>
+              <div class="flex justify-center gap-4 py-2">
+                <div class="px-4 py-2 rounded-2xl bg-black/40 border border-amber-400 font-game text-lg font-bold">🪙 +${coinGain}</div>
+                <div class="px-4 py-2 rounded-2xl bg-black/40 border border-cyan-400 font-game text-lg font-bold">💎 +${gemGain}</div>
+              </div>
+              <button onclick="document.getElementById('modal-backdrop').classList.add('hidden')" class="w-full py-2.5 rounded-xl btn-green font-game font-bold">Awesome!</button>
+            </div>
+          `);
+        } else if (c.unlockAt > now) {
+          this.toast("Chest is unlocking! Wait for timer.");
+        } else {
+          c.unlockAt = now + c.durationSec * 1000;
+          this.toast(`Unlocking ${c.type} Chest (${c.durationSec}s)...`);
+          this.renderChests();
+        }
+      },
+
+      renderStages(mode) {
+        state.selectedMode = mode;
+        const modeLabels = { disc: "Disc Pool", carrom: "Carrom", freestyle: "Freestyle" };
+        document.getElementById("stage-mode-title").textContent = modeLabels[mode] || "Disc Pool";
+
+        const container = document.getElementById("stage-cards-container");
+        container.innerHTML = CATALOG.stages
+          .map((st) => {
+            const rulePieces = mode === "disc" ? `${st.pieces} pieces Disc Pool` : mode === "carrom" ? "9 pieces Carrom" : "120 pts Freestyle";
+            return `
+              <div class="snap-center shrink-0 w-[265px] flex flex-col items-center">
+                <button data-stage-id="${st.id}" class="play-stage-btn w-full ${st.css} rounded-3xl p-4 shadow-2xl text-white flex flex-col items-center relative active:scale-95 transition-transform">
+                  <!-- Landmark Emblem -->
+                  <div class="text-5xl -mt-8 mb-1 drop-shadow-[0_6px_10px_rgba(0,0,0,0.6)]">${st.landmark}</div>
+                  <div class="px-5 py-1 rounded-2xl bg-black/35 border-2 border-amber-300 shadow-md mb-3 text-center">
+                    <div class="font-game text-2xl font-extrabold tracking-wide leading-none text-stroke">${st.name}</div>
+                    <div class="font-game text-sm font-bold text-amber-200 leading-tight">${st.sub}</div>
+                  </div>
+
+                  <!-- Rewards Section -->
+                  <div class="w-full text-center text-xs font-game font-bold uppercase tracking-wider text-amber-100 mb-1.5">Rewards</div>
+                  <div class="w-full rounded-2xl bg-black/35 p-2.5 grid grid-cols-4 gap-1 text-center mb-2.5">
+                    <div><div class="text-base">🪙</div><div class="font-game text-xs font-bold">${st.reward}</div></div>
+                    <div><div class="text-base">🛡️</div><div class="font-game text-xs font-bold">${st.cp}</div></div>
+                    <div><div class="text-base">🎯</div><div class="font-game text-xs font-bold">+10</div></div>
+                    <div><div class="text-base">💠</div><div class="font-game text-xs font-bold">+10</div></div>
+                  </div>
+
+                  <div class="w-full rounded-xl bg-black/30 py-1.5 px-2 text-[11px] font-semibold text-amber-100 mb-2">
+                    50% Chance to receive a pack! 🎴
+                  </div>
+
+                  <div class="w-full rounded-xl bg-black/45 py-2 px-3 flex items-center justify-center gap-1.5 font-game text-sm font-extrabold">
+                    <span>Entry fee: ${st.entry.toLocaleString()}</span>
+                    <span>🪙</span>
+                  </div>
+
+                  <div class="mt-2 text-xs font-bold text-amber-100">Rules: ${rulePieces}</div>
+                </button>
+                <div class="px-5 py-1 rounded-b-xl bg-gradient-to-b from-yellow-300 to-amber-500 text-amber-950 font-game text-xs font-extrabold shadow-md">
+                  Get x2 CP
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+
+        container.querySelectorAll(".play-stage-btn").forEach((btn) => {
+          btn.onclick = () => {
+            sound.playClick();
+            const st = CATALOG.stages.find((s) => s.id === btn.dataset.stageId);
+            if ((state.profile.coins || 0) < st.entry) {
+              this.toast("Not enough coins! Claim Free Rewards or Shop.");
+              return;
+            }
+            matchManager.startQuickMatch(mode, st);
+          };
+        });
+      },
+
+      renderProfileScreen() {
+        const p = state.profile;
+        if (!p) return;
+        const frame = this.getFrameObj(p.frame);
+        const icon = this.getAvatarIcon(p.avatar);
+
+        const avatarBox = document.getElementById("prof-avatar-frame");
+        avatarBox.className = `relative w-20 h-20 rounded-2xl bg-gradient-to-b ${frame.bg} p-1 border-[3px] ${frame.border} shadow-lg flex items-center justify-center text-4xl shrink-0`;
+        document.getElementById("prof-avatar-icon").textContent = icon;
+        document.getElementById("prof-flag").textContent = p.flag || "🇱🇰";
+        document.getElementById("prof-name").textContent = p.name;
+        document.getElementById("prof-id").textContent = `ID: ${p.idCode}`;
+        document.getElementById("prof-rank").textContent = `Rank: ${p.rank || "Novice"}`;
+        document.getElementById("profile-rank-badge").textContent = `Rank: ${p.rank || "Novice"}`;
+
+        const maxXp = (p.level || 1) * 1000;
+        const curXp = (p.xp || 0) % maxXp;
+        document.getElementById("prof-level").textContent = p.level || 1;
+        document.getElementById("prof-xp-bar").style.width = `${Math.min(100, (curXp / maxXp) * 100)}%`;
+        document.getElementById("prof-xp-text").textContent = `${curXp} / ${maxXp}`;
+
+        // Equipped Striker & Stats
+        const striker = CATALOG.strikers.find((s) => s.id === p.equippedStriker) || CATALOG.strikers[0];
+        document.getElementById("prof-striker-name").textContent = striker.name;
+        document.getElementById("prof-striker-rarity").textContent = striker.rarity;
+        this.renderStatBars("prof-stat-force", striker.force);
+        this.renderStatBars("prof-stat-aim", striker.aim);
+        this.renderStatBars("prof-stat-time", striker.time);
+
+        const puck = CATALOG.pucks.find((pk) => pk.id === p.equippedPuck) || CATALOG.pucks[0];
+        document.getElementById("prof-puck-name").textContent = puck.name;
+        document.getElementById("prof-puck-rarity").textContent = puck.rarity;
+
+        // Stats
+        const won = p.gamesWon || 0;
+        const played = p.gamesPlayed || 0;
+        const rate = played > 0 ? Math.round((won / played) * 100) : 0;
+        document.getElementById("prof-winnings").textContent = (p.totalWinnings || 0).toLocaleString();
+        document.getElementById("prof-daily-streak").textContent = p.dailyStreak || 1;
+        document.getElementById("prof-games-won").textContent = `${won} out of ${played}`;
+        document.getElementById("prof-win-rate").textContent = `${rate}%`;
+        document.getElementById("prof-cur-streak").textContent = p.winStreak || 0;
+        document.getElementById("prof-best-streak").textContent = p.bestWinStreak || 0;
+
+        // Render Avatar & Frame Pickers
+        document.getElementById("ptab-avatars").innerHTML = CATALOG.avatars
+          .map(
+            (av) => `
+            <button data-set-avatar="${av.id}" class="p-3 rounded-2xl border-2 ${p.avatar === av.id ? "border-yellow-300 bg-amber-700/60" : "border-amber-800 bg-black/40"} flex flex-col items-center gap-1">
+              <span class="text-3xl">${av.icon}</span>
+              <span class="font-game text-xs font-bold">${av.name}</span>
+            </button>`
+          )
+          .join("");
+
+        document.querySelectorAll("[data-set-avatar]").forEach((btn) => {
+          btn.onclick = async () => {
+            sound.playClick();
+            await saveProfileUpdates({ avatar: btn.dataset.setAvatar });
+            this.renderProfileScreen();
+            this.toast("Avatar equipped!");
+          };
+        });
+
+        document.getElementById("ptab-frames").innerHTML = CATALOG.frames
+          .map(
+            (fr) => `
+            <button data-set-frame="${fr.id}" class="p-3 rounded-2xl border-2 ${p.frame === fr.id ? "border-yellow-300 bg-amber-700/60" : "border-amber-800 bg-black/40"} flex flex-col items-center gap-1.5">
+              <div class="w-12 h-12 rounded-xl bg-gradient-to-b ${fr.bg} border-2 ${fr.border} flex items-center justify-center text-2xl">${icon}</div>
+              <span class="font-game text-xs font-bold">${fr.name}</span>
+            </button>`
+          )
+          .join("");
+
+        document.querySelectorAll("[data-set-frame]").forEach((btn) => {
+          btn.onclick = async () => {
+            sound.playClick();
+            await saveProfileUpdates({ frame: btn.dataset.setFrame });
+            this.renderProfileScreen();
+            this.toast("Frame equipped!");
+          };
+        });
+      },
+
+      renderStatBars(elId, value) {
+        const el = document.getElementById(elId);
+        if (!el) return;
+        let html = "";
+        for (let i = 1; i <= 10; i++) {
+          const active = i <= value;
+          const color = active ? (i > 7 ? "bg-sky-400" : "bg-lime-400") : "bg-zinc-800";
+          html += `<span class="stat-seg ${color}"></span>`;
+        }
+        el.innerHTML = html;
+      },
+
+      renderFriendsScreen(tab = "challenge") {
+        const container = document.getElementById("friends-list-container");
+        if (tab === "gifts") {
+          container.innerHTML = `
+            <div class="rounded-2xl bg-black/35 border border-amber-700/50 p-4 text-center space-y-3">
+              <div class="text-4xl">🎁</div>
+              <h4 class="font-game text-base font-bold text-amber-300">Daily Friend Coins</h4>
+              <p class="text-xs text-amber-100/80">Send & collect free coins from your Carrom friends!</p>
+              <button id="btn-claim-friend-gifts" class="w-full py-2.5 rounded-xl btn-green font-game text-xs font-bold">Collect All (+300 🪙)</button>
+            </div>
+          `;
+          document.getElementById("btn-claim-friend-gifts").onclick = async () => {
+            sound.playFanfare(true);
+            await saveProfileUpdates({ coins: state.profile.coins + 300 });
+            this.toast("Collected +300 Friend Coins!");
+          };
+          return;
+        }
+
+        if (tab === "inbox") {
+          container.innerHTML = `
+            <div class="rounded-2xl bg-black/35 border border-amber-700/50 p-3 flex items-center justify-between">
+              <div>
+                <div class="font-game text-sm font-bold text-amber-300">Welcome Gift!</div>
+                <div class="text-xs text-amber-100/80">Starter bonus from Carrom Pool Team</div>
+              </div>
+              <button id="btn-claim-mail" class="px-3 py-2 rounded-xl btn-green font-game text-xs font-bold">Claim 500 🪙</button>
+            </div>
+          `;
+          document.getElementById("btn-claim-mail").onclick = async () => {
+            sound.playFanfare(true);
+            await saveProfileUpdates({ coins: state.profile.coins + 500 });
+            this.toast("Claimed +500 Coins!");
+          };
+          return;
+        }
+
+        container.innerHTML = CATALOG.friends
+          .map((f) => {
+            const frame = this.getFrameObj(f.frame);
+            const icon = this.getAvatarIcon(f.avatar);
+            return `
+              <div class="rounded-2xl bg-black/35 border border-amber-800/60 p-2.5 flex items-center justify-between gap-2">
+                <button data-inspect-friend="${f.uid}" class="flex items-center gap-2.5 text-left flex-1 min-w-0">
+                  <div class="relative w-12 h-12 rounded-xl bg-gradient-to-b ${frame.bg} border-2 ${frame.border} flex items-center justify-center text-2xl shrink-0">
+                    ${icon}
+                    <span class="absolute -top-1 -right-1 px-1 rounded-full bg-amber-400 text-amber-950 text-[9px] font-extrabold">${f.level}</span>
+                  </div>
+                  <div class="truncate">
+                    <div class="font-game text-sm font-bold text-white truncate">${f.flag} ${f.name}</div>
+                    <div class="text-[11px] font-semibold ${f.online ? "text-emerald-400" : "text-amber-200/50"}">
+                      ${f.online ? "● Online" : "○ Offline"} • ${f.rank}
+                    </div>
+                  </div>
+                </button>
+                <button data-gift-friend="${f.name}" class="w-9 h-9 rounded-xl bg-amber-900/80 border border-amber-500/50 flex items-center justify-center text-sm active:scale-95">🎁</button>
+                <button data-challenge-friend="${f.uid}" class="px-3.5 py-2 rounded-xl btn-green font-game text-xs font-extrabold text-white text-stroke">
+                  Challenge
+                </button>
+              </div>
+            `;
+          })
+          .join("");
+
+        container.querySelectorAll("[data-inspect-friend]").forEach((btn) => {
+          btn.onclick = () => {
+            const friend = CATALOG.friends.find((x) => x.uid === btn.dataset.inspectFriend);
+            if (friend) this.openPlayerProfilePopup(friend);
+          };
+        });
+
+        container.querySelectorAll("[data-gift-friend]").forEach((btn) => {
+          btn.onclick = () => {
+            sound.playClick();
+            this.toast(`Sent free coins to ${btn.dataset.giftFriend}!`);
+          };
+        });
+
+        container.querySelectorAll("[data-challenge-friend]").forEach((btn) => {
+          btn.onclick = () => {
+            sound.playClick();
+            const friend = CATALOG.friends.find((x) => x.uid === btn.dataset.challengeFriend);
+            matchManager.startBotMatch("disc", CATALOG.stages[0], friend);
+          };
+        });
+      },
+
+      openPlayerProfilePopup(player) {
+        sound.playClick();
+        const frame = this.getFrameObj(player.frame);
+        const icon = this.getAvatarIcon(player.avatar);
+        const striker = CATALOG.strikers.find((s) => s.id === player.striker) || CATALOG.strikers[0];
+        const puck = CATALOG.pucks.find((pk) => pk.id === player.puck) || CATALOG.pucks[0];
+
+        this.showModal(`
+          <div class="space-y-3">
+            <div class="flex items-center gap-3">
+              <div class="relative w-16 h-16 rounded-2xl bg-gradient-to-b ${frame.bg} border-2 ${frame.border} flex items-center justify-center text-3xl shrink-0">
+                ${icon}
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="font-game text-base font-extrabold truncate">${player.flag} ${player.name}</div>
+                <div class="text-[11px] text-amber-300">ID: ${player.idCode}</div>
+                <div class="text-xs font-bold text-amber-100">Rank: ${player.rank} • Lv.${player.level}</div>
+              </div>
+              <button onclick="document.getElementById('modal-backdrop').classList.add('hidden')" class="w-8 h-8 rounded-full bg-red-600 border border-white font-bold text-xs">✕</button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div class="rounded-xl bg-black/40 border border-amber-700/50 p-2.5 text-center">
+                <div class="font-game text-xs font-bold">${striker.name}</div>
+                <div class="text-[10px] font-extrabold text-amber-400">${striker.rarity}</div>
+                <div class="text-2xl my-1">🧭</div>
+                <div class="text-[10px] text-amber-100/80">Force ${striker.force}/10 • Aim ${striker.aim}/10</div>
+              </div>
+              <div class="rounded-xl bg-black/40 border border-amber-700/50 p-2.5 text-center">
+                <div class="font-game text-xs font-bold">${puck.name}</div>
+                <div class="text-[10px] font-extrabold text-sky-400">${puck.rarity}</div>
+                <div class="text-2xl my-1">🔵</div>
+                <div class="text-[10px] text-amber-100/80">Custom Puck Set</div>
+              </div>
+            </div>
+
+            <div class="rounded-xl bg-black/40 border border-amber-700/50 py-2 text-center font-game text-xs font-bold">
+              Total Winnings: <span class="text-amber-300">${player.winnings}</span> 🪙 • Streak: ${player.streak} 🔥
+            </div>
+
+            <button id="popup-challenge-btn" class="w-full py-2.5 rounded-xl btn-green font-game font-bold text-sm">Challenge to Match</button>
+          </div>
+        `);
+
+        document.getElementById("popup-challenge-btn").onclick = () => {
+          matchManager.startBotMatch("disc", CATALOG.stages[0], player);
+        };
+      },
+
+      openEquipmentModal() {
+        sound.playClick();
+        const p = state.profile;
+        const strikerCards = CATALOG.strikers
+          .map((st) => {
+            const owned = (p.unlockedStrikers || ["redline"]).includes(st.id);
+            const equipped = p.equippedStriker === st.id;
+            return `
+              <div class="rounded-2xl bg-black/40 border ${equipped ? "border-yellow-300" : "border-amber-800/60"} p-2.5 flex items-center justify-between gap-2">
+                <div>
+                  <div class="font-game text-sm font-bold">${st.name} <span class="text-[10px] text-amber-400">(${st.rarity})</span></div>
+                  <div class="text-[11px] text-amber-100/80">Force: ${st.force} | Aim: ${st.aim} | Time: ${st.time}</div>
+                </div>
+                ${
+                  equipped
+                    ? `<span class="px-3 py-1.5 rounded-xl bg-amber-500/30 border border-amber-300 text-xs font-bold">Equipped</span>`
+                    : owned
+                    ? `<button data-eq-striker="${st.id}" class="px-3 py-1.5 rounded-xl btn-blue text-xs font-bold">Equip</button>`
+                    : `<button data-buy-striker="${st.id}" class="px-3 py-1.5 rounded-xl btn-green text-xs font-bold">🪙 ${st.cost}</button>`
+                }
+              </div>
+            `;
+          })
+          .join("");
+
+        this.showModal(`
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-game text-xl font-extrabold text-amber-300">Equipment & Strikers</h3>
+              <button onclick="document.getElementById('modal-backdrop').classList.add('hidden')" class="w-8 h-8 rounded-full bg-red-600 text-xs font-bold">✕</button>
+            </div>
+            <div class="space-y-2">${strikerCards}</div>
+          </div>
+        `);
+
+        document.querySelectorAll("[data-eq-striker]").forEach((btn) => {
+          btn.onclick = async () => {
+            sound.playClick();
+            await saveProfileUpdates({ equippedStriker: btn.dataset.eqStriker });
+            this.openEquipmentModal();
+          };
+        });
+
+        document.querySelectorAll("[data-buy-striker]").forEach((btn) => {
+          btn.onclick = async () => {
+            const st = CATALOG.strikers.find((x) => x.id === btn.dataset.buyStriker);
+            if (p.coins < st.cost) {
+              this.toast("Not enough coins!");
+              return;
+            }
+            sound.playFanfare(true);
+            await saveProfileUpdates({
+              coins: p.coins - st.cost,
+              unlockedStrikers: [...(p.unlockedStrikers || ["redline"]), st.id],
+              equippedStriker: st.id
+            });
+            this.openEquipmentModal();
+          };
+        });
+      },
+
+      openSpinWheelModal() {
+        sound.playClick();
+        const prizes = [500, 1000, 25, 2500, 50, 200];
+        this.showModal(`
+          <div class="text-center space-y-3 py-2">
+            <div class="flex justify-between items-center">
+              <h3 class="font-game text-xl font-extrabold text-amber-300">Lucky Spin Wheel</h3>
+              <button onclick="document.getElementById('modal-backdrop').classList.add('hidden')" class="w-8 h-8 rounded-full bg-red-600 text-xs font-bold">✕</button>
+            </div>
+            <div id="wheel-visual" class="w-40 h-40 mx-auto rounded-full border-4 border-yellow-300 bg-gradient-to-tr from-red-600 via-amber-500 to-emerald-500 flex items-center justify-center text-5xl shadow-2xl transition-transform duration-1000">
+              🎡
+            </div>
+            <p class="text-xs text-amber-100/80">Spin to win up to 2,500 Coins or 50 Gems!</p>
+            <button id="btn-do-spin" class="w-full py-3 rounded-xl btn-gold font-game font-extrabold text-amber-950">SPIN NOW (10 💎)</button>
+          </div>
+        `);
+
+        document.getElementById("btn-do-spin").onclick = async () => {
+          if (state.profile.gems < 10) {
+            this.toast("Need 10 Gems to spin!");
+            return;
+          }
+          const wheel = document.getElementById("wheel-visual");
+          wheel.style.transform = `rotate(${720 + Math.floor(Math.random() * 360)}deg)`;
+          const prize = prizes[Math.floor(Math.random() * prizes.length)];
+          const isGems = prize <= 50;
+          await saveProfileUpdates({
+            gems: state.profile.gems - 10 + (isGems ? prize : 0),
+            coins: state.profile.coins + (isGems ? 0 : prize)
+          });
+          setTimeout(() => {
+            sound.playFanfare(true);
+            this.toast(`You won ${prize} ${isGems ? "💎 Gems" : "🪙 Coins"}!`);
+          }, 950);
+        };
+      },
+
+      openShopModal() {
+        sound.playClick();
+        this.showModal(`
+          <div class="space-y-3">
+            <div class="flex justify-between items-center">
+              <h3 class="font-game text-xl font-extrabold text-amber-300">Carrom Shop</h3>
+              <button onclick="document.getElementById('modal-backdrop').classList.add('hidden')" class="w-8 h-8 rounded-full bg-red-600 text-xs font-bold">✕</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button data-shop-pack="coins_1000" class="p-3 rounded-2xl bg-black/40 border border-amber-500/60 flex flex-col items-center gap-1">
+                <span class="text-3xl">🪙</span>
+                <span class="font-game text-sm font-bold">1,000 Coins</span>
+                <span class="px-3 py-1 rounded-lg btn-green text-xs font-bold mt-1">20 💎</span>
+              </button>
+              <button data-shop-pack="coins_5000" class="p-3 rounded-2xl bg-black/40 border border-amber-500/60 flex flex-col items-center gap-1">
+                <span class="text-3xl">💰</span>
+                <span class="font-game text-sm font-bold">5,000 Coins</span>
+                <span class="px-3 py-1 rounded-lg btn-green text-xs font-bold mt-1">80 💎</span>
+              </button>
+              <button data-shop-pack="free_gems" class="col-span-2 p-3 rounded-2xl bg-gradient-to-r from-indigo-900 to-purple-900 border border-cyan-400 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="text-2xl">💎</span>
+                  <div class="text-left">
+                    <div class="font-game text-sm font-bold">Daily Gem Pouch</div>
+                    <div class="text-[11px] text-cyan-200">+30 Free Gems</div>
+                  </div>
+                </div>
+                <span class="px-3 py-1.5 rounded-xl btn-gold text-xs font-extrabold text-amber-950">FREE</span>
+              </button>
+            </div>
+          </div>
+        `);
+
+        document.querySelectorAll("[data-shop-pack]").forEach((btn) => {
+          btn.onclick = async () => {
+            const pack = btn.dataset.shopPack;
+            if (pack === "coins_1000" && state.profile.gems >= 20) {
+              await saveProfileUpdates({ gems: state.profile.gems - 20, coins: state.profile.coins + 1000 });
+              sound.playFanfare(true);
+              this.toast("Purchased 1,000 Coins!");
+            } else if (pack === "coins_5000" && state.profile.gems >= 80) {
+              await saveProfileUpdates({ gems: state.profile.gems - 80, coins: state.profile.coins + 5000 });
+              sound.playFanfare(true);
+              this.toast("Purchased 5,000 Coins!");
+            } else if (pack === "free_gems") {
+              await saveProfileUpdates({ gems: state.profile.gems + 30 });
+              sound.playFanfare(true);
+              this.toast("Collected +30 Gems!");
+            } else {
+              this.toast("Not enough Gems!");
+            }
+          };
+        });
+      },
+
+      setupGameHUD(opponent, stage, mode, firstTurn) {
+        const p = state.profile;
+        document.getElementById("game-my-avatar").textContent = this.getAvatarIcon(p.avatar);
+        document.getElementById("game-my-name").textContent = p.name;
+        document.getElementById("game-my-score").textContent = "0";
+
+        document.getElementById("game-opp-avatar").textContent = this.getAvatarIcon(opponent.avatar);
+        document.getElementById("game-opp-name").textContent = opponent.name;
+        document.getElementById("game-opp-score").textContent = "0";
+
+        document.getElementById("game-pot-amount").textContent = (stage.entry * 2).toLocaleString();
+        const modeNames = { disc: "Disc Pool", carrom: "Carrom", freestyle: "Freestyle" };
+        document.getElementById("game-room-badge").textContent = `${stage.name} • ${modeNames[mode]}`;
+
+        // Set puck color indicators
+        const myIcon = document.getElementById("game-my-puck-icon");
+        const oppIcon = document.getElementById("game-opp-puck-icon");
+        if (gameEngine.myColor === "white") {
+          myIcon.className = "w-5 h-5 rounded-full bg-gradient-to-r from-sky-400 via-yellow-300 to-sky-400 border border-white shadow inline-block";
+          oppIcon.className = "w-5 h-5 rounded-full bg-zinc-900 border border-zinc-400 shadow inline-block";
+        } else {
+          myIcon.className = "w-5 h-5 rounded-full bg-zinc-900 border border-zinc-400 shadow inline-block";
+          oppIcon.className = "w-5 h-5 rounded-full bg-gradient-to-r from-sky-400 via-yellow-300 to-sky-400 border border-white shadow inline-block";
+        }
+
+        document.getElementById("game-top-banner").textContent =
+          mode === "freestyle" ? "Score 120 points to win the match!" : "Pot all your pucks to win the match";
+        this.updateTurnBanner(firstTurn, true);
+      },
+
+      updateTurnBanner(turn, isFirst = false) {
+        const pill = document.getElementById("game-turn-pill");
+        const myRing = document.getElementById("game-my-turn-ring");
+        const oppRing = document.getElementById("game-opp-turn-ring");
+        const sliderKnob = document.getElementById("striker-slider-knob");
+
+        if (turn === "me") {
+          pill.textContent = isFirst ? "You go first, it's your turn" : "Your turn! Drag slider or pull striker";
+          myRing.classList.remove("hidden");
+          oppRing.classList.add("hidden");
+          sliderKnob.style.transform = "translateX(118px)";
+        } else {
+          const oppName = matchManager.opponent?.name || "Opponent";
+          pill.textContent = isFirst ? `${oppName} goes first` : `${oppName}'s turn...`;
+          oppRing.classList.remove("hidden");
+          myRing.classList.add("hidden");
+        }
+      },
+
+      showChatBubble(who, text) {
+        const el = document.getElementById(who === "me" ? "my-chat-bubble" : "opp-chat-bubble");
+        el.textContent = text;
+        el.classList.remove("hidden");
+        clearTimeout(el._hideTimer);
+        el._hideTimer = setTimeout(() => el.classList.add("hidden"), 2600);
+      },
+
+      showModal(html) {
+        const backdrop = document.getElementById("modal-backdrop");
+        const card = document.getElementById("modal-card");
+        card.innerHTML = html;
+        backdrop.classList.remove("hidden");
+      },
+
+      closeModal() {
+        document.getElementById("modal-backdrop").classList.add("hidden");
+      },
+
+      toast(msg) {
+        const existing = document.getElementById("floating-toast");
+        if (existing) existing.remove();
+        const div = document.createElement("div");
+        div.id = "floating-toast";
+        div.className = "fixed top-16 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-black/90 border border-amber-400 text-xs font-game font-bold text-amber-200 shadow-2xl z-[60] whitespace-nowrap";
+        div.textContent = msg;
+        document.body.appendChild(div);
+        setTimeout(() => div.remove(), 2400);
+      }
+    };
+
+    /* =========================================================================
+       MODULE 8: main.js — Bootstrap, Input Handlers, Animation Loop & Events
+    ========================================================================= */
+    const canvas = document.getElementById("carrom-canvas");
+    const gameEngine = new CarromEngine();
+    const renderer = new BoardRenderer(canvas, gameEngine);
+    const matchManager = new MatchManager(gameEngine, renderer);
+
+    // Engine Callbacks
+    gameEngine.onPocketEvent = () => {
+      document.getElementById("game-my-score").textContent = gameEngine.myScore;
+      document.getElementById("game-opp-score").textContent = gameEngine.oppScore;
+    };
+
+    gameEngine.onTurnEnd = async (result) => {
+      document.getElementById("game-my-score").textContent = gameEngine.myScore;
+      document.getElementById("game-opp-score").textContent = gameEngine.oppScore;
+
+      if (result.winner) {
+        const iWon = result.winner === "me";
+        const pot = matchManager.stage.entry * 2;
+        sound.playFanfare(iWon);
+
+        const p = state.profile;
+        const newPlayed = (p.gamesPlayed || 0) + 1;
+        const newWon = (p.gamesWon || 0) + (iWon ? 1 : 0);
+        const newStreak = iWon ? (p.winStreak || 0) + 1 : 0;
+        const bestStreak = Math.max(p.bestWinStreak || 0, newStreak);
+        const xpGain = iWon ? 320 : 80;
+        const newXp = (p.xp || 0) + xpGain;
+        const newLevel = Math.floor(newXp / 1000) + 1;
+
+        await saveProfileUpdates({
+          coins: (p.coins || 0) + (iWon ? pot : 0),
+          totalWinnings: (p.totalWinnings || 0) + (iWon ? pot : 0),
+          gamesPlayed: newPlayed,
+          gamesWon: newWon,
+          winStreak: newStreak,
+          bestWinStreak: bestStreak,
+          xp: newXp,
+          level: newLevel,
+          dailyGoal: Math.min(100, (p.dailyGoal || 20) + (iWon ? 25 : 10))
+        });
+
+        UI.showModal(`
+          <div class="text-center py-4 space-y-3">
+            <div class="text-5xl">${iWon ? "🏆" : "💔"}</div>
+            <h3 class="font-game text-2xl font-extrabold ${iWon ? "text-yellow-300" : "text-red-300"}">
+              ${iWon ? "VICTORY!" : "DEFEAT"}
+            </h3>
+            <p class="text-xs text-amber-100/80">
+              ${iWon ? `You won the ${matchManager.stage.name} pot!` : `${matchManager.opponent?.name || "Opponent"} won the match.`}
+            </p>
+            <div class="py-2.5 px-4 rounded-2xl bg-black/45 border border-amber-400 font-game text-lg font-extrabold text-amber-300">
+              ${iWon ? `+${pot.toLocaleString()} 🪙` : `0 🪙`} • +${xpGain} XP
+            </div>
+            <button id="btn-match-done" class="w-full py-3 rounded-xl btn-green font-game font-bold text-sm">Continue to Lobby</button>
+          </div>
+        `);
+
+        document.getElementById("btn-match-done").onclick = () => {
+          matchManager.cleanup();
+          UI.closeModal();
+          UI.showScreen("lobby");
+        };
+        return;
+      }
+
+      if (result.foul) {
+        UI.toast("Foul! Striker potted (-1 Puck)");
+      } else if (result.keepTurn) {
+        UI.toast(result.nextTurn === "me" ? "Nice shot! Bonus turn!" : "Opponent gets a bonus turn!");
+      }
+
+      UI.updateTurnBanner(result.nextTurn, false);
+      if (result.nextTurn === "opp" && matchManager.isBotMatch) {
+        matchManager.scheduleBotShot();
+      }
+    };
+
+    // Canvas Pointer Controls (Drag Striker or Pull Back to Aim & Shoot)
+    let pointerMode = null; // "slide" | "aim"
+    let dragStart = null;
+
+    canvas.addEventListener("pointerdown", (e) => {
+      sound.init();
+      if (gameEngine.isSimulating || gameEngine.turn !== "me") return;
+      const pt = renderer.screenToBoard(e.clientX, e.clientY);
+      const s = gameEngine.striker;
+      const dist = Math.hypot(pt.x - s.x, pt.y - s.y);
+
+      if (dist <= s.radius * 2.2) {
+        pointerMode = "aim";
+        dragStart = { x: s.x, y: s.y };
+        canvas.setPointerCapture(e.pointerId);
+      } else if (Math.abs(pt.y - BASELINE_BOTTOM_Y) < 42) {
+        pointerMode = "slide";
+        s.x = gameEngine.findSafeBaselineX(pt.x, BASELINE_BOTTOM_Y);
+        syncSliderKnobFromStriker();
+        matchManager.broadcastStrikerX(s.x);
+        canvas.setPointerCapture(e.pointerId);
+      }
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (!pointerMode || gameEngine.isSimulating || gameEngine.turn !== "me") return;
+      const pt = renderer.screenToBoard(e.clientX, e.clientY);
+      const s = gameEngine.striker;
+
+      if (pointerMode === "slide") {
+        s.x = gameEngine.findSafeBaselineX(pt.x, BASELINE_BOTTOM_Y);
+        syncSliderKnobFromStriker();
+        matchManager.broadcastStrikerX(s.x);
+      } else if (pointerMode === "aim") {
+        const pullX = dragStart.x - pt.x;
+        const pullY = dragStart.y - pt.y;
+        const pullDist = Math.hypot(pullX, pullY);
+        if (pullDist > 8) {
+          const maxPull = 125;
+          const power = Math.min(1, pullDist / maxPull);
+          renderer.aimVector = {
+            dirX: pullX / pullDist,
+            dirY: pullY / pullDist,
+            power
+          };
+        } else {
+          renderer.aimVector = null;
+        }
+      }
+    });
+
+    canvas.addEventListener("pointerup", () => {
+      if (pointerMode === "aim" && renderer.aimVector && renderer.aimVector.power >= 0.08) {
+        const strikerTheme = CATALOG.strikers.find((st) => st.id === (state.profile?.equippedStriker || "redline")) || CATALOG.strikers[0];
+        const maxSpeed = 24 + strikerTheme.force * 1.4;
+        const speed = renderer.aimVector.power * maxSpeed;
+        const vx = renderer.aimVector.dirX * speed;
+        const vy = renderer.aimVector.dirY * speed;
+        const sx = gameEngine.striker.x;
+
+        renderer.aimVector = null;
+        pointerMode = null;
+        gameEngine.shoot(vx, vy);
+        matchManager.broadcastShot(sx, vx, vy);
+      } else {
+        renderer.aimVector = null;
+        pointerMode = null;
+      }
+    });
+
+    // Bottom Horizontal Striker Slider Bar Controls
+    const sliderTrack = document.getElementById("striker-slider-track");
+    const sliderKnob = document.getElementById("striker-slider-knob");
+    let sliderDragging = false;
+
+    function syncSliderKnobFromStriker() {
+      const ratio = (gameEngine.striker.x - BASELINE_MIN_X) / (BASELINE_MAX_X - BASELINE_MIN_X);
+      const maxTravel = sliderTrack.clientWidth - 44;
+      sliderKnob.style.transform = `translateX(${Math.max(0, Math.min(maxTravel, ratio * maxTravel))}px)`;
+    }
+
+    function updateStrikerFromSlider(clientX) {
+      if (gameEngine.isSimulating || gameEngine.turn !== "me") return;
+      const rect = sliderTrack.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (clientX - rect.left - 14) / (rect.width - 28)));
+      gameEngine.setStrikerBaselinePos(ratio);
+      syncSliderKnobFromStriker();
+      matchManager.broadcastStrikerX(gameEngine.striker.x);
+    }
+
+    sliderTrack.addEventListener("pointerdown", (e) => {
+      sliderDragging = true;
+      sliderTrack.setPointerCapture(e.pointerId);
+      updateStrikerFromSlider(e.clientX);
+    });
+    sliderTrack.addEventListener("pointermove", (e) => {
+      if (sliderDragging) updateStrikerFromSlider(e.clientX);
+    });
+    sliderTrack.addEventListener("pointerup", () => {
+      sliderDragging = false;
+    });
+
+    // Splash Screen Rotating Tips & Firebase Auth State Listener
+    let tipIdx = 0;
+    setInterval(() => {
+      tipIdx = (tipIdx + 1) % CATALOG.tips.length;
+      const tipEl = document.getElementById("splash-tip");
+      if (tipEl) tipEl.textContent = CATALOG.tips[tipIdx];
+    }, 3200);
+
+    // Chest Countdown Ticker
+    setInterval(() => {
+      if (UI.screens.lobby.classList.contains("active")) {
+        UI.renderChests();
+      }
+    }, 1000);
+
+    let initialAuthHandled = false;
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        state.user = user;
+        await loadOrInitUserProfile(user);
+        setTimeout(() => {
+          UI.showScreen("lobby");
+        }, initialAuthHandled ? 0 : 1200);
+      } else {
+        state.user = null;
+        state.profile = null;
+        setTimeout(() => {
+          UI.showScreen("auth");
+        }, initialAuthHandled ? 0 : 1200);
+      }
+      initialAuthHandled = true;
+    });
+
+    // Auth Modal Tab & Form Logic
+    let isSignUpMode = false;
+    const tabLogin = document.getElementById("tab-login");
+    const tabSignup = document.getElementById("tab-signup");
+    const signupFields = document.getElementById("signup-fields");
+    const authSubmitBtn = document.getElementById("auth-submit-btn");
+    const authError = document.getElementById("auth-error");
+
+    tabLogin.onclick = () => {
+      sound.playClick();
+      isSignUpMode = false;
+      tabLogin.className = "py-2 rounded-lg font-game font-semibold text-sm bg-amber-500 text-amber-950 shadow";
+      tabSignup.className = "py-2 rounded-lg font-game font-semibold text-sm text-amber-100/80";
+      signupFields.classList.add("hidden");
+      authSubmitBtn.textContent = "Login & Play";
+      authError.classList.add("hidden");
+    };
+
+    tabSignup.onclick = () => {
+      sound.playClick();
+      isSignUpMode = true;
+      tabSignup.className = "py-2 rounded-lg font-game font-semibold text-sm bg-amber-500 text-amber-950 shadow";
+      tabLogin.className = "py-2 rounded-lg font-game font-semibold text-sm text-amber-100/80";
+      signupFields.classList.remove("hidden");
+      authSubmitBtn.textContent = "Create Account";
+      authError.classList.add("hidden");
+    };
+
+    document.getElementById("auth-form").onsubmit = async (e) => {
+      e.preventDefault();
+      sound.playClick();
+      authError.classList.add("hidden");
+      const email = document.getElementById("auth-email").value.trim();
+      const pass = document.getElementById("auth-password").value;
+
+      try {
+        authSubmitBtn.disabled = true;
+        authSubmitBtn.textContent = "Please wait...";
+        if (isSignUpMode) {
+          const name = document.getElementById("auth-name").value.trim() || "Player";
+          const [flag, countryName] = document.getElementById("auth-country").value.split("|");
+          const avatar = document.getElementById("auth-avatar").value;
+          const cred = await createUserWithEmailAndPassword(auth, email, pass);
+          await loadOrInitUserProfile(cred.user, { name, flag, countryName, avatar });
+          UI.showScreen("lobby");
+        } else {
+          await signInWithEmailAndPassword(auth, email, pass);
+        }
+      } catch (err) {
+        authError.textContent = err.message.replace("Firebase: ", "");
+        authError.classList.remove("hidden");
+      } finally {
+        authSubmitBtn.disabled = false;
+        authSubmitBtn.textContent = isSignUpMode ? "Create Account" : "Login & Play";
+      }
+    };
+
+    document.getElementById("btn-guest-login").onclick = async () => {
+      sound.playClick();
+      try {
+        await signInAnonymously(auth);
+      } catch (err) {
+        authError.textContent = err.message;
+        authError.classList.remove("hidden");
+      }
+    };
+
+    // Lobby & Navigation Bindings
+    document.querySelectorAll(".mode-card-btn").forEach((btn) => {
+      btn.onclick = () => {
+        sound.playClick();
+        UI.renderStages(btn.dataset.mode);
+        UI.showScreen("stages");
+      };
+    });
+
+    document.getElementById("btn-stages-back").onclick = () => {
+      sound.playClick();
+      UI.showScreen("lobby");
+    };
+
+    document.getElementById("btn-open-profile").onclick = () => {
+      sound.playClick();
+      UI.renderProfileScreen();
+      UI.showScreen("profile");
+    };
+
+    document.getElementById("btn-profile-back").onclick = () => {
+      sound.playClick();
+      UI.showScreen("lobby");
+    };
+
+    // Profile Sub-tabs
+    document.querySelectorAll(".ptab-btn").forEach((btn) => {
+      btn.onclick = () => {
+        sound.playClick();
+        const target = btn.dataset.ptab;
+        document.querySelectorAll(".ptab-btn").forEach((b) => {
+          b.className =
+            b === btn
+              ? "ptab-btn py-2 rounded-t-xl font-game font-bold text-xs bg-amber-800 border-t-2 border-amber-400 text-white"
+              : "ptab-btn py-2 rounded-t-xl font-game font-bold text-xs bg-black/40 text-amber-200/75";
+        });
+        ["info", "avatars", "frames"].forEach((id) => {
+          document.getElementById(`ptab-${id}`).classList.toggle("hidden", id !== target);
+        });
+      };
+    });
+
+    // Inline Edit Name in Profile
+    document.getElementById("btn-edit-profile-inline").onclick = () => {
+      sound.playClick();
+      UI.showModal(`
+        <div class="space-y-3">
+          <h3 class="font-game text-lg font-extrabold text-amber-300">Edit Player Profile</h3>
+          <div>
+            <label class="text-xs text-amber-200">Display Name</label>
+            <input id="edit-prof-name" type="text" maxlength="16" value="${state.profile.name}"
+              class="w-full mt-1 px-3 py-2 rounded-xl bg-black/50 border border-amber-500 text-white text-sm" />
+          </div>
+          <div>
+            <label class="text-xs text-amber-200">Country Flag</label>
+            <select id="edit-prof-flag" class="w-full mt-1 px-3 py-2 rounded-xl bg-black/60 border border-amber-500 text-white text-sm">
+              <option value="🇱🇰">🇱🇰 Sri Lanka</option>
+              <option value="🇮🇳">🇮🇳 India</option>
+              <option value="🇬🇧">🇬🇧 UK</option>
+              <option value="🇫🇷">🇫🇷 France</option>
+              <option value="🇦🇪">🇦🇪 UAE</option>
+              <option value="🇺🇸">🇺🇸 USA</option>
+            </select>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="document.getElementById('modal-backdrop').classList.add('hidden')" class="flex-1 py-2 rounded-xl bg-zinc-700 font-game text-xs font-bold">Cancel</button>
+            <button id="save-prof-edit" class="flex-1 py-2 rounded-xl btn-green font-game text-xs font-bold">Save</button>
+          </div>
+        </div>
+      `);
+      document.getElementById("save-prof-edit").onclick = async () => {
+        const newName = document.getElementById("edit-prof-name").value.trim() || state.profile.name;
+        const newFlag = document.getElementById("edit-prof-flag").value;
+        await saveProfileUpdates({ name: newName, flag: newFlag });
+        UI.renderProfileScreen();
+        UI.closeModal();
+        UI.toast("Profile updated!");
+      };
+    };
+
+    // Bottom Navigation Bar
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.onclick = () => {
+        sound.playClick();
+        const nav = btn.dataset.nav;
+        if (nav === "lobby") UI.showScreen("lobby");
+        else if (nav === "friends") {
+          UI.renderFriendsScreen("challenge");
+          UI.showScreen("friends");
+        } else if (nav === "equipment") {
+          UI.openEquipmentModal();
+        } else if (nav === "events") {
+          UI.openSpinWheelModal();
+        } else if (nav === "shop") {
+          UI.openShopModal();
+        }
+      };
+    });
+
+    // Friends Sub-tabs & Private Room Buttons
+    document.querySelectorAll(".ftab-btn").forEach((btn) => {
+      btn.onclick = () => {
+        sound.playClick();
+        document.querySelectorAll(".ftab-btn").forEach((b) => {
+          b.className =
+            b === btn
+              ? "ftab-btn py-2 rounded-t-xl font-game font-bold text-xs bg-amber-800 border-t-2 border-amber-400 text-white"
+              : "ftab-btn py-2 rounded-t-xl font-game font-bold text-xs bg-black/40 text-amber-200/75";
+        });
+        UI.renderFriendsScreen(btn.dataset.ftab);
+      };
+    });
+
+    document.getElementById("btn-create-room").onclick = () => {
+      sound.playClick();
+      matchManager.createPrivateRoom("disc", CATALOG.stages[0]);
+    };
+
+    document.getElementById("btn-join-room").onclick = () => {
+      sound.playClick();
+      UI.showModal(`
+        <div class="text-center space-y-3 py-2">
+          <h3 class="font-game text-xl font-extrabold text-amber-300">Join Private Room</h3>
+          <p class="text-xs text-amber-100/80">Enter the 6-character room code shared by your friend:</p>
+          <input id="input-room-code" type="text" maxlength="6" placeholder="e.g. A7K9P2"
+            class="w-full py-3 px-4 rounded-2xl bg-black/50 border-2 border-amber-400 text-center font-game text-2xl font-extrabold uppercase tracking-widest text-yellow-300 focus:outline-none" />
+          <div class="flex gap-2">
+            <button onclick="document.getElementById('modal-backdrop').classList.add('hidden')" class="flex-1 py-2.5 rounded-xl bg-zinc-700 font-game text-xs font-bold">Cancel</button>
+            <button id="confirm-join-room" class="flex-1 py-2.5 rounded-xl btn-green font-game text-xs font-bold">Join Match</button>
+          </div>
+        </div>
+      `);
+      document.getElementById("confirm-join-room").onclick = () => {
+        const code = document.getElementById("input-room-code").value;
+        matchManager.joinPrivateRoomByCode(code);
+      };
+    };
+
+    // Lobby Top Action Strip, Spin, Settings & Shop Buttons
+    document.getElementById("btn-free-rewards").onclick = async () => {
+      sound.playClick();
+      if (Date.now() - (state.profile.lastFreeReward || 0) < 60000) {
+        UI.toast("Next free reward ready in 1 minute!");
+        return;
+      }
+      sound.playFanfare(true);
+      await saveProfileUpdates({
+        coins: state.profile.coins + 400,
+        gems: state.profile.gems + 10,
+        lastFreeReward: Date.now()
+      });
+      UI.toast("Claimed +400 🪙 & +10 💎!");
+    };
+
+    document.getElementById("btn-lucky-shot").onclick = () => {
+      sound.playClick();
+      UI.showModal(`
+        <div class="text-center space-y-3 py-2">
+          <div class="text-5xl">🎯</div>
+          <h3 class="font-game text-xl font-extrabold text-amber-300">Daily Lucky Shot</h3>
+          <p class="text-xs text-amber-100/80">Hit the golden bullseye target to win the Grand Gem Jackpot!</p>
+          <button id="btn-take-lucky-shot" class="w-full py-3 rounded-xl btn-green font-game font-bold text-sm">Take Free Shot!</button>
+        </div>
+      `);
+      document.getElementById("btn-take-lucky-shot").onclick = async () => {
+        sound.playFanfare(true);
+        await saveProfileUpdates({ gems: state.profile.gems + 25, coins: state.profile.coins + 500 });
+        UI.closeModal();
+        UI.toast("Bullseye! Won +25 💎 & +500 🪙!");
+      };
+    };
+
+    document.getElementById("btn-leaderboard").onclick = () => {
+      sound.playClick();
+      const sorted = [...CATALOG.friends, {
+        name: `${state.profile.name} (You)`,
+        flag: state.profile.flag,
+        winnings: (state.profile.totalWinnings || 0).toLocaleString(),
+        level: state.profile.level
+      }].sort((a, b) => (b.level || 1) - (a.level || 1));
+
+      UI.showModal(`
+        <div class="space-y-3">
+          <div class="flex justify-between items-center">
+            <h3 class="font-game text-xl font-extrabold text-amber-300">🏆 Global Leaderboard</h3>
+            <button onclick="document.getElementById('modal-backdrop').classList.add('hidden')" class="w-8 h-8 rounded-full bg-red-600 text-xs font-bold">✕</button>
+          </div>
+          <div class="space-y-2">
+            ${sorted.map((item, idx) => `
+              <div class="rounded-xl bg-black/40 border border-amber-700/50 px-3 py-2 flex items-center justify-between text-xs font-bold">
+                <span>#${idx + 1} ${item.flag} ${item.name}</span>
+                <span class="text-amber-300">Lv.${item.level} • ${item.winnings} 🪙</span>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `);
+    };
+
+    document.getElementById("btn-spin-wheel").onclick = () => UI.openSpinWheelModal();
+    document.getElementById("btn-add-gems").onclick = () => UI.openShopModal();
+    document.getElementById("btn-add-coins").onclick = () => UI.openShopModal();
+    document.getElementById("btn-inbox-top").onclick = () => {
+      sound.playClick();
+      UI.renderFriendsScreen("inbox");
+      UI.showScreen("friends");
+    };
+
+    document.getElementById("btn-collect-pass").onclick = async () => {
+      sound.playFanfare(true);
+      await saveProfileUpdates({ coins: state.profile.coins + 250, xp: (state.profile.xp || 0) + 100 });
+      UI.toast("Carrom Pass Tier Reward: +250 🪙 & +100 XP!");
+    };
+
+    document.querySelectorAll(".promo-badge").forEach((btn) => {
+      btn.onclick = () => {
+        sound.playClick();
+        UI.toast(`${btn.dataset.promo}: Play matches to earn event tokens!`);
+      };
+    });
+
+    document.getElementById("btn-settings").onclick = () => {
+      sound.playClick();
+      UI.showModal(`
+        <div class="space-y-3 text-center">
+          <div class="flex justify-between items-center">
+            <h3 class="font-game text-xl font-extrabold text-amber-300">Settings</h3>
+            <button onclick="document.getElementById('modal-backdrop').classList.add('hidden')" class="w-8 h-8 rounded-full bg-red-600 text-xs font-bold">✕</button>
+          </div>
+          <button id="btn-toggle-sound" class="w-full py-3 rounded-xl bg-black/45 border border-amber-500 font-game text-sm font-bold">
+            Sound Effects: ${sound.muted ? "OFF 🔇" : "ON 🔊"}
+          </button>
+          <button id="btn-settings-profile" class="w-full py-3 rounded-xl btn-blue font-game text-sm font-bold">
+            View / Edit Profile
+          </button>
+          <button id="btn-logout" class="w-full py-3 rounded-xl bg-red-800 border border-red-400 font-game text-sm font-bold">
+            Sign Out
+          </button>
+        </div>
+      `);
+      document.getElementById("btn-toggle-sound").onclick = (e) => {
+        const muted = sound.toggleMute();
+        e.target.textContent = `Sound Effects: ${muted ? "OFF 🔇" : "ON 🔊"}`;
+      };
+      document.getElementById("btn-settings-profile").onclick = () => {
+        UI.closeModal();
+        UI.renderProfileScreen();
+        UI.showScreen("profile");
+      };
+      document.getElementById("btn-logout").onclick = async () => {
+        UI.closeModal();
+        await signOut(auth);
+      };
+    };
+
+    // In-Game Quick Chat & Pause Menu
+    document.getElementById("btn-game-chat").onclick = () => {
+      sound.playClick();
+      const phrases = ["Good luck! 🎯", "Well played! 👏", "Nice shot! 🔥", "Oops! 😅", "Hurry up! ⏱️", "Thanks! 🤝"];
+      UI.showModal(`
+        <div class="space-y-2.5">
+          <div class="flex justify-between items-center">
+            <h3 class="font-game text-base font-extrabold text-amber-300">Quick Chat</h3>
+            <button onclick="document.getElementById('modal-backdrop').classList.add('hidden')" class="w-7 h-7 rounded-full bg-red-600 text-xs font-bold">✕</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            ${phrases.map((ph) => `
+              <button data-chat-phrase="${ph}" class="py-2.5 px-2 rounded-xl bg-black/45 border border-amber-500/60 font-game text-xs font-bold hover:bg-amber-700/50">
+                ${ph}
+              </button>
+            `).join("")}
+          </div>
+        </div>
+      `);
+      document.querySelectorAll("[data-chat-phrase]").forEach((btn) => {
+        btn.onclick = () => {
+          sound.playClick();
+          UI.closeModal();
+          matchManager.broadcastChat(btn.dataset.chatPhrase);
+        };
+      });
+    };
+
+    document.getElementById("btn-game-menu").onclick = () => {
+      sound.playClick();
+      UI.showModal(`
+        <div class="text-center space-y-3">
+          <h3 class="font-game text-xl font-extrabold text-amber-300">Match Menu</h3>
+          <button id="gm-sound-btn" class="w-full py-2.5 rounded-xl bg-black/45 border border-amber-500 font-game text-sm font-bold">
+            Sound: ${sound.muted ? "OFF 🔇" : "ON 🔊"}
+          </button>
+          <button id="gm-leave-btn" class="w-full py-2.5 rounded-xl bg-red-800 border border-red-400 font-game text-sm font-bold">
+            Forfeit & Leave Match
+          </button>
+          <button onclick="document.getElementById('modal-backdrop').classList.add('hidden')" class="w-full py-2.5 rounded-xl btn-green font-game text-sm font-bold">
+            Resume Match
+          </button>
+        </div>
+      `);
+      document.getElementById("gm-sound-btn").onclick = (e) => {
+        const m = sound.toggleMute();
+        e.target.textContent = `Sound: ${m ? "OFF 🔇" : "ON 🔊"}`;
+      };
+      document.getElementById("gm-leave-btn").onclick = () => {
+        matchManager.cleanup();
+        UI.closeModal();
+        UI.showScreen("lobby");
+      };
+    };
+
+    // Responsive Resize & 60FPS Game Loop
+    window.addEventListener("resize", () => renderer.resize());
+
+    function gameLoop() {
+      if (UI.screens.game.classList.contains("active")) {
+        gameEngine.step();
+        renderer.render();
+      }
+      requestAnimationFrame(gameLoop);
+    }
+
+    window.onload = () => {
+      renderer.resize();
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
 </body>
 </html>
+```
