@@ -4,17 +4,138 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Carrom Pool</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="./styles.css" />
-</head>
-<body class="bg-[#180704] text-white overflow-hidden select-none">
-  <div id="root"></div>
 
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- React & ReactDOM -->
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+
+  <!-- Babel (JSX කේතය Browser එකේ ක්‍රියාත්මක කිරීමට අත්‍යවශ්‍ය වේ) -->
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
-  <script type="module" src="./authService.js"></script>
-  <script type="text/babel" data-presets="react" src="./game.jsx"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #140502;
+      font-family: 'Nunito', sans-serif;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #root {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .phone-frame {
+      width: 100%;
+      max-width: 430px;
+      height: 100dvh;
+      max-height: 932px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: #2b0905;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+    }
+
+    .font-arcade {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    .wood-header {
+      background: linear-gradient(180deg, #7c3f1d 0%, #4e220b 100%);
+      border-bottom: 2px solid #2b1004;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+    }
+
+    .wood-panel {
+      background: linear-gradient(180deg, #6b3416 0%, #421c09 100%);
+      border: 1.5px solid #9c562c;
+      box-shadow: inset 0 1px 0 rgba(255, 220, 170, 0.2), 0 4px 10px rgba(0, 0, 0, 0.45);
+    }
+
+    .pill-counter {
+      background: rgba(20, 7, 2, 0.72);
+      border: 1.5px solid #8c4a22;
+    }
+
+    .gold-glossy-btn {
+      background: linear-gradient(180deg, #fef08a 0%, #facc15 45%, #ca8a04 100%);
+      border: 1.5px solid #fef9c3;
+      box-shadow: 0 3px 0 #713f12, 0 5px 10px rgba(0, 0, 0, 0.45);
+    }
+    .gold-glossy-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #713f12;
+    }
+
+    .green-glossy-btn {
+      background: linear-gradient(180deg, #86efac 0%, #22c55e 45%, #15803d 100%);
+      border: 1.5px solid #dcfce7;
+      box-shadow: 0 3px 0 #052e16, 0 5px 10px rgba(0, 0, 0, 0.45);
+    }
+    .green-glossy-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #052e16;
+    }
+
+    .text-stroke-dark {
+      text-shadow: 0 2px 0 #2b0905, -1px -1px 0 #2b0905, 1px -1px 0 #2b0905, -1px 1px 0 #2b0905, 1px 1px 0 #2b0905;
+    }
+
+    .text-stroke-sm {
+      text-shadow: 0 1.5px 0 #1c0603, -1px 0 0 #1c0603, 1px 0 0 #1c0603;
+    }
+
+    .logo-glow {
+      filter: drop-shadow(0 6px 18px rgba(250, 204, 21, 0.35));
+    }
+
+    @keyframes spinSlow {
+      to { transform: rotate(360deg); }
+    }
+    .loader-spin {
+      animation: spinSlow 0.9s linear infinite;
+    }
+
+    .custom-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #9c562c;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <!-- Firebase config ගොනුවක් ඇත්නම් පහත පේළිය භාවිත කරන්න -->
+  <!-- <script type="module" src="firebase.js"></script> -->
+
+  <!-- Game JSX ගොනුව -->
+  <script type="text/babel" data-presets="react" src="game.jsx"></script>
 </body>
 </html>
