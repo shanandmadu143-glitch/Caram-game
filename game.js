@@ -16,6 +16,7 @@ const CarromGame = {
 
   pucks: [],
   striker: null,
+  particles: [],
   turn: "player", // 'player' or 'ai'
   isMoving: false,
   isAiming: false,
@@ -30,8 +31,8 @@ const CarromGame = {
   queenPocketedBy: null,
   queenNeedsCover: false,
   gameOver: false,
+  tick: 0,
 
-  // Bound event handlers for clean removal
   _onWindowMove: null,
   _onWindowUp: null,
   _onCanvasDown: null,
@@ -44,6 +45,7 @@ const CarromGame = {
     this.targetCount = arena.puckCount;
     this.playerScore = 0;
     this.aiScore = 0;
+    this.particles = [];
     this.turn = "player";
     this.isMoving = false;
     this.isAiming = false;
@@ -51,6 +53,7 @@ const CarromGame = {
     this.gameOver = false;
     this.queenPocketedBy = null;
     this.queenNeedsCover = false;
+    this.tick = 0;
 
     container.innerHTML = `
       <div class="relative flex-1 w-full crimson-bg flex flex-col justify-between py-2.5 px-3 select-none overflow-hidden">
@@ -105,7 +108,7 @@ const CarromGame = {
 
         <!-- Responsive Carrom Board Canvas -->
         <div id="board-wrapper" class="relative mx-auto my-auto flex items-center justify-center w-full flex-1 min-h-0">
-          <canvas id="carrom-canvas" width="360" height="360" class="rounded-[24px] shadow-[0_14px_30px_rgba(0,0,0,0.85)] touch-none max-w-full max-h-full aspect-square"></canvas>
+          <canvas id="carrom-canvas" class="rounded-[24px] shadow-[0_18px_36px_rgba(0,0,0,0.9)] touch-none max-w-full max-h-full aspect-square"></canvas>
           <div id="chat-bubble" class="hidden absolute top-2 left-4 bg-white text-gray-900 font-bold text-xs px-3 py-1.5 rounded-2xl shadow-lg border-2 border-amber-400 animate-bounce z-30"></div>
         </div>
 
@@ -172,8 +175,29 @@ const CarromGame = {
     if (!wrapper || !this.canvas) return;
     const minSide = Math.min(wrapper.clientWidth - 8, wrapper.clientHeight - 8, 540);
     if (minSide > 160) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
       this.canvas.style.width = `${minSide}px`;
       this.canvas.style.height = `${minSide}px`;
+      this.canvas.width = Math.round(this.size * dpr);
+      this.canvas.height = Math.round(this.size * dpr);
+      this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+  },
+
+  spawnEffect(x, y, color, count = 7) {
+    for (let i = 0; i < count; i++) {
+      const ang = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+      const spd = 1.2 + Math.random() * 2.4;
+      this.particles.push({
+        x,
+        y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        life: 1,
+        decay: 0.045 + Math.random() * 0.025,
+        radius: 2 + Math.random() * 2.5,
+        color
+      });
     }
   },
 
@@ -184,7 +208,7 @@ const CarromGame = {
     const r = this.puckRadius * 2.08;
 
     if (this.mode !== "Disc Pool") {
-      this.pucks.push({ x: cx, y: cy, vx: 0, vy: 0, type: "queen", active: true });
+      this.pucks.push({ x: cx, y: cy, vx: 0, vy: 0, type: "queen", active: true, dropScale: 1 });
     }
 
     for (let i = 0; i < 6; i++) {
@@ -196,7 +220,8 @@ const CarromGame = {
         vx: 0,
         vy: 0,
         type,
-        active: true
+        active: true,
+        dropScale: 1
       });
     }
 
@@ -210,7 +235,8 @@ const CarromGame = {
         vx: 0,
         vy: 0,
         type,
-        active: true
+        active: true,
+        dropScale: 1
       });
     }
   },
@@ -333,6 +359,7 @@ const CarromGame = {
         this.striker.vx = Math.cos(angle) * power;
         this.striker.vy = Math.sin(angle) * power;
         this.isMoving = true;
+        this.spawnEffect(this.striker.x, this.striker.y, "#ffa502", 8);
         App.playSound("strike");
       }
     };
@@ -374,10 +401,28 @@ const CarromGame = {
     this.striker.vx = Math.cos(angle) * power;
     this.striker.vy = Math.sin(angle) * power;
     this.isMoving = true;
+    this.spawnEffect(this.striker.x, this.striker.y, "#ff4757", 8);
     App.playSound("strike");
   },
 
+  updateParticles() {
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const pt = this.particles[i];
+      pt.x += pt.vx;
+      pt.y += pt.vy;
+      pt.vx *= 0.94;
+      pt.vy *= 0.94;
+      pt.life -= pt.decay;
+      if (pt.life <= 0) {
+        this.particles.splice(i, 1);
+      }
+    }
+  },
+
   updatePhysics() {
+    this.tick++;
+    this.updateParticles();
+
     if (!this.isMoving) return;
 
     const minBound = this.frameWidth;
@@ -398,7 +443,6 @@ const CarromGame = {
     ];
 
     for (let step = 0; step < subSteps; step++) {
-      // 1. Integrate & Wall Collisions
       allBodies.forEach(b => {
         if (!b.obj.active) return;
         b.obj.x += b.obj.vx / subSteps;
@@ -423,7 +467,6 @@ const CarromGame = {
         }
       });
 
-      // 2. Circle-Circle Collisions
       for (let i = 0; i < allBodies.length; i++) {
         for (let j = i + 1; j < allBodies.length; j++) {
           const A = allBodies[i];
@@ -459,19 +502,23 @@ const CarromGame = {
               A.obj.vy -= (impulse / massA) * ny;
               B.obj.vx += (impulse / massB) * nx;
               B.obj.vy += (impulse / massB) * ny;
+
+              const midX = (A.obj.x + B.obj.x) / 2;
+              const midY = (A.obj.y + B.obj.y) / 2;
+              this.spawnEffect(midX, midY, "#fff3b0", 5);
               App.playSound("hit");
             }
           }
         }
       }
 
-      // 3. Pocket Detection
       pockets.forEach(pk => {
         if (this.striker.active && Math.hypot(this.striker.x - pk.x, this.striker.y - pk.y) < this.pocketRadius) {
           this.striker.active = false;
           this.striker.vx = 0;
           this.striker.vy = 0;
           this.foulCommitted = true;
+          this.spawnEffect(pk.x, pk.y, "#ff4757", 10);
           App.playSound("pocket");
         }
 
@@ -481,13 +528,14 @@ const CarromGame = {
             p.vx = 0;
             p.vy = 0;
             this.pocketedThisTurn.push(p.type);
+            const pColor = p.type === "queen" ? "#ff6b81" : p.type === "player" ? "#ffd32a" : "#70a1ff";
+            this.spawnEffect(pk.x, pk.y, pColor, 10);
             App.playSound("pocket");
           }
         });
       });
     }
 
-    // Stop tiny velocities
     allBodies.forEach(b => {
       if (b.obj.active && Math.hypot(b.obj.vx, b.obj.vy) < 0.09) {
         b.obj.vx = 0;
@@ -608,37 +656,58 @@ const CarromGame = {
 
     ctx.clearRect(0, 0, S, S);
 
-    // Outer Wooden Frame
-    ctx.fillStyle = "#2b1307";
+    // 1. 3D Outer Wooden Frame
+    const frameGrad = ctx.createLinearGradient(0, 0, S, S);
+    frameGrad.addColorStop(0, "#47210d");
+    frameGrad.addColorStop(0.5, "#2b1307");
+    frameGrad.addColorStop(1, "#1a0a03");
+    ctx.fillStyle = frameGrad;
     ctx.fillRect(0, 0, S, S);
 
-    // Corner Bumpers
-    ctx.fillStyle = "#ff7f00";
-    const bumperSize = 38;
-    ctx.fillRect(0, 0, bumperSize, bumperSize);
-    ctx.fillRect(S - bumperSize, 0, bumperSize, bumperSize);
-    ctx.fillRect(0, S - bumperSize, bumperSize, bumperSize);
-    ctx.fillRect(S - bumperSize, S - bumperSize, bumperSize, bumperSize);
+    // Frame top specular highlight
+    ctx.strokeStyle = "rgba(255, 200, 140, 0.22)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(1, 1, S - 2, S - 2);
 
-    // Playing Wood Surface
-    const woodGrad = ctx.createRadialGradient(S / 2, S / 2, 20, S / 2, S / 2, S * 0.7);
-    woodGrad.addColorStop(0, "#ebd0b0");
-    woodGrad.addColorStop(0.7, "#d9b38c");
-    woodGrad.addColorStop(1, "#c4966c");
+    // 2. Glossy Orange Corner Bumpers
+    const bumperSize = 38;
+    const corners = [
+      [0, 0],
+      [S - bumperSize, 0],
+      [0, S - bumperSize],
+      [S - bumperSize, S - bumperSize]
+    ];
+    corners.forEach(([bx, by]) => {
+      const bGrad = ctx.createLinearGradient(bx, by, bx + bumperSize, by + bumperSize);
+      bGrad.addColorStop(0, "#ff9f1a");
+      bGrad.addColorStop(1, "#d35400");
+      ctx.fillStyle = bGrad;
+      ctx.fillRect(bx, by, bumperSize, bumperSize);
+    });
+
+    // 3. Light Wood Playing Surface + Inner Bevel Shadow
+    const woodGrad = ctx.createRadialGradient(S / 2, S / 2, 15, S / 2, S / 2, S * 0.72);
+    woodGrad.addColorStop(0, "#f2d8b8");
+    woodGrad.addColorStop(0.65, "#dfb990");
+    woodGrad.addColorStop(1, "#c29265");
     ctx.fillStyle = woodGrad;
     ctx.fillRect(F, F, S - F * 2, S - F * 2);
 
-    // Wood Grain
-    ctx.strokeStyle = "rgba(139, 90, 43, 0.08)";
+    ctx.strokeStyle = "rgba(30, 12, 4, 0.45)";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(F + 1, F + 1, S - F * 2 - 2, S - F * 2 - 2);
+
+    // Fine Wood Grain
+    ctx.strokeStyle = "rgba(120, 72, 32, 0.08)";
     ctx.lineWidth = 1;
-    for (let y = F; y < S - F; y += 6) {
+    for (let y = F + 4; y < S - F; y += 6) {
       ctx.beginPath();
       ctx.moveTo(F, y);
       ctx.lineTo(S - F, y);
       ctx.stroke();
     }
 
-    // 4 Corner Pockets
+    // 4. Four Deep Corner Pockets
     const pockets = [
       { x: F + 11, y: F + 11 },
       { x: S - F - 11, y: F + 11 },
@@ -646,29 +715,39 @@ const CarromGame = {
       { x: S - F - 11, y: S - F - 11 }
     ];
     pockets.forEach(pk => {
+      const pGrad = ctx.createRadialGradient(pk.x - 3, pk.y - 3, 2, pk.x, pk.y, this.pocketRadius);
+      pGrad.addColorStop(0, "#242424");
+      pGrad.addColorStop(0.75, "#0b0b0b");
+      pGrad.addColorStop(1, "#000000");
       ctx.beginPath();
       ctx.arc(pk.x, pk.y, this.pocketRadius, 0, Math.PI * 2);
-      ctx.fillStyle = "#111";
+      ctx.fillStyle = pGrad;
       ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = "#4a2511";
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = "#5c2e12";
       ctx.stroke();
     });
 
-    // Center Circles
+    // 5. Ornate Center Circle & Rosette
     ctx.beginPath();
-    ctx.arc(S / 2, S / 2, 54, 0, Math.PI * 2);
+    ctx.arc(S / 2, S / 2, 56, 0, Math.PI * 2);
     ctx.strokeStyle = "#7a4422";
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(S / 2, S / 2, 51, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(122, 68, 34, 0.45)";
+    ctx.lineWidth = 1;
     ctx.stroke();
 
     ctx.beginPath();
     ctx.arc(S / 2, S / 2, 16, 0, Math.PI * 2);
     ctx.strokeStyle = "#c0392b";
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 1.6;
     ctx.stroke();
 
-    // Baselines
+    // 6. Four Double Baselines with Orange End Circles
     const drawBaseline = (x1, y1, x2, y2, horizontal) => {
       ctx.strokeStyle = "#6e3b1e";
       ctx.lineWidth = 1.4;
@@ -684,9 +763,12 @@ const CarromGame = {
       ctx.stroke();
 
       [{ x: x1, y: y1 }, { x: x2, y: y2 }].forEach(pt => {
+        const cGrad = ctx.createRadialGradient(pt.x - 3, pt.y - 3, 1, pt.x, pt.y, offset);
+        cGrad.addColorStop(0, "#ffa726");
+        cGrad.addColorStop(1, "#d35400");
         ctx.beginPath();
         ctx.arc(pt.x, pt.y, offset, 0, Math.PI * 2);
-        ctx.fillStyle = "#e67e22";
+        ctx.fillStyle = cGrad;
         ctx.fill();
         ctx.strokeStyle = "#5c2c0c";
         ctx.lineWidth = 1.5;
@@ -699,69 +781,89 @@ const CarromGame = {
     drawBaseline(62, this.minBaselineX, 62, this.maxBaselineX, false);
     drawBaseline(S - 62, this.minBaselineX, S - 62, this.maxBaselineX, false);
 
-    // Pucks
+    // 7. 3D Glossy Pucks
     this.pucks.forEach(p => {
       if (!p.active) return;
       ctx.save();
       ctx.translate(p.x, p.y);
 
+      // Soft Drop Shadow
       ctx.beginPath();
-      ctx.arc(1.5, 2, this.puckRadius, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(0,0,0,0.35)";
+      ctx.arc(1.8, 2.5, this.puckRadius, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(0,0,0,0.4)";
       ctx.fill();
 
+      // Clip to puck circle for crisp stripes & highlights
+      ctx.save();
       ctx.beginPath();
       ctx.arc(0, 0, this.puckRadius, 0, Math.PI * 2);
+      ctx.clip();
 
       if (p.type === "player") {
         ctx.fillStyle = "#1e90ff";
-        ctx.fill();
+        ctx.fillRect(-this.puckRadius, -this.puckRadius, this.puckRadius * 2, this.puckRadius * 2);
         ctx.fillStyle = "#ffd32a";
-        ctx.fillRect(-4.5, -this.puckRadius + 1, 9, (this.puckRadius - 1) * 2);
-        ctx.strokeStyle = "#0c2461";
+        ctx.fillRect(-4.8, -this.puckRadius, 9.6, this.puckRadius * 2);
       } else if (p.type === "ai") {
-        const g = ctx.createRadialGradient(-3, -3, 1, 0, 0, this.puckRadius);
-        g.addColorStop(0, "#57606f");
-        g.addColorStop(1, "#1e272e");
+        const g = ctx.createRadialGradient(-3.5, -3.5, 1.5, 0, 0, this.puckRadius);
+        g.addColorStop(0, "#636e72");
+        g.addColorStop(0.6, "#2d3436");
+        g.addColorStop(1, "#0f1214");
         ctx.fillStyle = g;
-        ctx.fill();
-        ctx.strokeStyle = "#000";
+        ctx.fillRect(-this.puckRadius, -this.puckRadius, this.puckRadius * 2, this.puckRadius * 2);
       } else {
-        const g = ctx.createRadialGradient(-3, -3, 1, 0, 0, this.puckRadius);
-        g.addColorStop(0, "#ff6b81");
-        g.addColorStop(1, "#b33939");
+        const g = ctx.createRadialGradient(-3.5, -3.5, 1.5, 0, 0, this.puckRadius);
+        g.addColorStop(0, "#ff7675");
+        g.addColorStop(0.6, "#d63031");
+        g.addColorStop(1, "#780c0c");
         ctx.fillStyle = g;
-        ctx.fill();
-        ctx.strokeStyle = "#6f1e51";
+        ctx.fillRect(-this.puckRadius, -this.puckRadius, this.puckRadius * 2, this.puckRadius * 2);
       }
 
-      ctx.lineWidth = 1.5;
+      // Top-left Gloss Sheen
+      ctx.beginPath();
+      ctx.arc(-3, -3, this.puckRadius * 0.65, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255,255,255,0.18)";
+      ctx.fill();
+      ctx.restore();
+
+      // Outer Rim & Inner Groove
+      ctx.beginPath();
+      ctx.arc(0, 0, this.puckRadius, 0, Math.PI * 2);
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = p.type === "player" ? "#0c2461" : p.type === "queen" ? "#590909" : "#000";
       ctx.stroke();
 
       ctx.beginPath();
-      ctx.arc(0, 0, this.puckRadius * 0.55, 0, Math.PI * 2);
-      ctx.strokeStyle = "rgba(255,255,255,0.45)";
+      ctx.arc(0, 0, this.puckRadius * 0.56, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(255,255,255,0.5)";
       ctx.lineWidth = 1;
       ctx.stroke();
 
       ctx.restore();
     });
 
-    // Aim Line & Power Ring
+    // 8. Aiming Trajectory & Power Gauge
     if (this.isAiming && this.aimStart && this.aimCurrent && this.striker.active) {
       const dx = this.aimStart.x - this.aimCurrent.x;
       const dy = this.aimStart.y - this.aimCurrent.y;
       const pull = Math.min(Math.hypot(dx, dy), 115);
+      const ratio = pull / 115;
       const angle = Math.atan2(dy, dx);
 
+      const gaugeColor = ratio < 0.4 ? "#2ecc71" : ratio < 0.75 ? "#f1c40f" : "#ff4757";
+
+      // Power Arc
       ctx.beginPath();
-      ctx.arc(this.striker.x, this.striker.y, 18 + pull * 0.35, 0, Math.PI * 2);
-      ctx.strokeStyle = "rgba(255, 165, 2, 0.75)";
-      ctx.lineWidth = 3;
+      ctx.arc(this.striker.x, this.striker.y, 22, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
+      ctx.strokeStyle = gaugeColor;
+      ctx.lineWidth = 3.5;
       ctx.stroke();
 
+      // Dotted Aim Trajectory
       ctx.save();
       ctx.setLineDash([6, 6]);
+      ctx.lineDashOffset = -(this.tick * 0.8);
       ctx.beginPath();
       ctx.moveTo(this.striker.x, this.striker.y);
       ctx.lineTo(
@@ -769,30 +871,31 @@ const CarromGame = {
         this.striker.y + Math.sin(angle) * (pull * 2.2)
       );
       ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = 2.6;
       ctx.stroke();
       ctx.restore();
     }
 
-    // Striker
+    // 9. Animated Redline Striker
     if (this.striker && this.striker.active) {
       ctx.save();
       ctx.translate(this.striker.x, this.striker.y);
 
-      const aura = ctx.createRadialGradient(0, 0, 6, 0, 0, this.strikerRadius + 5);
-      aura.addColorStop(0, "#ff4757");
-      aura.addColorStop(0.7, "#ffa502");
-      aura.addColorStop(1, "rgba(255,165,2,0)");
+      const pulse = 1 + Math.sin(this.tick * 0.12) * 0.08;
+      const aura = ctx.createRadialGradient(0, 0, 5, 0, 0, (this.strikerRadius + 6) * pulse);
+      aura.addColorStop(0, "rgba(255, 71, 87, 0.85)");
+      aura.addColorStop(0.65, "rgba(255, 165, 2, 0.45)");
+      aura.addColorStop(1, "rgba(255, 165, 2, 0)");
       ctx.beginPath();
-      ctx.arc(0, 0, this.strikerRadius + 5, 0, Math.PI * 2);
+      ctx.arc(0, 0, (this.strikerRadius + 6) * pulse, 0, Math.PI * 2);
       ctx.fillStyle = aura;
       ctx.fill();
 
       ctx.beginPath();
       ctx.arc(0, 0, this.strikerRadius, 0, Math.PI * 2);
-      ctx.fillStyle = "#fff";
+      ctx.fillStyle = "#ffffff";
       ctx.fill();
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = 2.6;
       ctx.strokeStyle = "#ff4757";
       ctx.stroke();
 
@@ -801,8 +904,24 @@ const CarromGame = {
       ctx.fillStyle = "#1e272e";
       ctx.fill();
 
+      ctx.beginPath();
+      ctx.arc(0, 0, this.strikerRadius * 0.25, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffa502";
+      ctx.fill();
+
       ctx.restore();
     }
+
+    // 10. Impact & Pocket Particles
+    this.particles.forEach(pt => {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, pt.life);
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.radius, 0, Math.PI * 2);
+      ctx.fillStyle = pt.color;
+      ctx.fill();
+      ctx.restore();
+    });
   },
 
   loop() {
