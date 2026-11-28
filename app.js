@@ -6,7 +6,12 @@ const App = {
     document.getElementById("topbar-avatar-img").src = GameData.player.avatarSvg;
     this.updateCurrencyUI();
 
-    // Auto transition from Splash Screen after 2.5 seconds
+    window.addEventListener("resize", () => {
+      if (this.currentScreen === "game") {
+        CarromGame.fitCanvasToScreen();
+      }
+    });
+
     setTimeout(() => {
       const splash = document.getElementById("screen-splash");
       splash.style.opacity = "0";
@@ -28,11 +33,7 @@ const App = {
       CarromGame.animId = null;
     }
 
-    // Show/Hide Top & Bottom Bars per Screen
-    if (screen === "game") {
-      topbar.classList.add("hidden");
-      bottombar.classList.add("hidden");
-    } else if (screen === "profile") {
+    if (screen === "game" || screen === "profile") {
       topbar.classList.add("hidden");
       bottombar.classList.add("hidden");
     } else if (screen === "stages") {
@@ -43,7 +44,6 @@ const App = {
       bottombar.classList.remove("hidden");
     }
 
-    // Highlight active tab on bottom bar
     document.querySelectorAll(".nav-tab").forEach(btn => {
       btn.classList.remove("active-tab");
       if (btn.dataset.tab === screen || (screen === "lobby" && btn.dataset.tab === "events")) {
@@ -51,7 +51,6 @@ const App = {
       }
     });
 
-    // Route to Screen Renderers
     if (screen === "lobby" || screen === "events") {
       LobbyView.renderHome(viewport);
     } else if (screen === "stages") {
