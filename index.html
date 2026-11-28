@@ -7,7 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#280604" />
-  <title>Carrom Pool — Online Multiplayer</title>
+  <title>Carrom Pool — Real-Time Online Multiplayer</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -70,24 +70,20 @@
       }
     }
 
-    /* Splash Gradient */
     .splash-bg {
       background: radial-gradient(circle at 50% 42%, #9a2417 0%, #5b110b 52%, #240504 100%);
     }
 
-    /* Lobby Indigo Night Cityscape Gradient */
     .lobby-bg {
       background:
         radial-gradient(circle at 50% 24%, rgba(56, 132, 255, 0.45) 0%, rgba(16, 46, 128, 0.2) 45%, transparent 70%),
         linear-gradient(180deg, #102a74 0%, #1a4bb8 38%, #0e2c7a 72%, #07153e 100%);
     }
 
-    /* Game Arena Crimson Gradient */
     .arena-bg {
       background: radial-gradient(circle at 50% 48%, #8e1e14 0%, #530e08 58%, #220403 100%);
     }
 
-    /* Wood & Gold Tactile Game UI */
     .wood-panel {
       background: linear-gradient(180deg, #6e3b19 0%, #4b250d 55%, #361907 100%);
       border: 2px solid #b57336;
@@ -166,7 +162,6 @@
       animation: pulse-glow 2.2s ease-in-out infinite;
     }
 
-    /* Custom Thin Scrollbar for Stage Cards & Modals */
     .no-scrollbar::-webkit-scrollbar {
       display: none;
     }
@@ -186,7 +181,6 @@
         </button>
       </div>
 
-      <!-- Glossy Carrom Pool Emblem -->
       <div class="flex flex-col items-center mt-2 animate-pulse-glow">
         <div class="relative flex items-center justify-center mb-[-12px] z-10">
           <div class="w-12 h-12 rounded-full bg-gradient-to-br from-neutral-600 via-neutral-900 to-black border-2 border-neutral-400 shadow-lg -mr-2 flex items-center justify-center">
@@ -206,14 +200,12 @@
         </div>
       </div>
 
-      <!-- Center Striker Spinner + Connecting -->
       <div class="flex flex-col items-center my-auto">
         <div class="relative w-20 h-20 flex items-center justify-center mb-4">
           <svg class="w-20 h-20 animate-spin-slow" viewBox="0 0 80 80">
             <circle cx="40" cy="40" r="32" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="5" />
             <path d="M40 8 A32 32 0 1 1 11 54" fill="none" stroke="#ffffff" stroke-width="5.5" stroke-linecap="round" />
           </svg>
-          <!-- Center Striker Disc -->
           <div class="absolute w-11 h-11 rounded-full bg-gradient-to-br from-amber-100 via-amber-200 to-amber-500 border-2 border-white shadow-inner flex items-center justify-center">
             <div class="w-6 h-6 rounded-full border-2 border-orange-500/80 flex items-center justify-center">
               <div class="w-2 h-2 rounded-full bg-red-600"></div>
@@ -225,7 +217,6 @@
         </div>
       </div>
 
-      <!-- Tip & Studio Footer -->
       <div class="flex flex-col items-center text-center gap-6 w-full">
         <p id="splash-tip" class="text-xs sm:text-sm font-bold text-amber-100/95 tracking-wide px-3 drop-shadow">
           Tip: Win exclusive rewards with Carrom Pass
@@ -242,10 +233,9 @@
       <div class="w-full max-w-sm wood-panel rounded-2xl p-5 shadow-2xl">
         <div class="text-center mb-4">
           <h2 class="font-game text-2xl font-bold text-amber-300 text-stroke-dark">CARROM POOL</h2>
-          <p class="text-xs text-amber-100/80 mt-0.5">Sign in to sync your profile, coins & matches</p>
+          <p class="text-xs text-amber-100/80 mt-0.5">Sign in to sync your profile, friends & multiplayer</p>
         </div>
 
-        <!-- Tabs -->
         <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-black/40 mb-4">
           <button id="tab-login" class="py-2 rounded-lg font-bold text-xs uppercase tracking-wider bg-amber-500 text-stone-950 shadow">
             Login
@@ -317,7 +307,6 @@
 
     <!-- ==================== 3. HOME LOBBY SCREEN ==================== -->
     <section id="screen-lobby" class="hidden lobby-bg absolute inset-0 flex flex-col justify-between overflow-hidden">
-      <!-- Subtle Night Landmark Silhouette SVG Backdrop -->
       <svg class="absolute inset-x-0 bottom-14 w-full h-72 opacity-25 pointer-events-none" viewBox="0 0 400 260" preserveAspectRatio="none">
         <path d="M0 260 L0 190 L25 190 L25 155 L45 140 L65 155 L65 190 L110 190 L110 165 L145 165 L145 190 L260 190 L285 110 L300 40 L315 110 L340 190 L400 190 L400 260 Z" fill="#061238" />
         <ellipse cx="200" cy="245" rx="220" ry="30" fill="#1d4ed8" opacity="0.4" />
@@ -325,7 +314,6 @@
 
       <!-- TOP HEADER BAR -->
       <header class="wood-header relative z-20 px-2.5 py-2 flex items-center justify-between gap-1.5">
-        <!-- Profile Avatar + Level Badge -->
         <button id="btn-open-profile" class="relative flex items-center group active:scale-95 transition">
           <div id="lobby-avatar-frame" class="w-11 h-11 rounded-xl p-0.5 bg-gradient-to-b from-amber-300 via-yellow-500 to-amber-700 shadow-md">
             <div id="lobby-avatar-img" class="w-full h-full rounded-[10px] bg-stone-900 flex items-center justify-center text-xl overflow-hidden">
@@ -337,7 +325,6 @@
           </div>
         </button>
 
-        <!-- Settings & Inbox -->
         <div class="flex items-center gap-1.5 ml-1">
           <button id="btn-settings" class="w-8 h-8 rounded-full wood-panel flex items-center justify-center text-amber-100 active:scale-90" title="Settings">
             ⚙️
@@ -345,21 +332,18 @@
           <button id="btn-lobby-fs" class="w-8 h-8 rounded-full wood-panel flex items-center justify-center text-amber-200 text-xs font-black active:scale-90" title="Toggle Fullscreen">
             ⛶
           </button>
-          <button id="btn-inbox" class="relative w-8 h-8 rounded-full wood-panel flex items-center justify-center text-amber-100 active:scale-90" title="Inbox">
+          <button id="btn-inbox" class="relative w-8 h-8 rounded-full wood-panel flex items-center justify-center text-amber-100 active:scale-90" title="Inbox & Invites">
             ✉️
-            <span class="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-red-600 text-[9px] font-bold flex items-center justify-center border border-white">2</span>
+            <span id="lobby-invite-badge" class="hidden absolute -top-1 -right-1 min-w-[14px] h-3.5 px-1 rounded-full bg-red-600 text-[9px] font-bold flex items-center justify-center border border-white">0</span>
           </button>
         </div>
 
-        <!-- Gems & Coins Counter Pills -->
         <div class="flex items-center gap-1.5 ml-auto">
-          <!-- Gems -->
           <div class="pill-dark rounded-full pl-1.5 pr-1 py-0.5 flex items-center gap-1">
             <span class="text-sm">💎</span>
             <span id="lobby-gems" class="text-xs font-extrabold text-white tracking-tight">2 639</span>
             <button data-add="gems" class="btn-add-currency w-4 h-4 rounded-full bg-emerald-500 border border-emerald-200 text-[11px] font-black leading-none flex items-center justify-center text-white active:scale-90">+</button>
           </div>
-          <!-- Coins -->
           <div class="pill-dark rounded-full pl-1.5 pr-1 py-0.5 flex items-center gap-1">
             <span class="text-sm">🪙</span>
             <span id="lobby-coins" class="text-xs font-extrabold text-amber-200 tracking-tight">25 000</span>
@@ -368,10 +352,10 @@
         </div>
       </header>
 
-      <!-- ACTION STRIP (3 Cards) -->
+      <!-- ACTION STRIP -->
       <div class="relative z-10 px-2.5 pt-2 grid grid-cols-3 gap-2">
         <button id="btn-free-rewards" class="relative wood-panel rounded-xl py-1.5 px-1 flex flex-col items-center text-center active:scale-95">
-          <span id="free-reward-badge" class="absolute -top-1.5 -right-1 w-4 h-4 rounded-full bg-red-600 border border-white text-[9px] font-black flex items-center justify-center">5</span>
+          <span class="absolute -top-1.5 -right-1 w-4 h-4 rounded-full bg-red-600 border border-white text-[9px] font-black flex items-center justify-center">5</span>
           <div class="text-sm leading-none mb-0.5">🪙💎</div>
           <span class="text-[10px] font-extrabold text-amber-100 leading-tight">Free Rewards</span>
           <span class="text-[9px] font-bold text-emerald-300">Collect Now!</span>
@@ -380,13 +364,13 @@
         <button id="btn-lucky-shot" class="wood-panel rounded-xl py-1.5 px-1 flex flex-col items-center text-center active:scale-95">
           <div class="text-sm leading-none mb-0.5">🎯</div>
           <span class="text-[10px] font-extrabold text-amber-100 leading-tight">Lucky Shot</span>
-          <span id="timer-lucky" class="text-[9px] font-bold text-amber-300">in 05h 13m 56s</span>
+          <span class="text-[9px] font-bold text-amber-300">in 05h 13m 56s</span>
         </button>
 
         <button id="btn-leaderboards" class="wood-panel rounded-xl py-1.5 px-1 flex flex-col items-center text-center active:scale-95">
           <div class="text-sm leading-none mb-0.5">📊</div>
           <span class="text-[10px] font-extrabold text-amber-100 leading-tight">Leaderboards</span>
-          <span id="timer-board" class="text-[9px] font-bold text-amber-300">Ends in: 2d 17h</span>
+          <span class="text-[9px] font-bold text-amber-300">Ends in: 2d 17h</span>
         </button>
       </div>
 
@@ -398,9 +382,8 @@
         </button>
       </div>
 
-      <!-- CENTER AREA: SIDE BADGES + 3 HERO MODE CARDS -->
+      <!-- CENTER AREA -->
       <div class="relative z-10 flex-1 flex items-center justify-between px-2 my-1">
-        <!-- Left Floating Event Badges -->
         <div class="flex flex-col gap-2.5 w-14 items-center">
           <button data-event="Prize Shop" class="event-badge relative flex flex-col items-center active:scale-90">
             <div class="w-11 h-11 rounded-xl bg-gradient-to-b from-cyan-400 to-blue-700 border-2 border-amber-300 shadow-md flex items-center justify-center text-xl">🎁</div>
@@ -421,22 +404,18 @@
           </button>
         </div>
 
-        <!-- Center 3 Hero Mode Cards -->
         <div class="flex-1 flex flex-col gap-3 px-2 max-w-[245px] mx-auto">
-          <!-- Play Disc Pool -->
           <button data-mode="disc" class="btn-select-mode mode-card-blue rounded-2xl p-2.5 flex items-center justify-between text-left active:scale-95 transition">
             <div>
               <div class="font-game font-bold text-lg leading-tight text-white text-stroke-dark">Play</div>
               <div class="font-game font-bold text-lg leading-tight text-sky-200 text-stroke-dark">Disc Pool</div>
             </div>
-            <!-- Mini Board SVG -->
             <div class="w-14 h-14 rounded-xl bg-[#deb078] border-[3px] border-[#592c0c] shadow-inner relative flex items-center justify-center transform rotate-6">
               <span class="w-4 h-4 rounded-full bg-red-500 border border-white shadow -mt-3 -ml-2"></span>
               <span class="w-4 h-4 rounded-full bg-emerald-500 border border-white shadow mt-3 ml-1"></span>
             </div>
           </button>
 
-          <!-- Play Carrom -->
           <button data-mode="carrom" class="btn-select-mode mode-card-green rounded-2xl p-2.5 flex items-center justify-between text-left active:scale-95 transition">
             <div>
               <div class="font-game font-bold text-lg leading-tight text-white text-stroke-dark">Play</div>
@@ -449,7 +428,6 @@
             </div>
           </button>
 
-          <!-- Play Freestyle -->
           <button data-mode="freestyle" class="btn-select-mode mode-card-amber rounded-2xl p-2.5 flex items-center justify-between text-left active:scale-95 transition">
             <div>
               <div class="font-game font-bold text-lg leading-tight text-white text-stroke-dark">Play</div>
@@ -468,7 +446,6 @@
           </button>
         </div>
 
-        <!-- Right Floating Badges -->
         <div class="flex flex-col gap-2.5 w-14 items-center">
           <button id="btn-spin-wheel" class="relative flex flex-col items-center active:scale-90">
             <div class="w-11 h-11 rounded-full bg-gradient-to-tr from-emerald-500 via-yellow-300 to-red-500 border-2 border-white shadow-lg flex items-center justify-center text-xl">🎡</div>
@@ -493,10 +470,8 @@
         </div>
       </div>
 
-      <!-- BOTTOM CHEST SLOTS (4 Slots) -->
-      <div id="chest-slots-row" class="relative z-10 px-2.5 pb-2 grid grid-cols-4 gap-2">
-        <!-- Populated by JS -->
-      </div>
+      <!-- BOTTOM CHEST SLOTS -->
+      <div id="chest-slots-row" class="relative z-10 px-2.5 pb-2 grid grid-cols-4 gap-2"></div>
 
       <!-- BOTTOM NAVIGATION BAR -->
       <nav class="wood-header relative z-20 grid grid-cols-5 border-t-2 border-amber-500/70">
@@ -505,7 +480,7 @@
           <span class="text-[10px] font-extrabold text-amber-200 mt-0.5">Home</span>
         </button>
         <button data-nav="friends" class="nav-btn relative py-2 flex flex-col items-center justify-center hover:bg-white/5">
-          <span class="absolute top-1 right-3 w-4 h-4 rounded-full bg-emerald-500 text-[9px] font-black flex items-center justify-center border border-white">2</span>
+          <span id="nav-friends-badge" class="hidden absolute top-1 right-3 min-w-[16px] h-4 px-1 rounded-full bg-emerald-500 text-[9px] font-black flex items-center justify-center border border-white">0</span>
           <span class="text-lg leading-none">👥</span>
           <span class="text-[10px] font-bold text-amber-100/85 mt-0.5">Friends</span>
         </button>
@@ -528,7 +503,6 @@
 
     <!-- ==================== 4. STAGE / LOUNGE SELECTOR SCREEN ==================== -->
     <section id="screen-stages" class="hidden splash-bg absolute inset-0 z-20 flex flex-col justify-between">
-      <!-- Top Resource Header -->
       <header class="wood-header px-2.5 py-2 flex items-center justify-between">
         <div class="flex items-center gap-2">
           <div id="stage-avatar-mini" class="w-9 h-9 rounded-lg bg-stone-900 border-2 border-amber-400 flex items-center justify-center text-lg">🏴‍☠️</div>
@@ -544,7 +518,6 @@
         </div>
       </header>
 
-      <!-- Daily Goal Progress Banner -->
       <div class="px-5 pt-3">
         <div class="rounded-xl bg-gradient-to-r from-indigo-900 via-purple-800 to-indigo-900 border border-amber-400/60 px-3 py-2 flex items-center justify-between shadow-lg">
           <div class="flex-1 pr-3">
@@ -563,24 +536,19 @@
         </div>
       </div>
 
-      <!-- Horizontal Scrollable Stage Cards -->
-      <div id="stage-cards-container" class="flex-1 flex items-center gap-4 px-6 overflow-x-auto no-scrollbar snap-x snap-mandatory py-2">
-        <!-- Populated dynamically by JS -->
-      </div>
+      <div id="stage-cards-container" class="flex-1 flex items-center gap-4 px-6 overflow-x-auto no-scrollbar snap-x snap-mandatory py-2"></div>
 
-      <!-- Bottom Back Button -->
       <div class="px-4 pb-5 flex items-center justify-between">
         <button id="btn-stages-back" class="w-12 h-11 rounded-xl btn-gloss-gold flex items-center justify-center text-xl font-black text-stone-950">
           ⬅️
         </button>
-        <span class="text-[11px] font-bold text-amber-200/80">Swipe stages & tap Play to match</span>
+        <span class="text-[11px] font-bold text-amber-200/80">Swipe stages & tap Play for live match</span>
         <div class="w-12"></div>
       </div>
     </section>
 
     <!-- ==================== 5. REAL-TIME MULTIPLAYER GAMEPLAY SCREEN ==================== -->
     <section id="screen-game" class="hidden arena-bg absolute inset-0 z-30 flex flex-col justify-between overflow-hidden">
-      <!-- Top HUD -->
       <div class="relative z-20 px-3 pt-2.5 pb-1 flex items-start justify-between">
         <!-- Local Player (Left) -->
         <div class="flex flex-col items-start">
@@ -624,14 +592,12 @@
         </div>
       </div>
 
-      <!-- Top Rule Banner -->
       <div class="relative z-20 flex justify-center px-4">
         <div id="hud-rule-banner" class="px-4 py-1 rounded-full bg-black/80 border border-amber-400/30 text-[11px] font-bold text-white shadow-lg">
           Pot all your pucks to win the match
         </div>
       </div>
 
-      <!-- Chat Bubble Popups -->
       <div id="chat-bubble-p1" class="hidden absolute top-24 left-4 z-30 px-3 py-1.5 rounded-2xl rounded-tl-none bg-white text-stone-900 font-extrabold text-xs shadow-xl">
         Nice shot! 👏
       </div>
@@ -639,12 +605,10 @@
         Good luck! 🔥
       </div>
 
-      <!-- HTML5 Canvas Board Container -->
       <div id="canvas-wrapper" class="relative flex-1 flex items-center justify-center px-2 my-1">
         <canvas id="carrom-canvas" class="rounded-2xl shadow-[0_14px_35px_rgba(0,0,0,0.85)] touch-none"></canvas>
       </div>
 
-      <!-- Bottom Striker Positioning Slider Bar -->
       <div class="relative z-20 px-8 mb-1">
         <div id="striker-slider-track" class="relative h-7 rounded-full wood-panel flex items-center px-3 cursor-pointer">
           <div class="w-full h-1.5 rounded-full bg-black/50"></div>
@@ -654,19 +618,15 @@
         </div>
       </div>
 
-      <!-- Bottom Controls Row -->
       <div class="relative z-20 px-4 pb-3 pt-1 flex items-center justify-between">
-        <!-- Quick Chat Button -->
         <button id="btn-quick-chat" class="w-11 h-11 rounded-full btn-gloss-gold flex items-center justify-center text-xl shadow-lg active:scale-90">
           💬
         </button>
 
-        <!-- Turn Status Pill -->
         <div id="hud-turn-banner" class="px-4 py-1.5 rounded-full bg-black/80 border border-amber-400/40 text-xs font-extrabold text-amber-100 text-center shadow">
           You go first, it's your turn
         </div>
 
-        <!-- Fullscreen + Pause / Menu Buttons -->
         <div class="flex items-center gap-2">
           <button id="btn-game-fs" class="w-10 h-10 rounded-full wood-panel flex items-center justify-center text-sm font-black text-amber-200 shadow-lg active:scale-90" title="Fullscreen">
             ⛶
@@ -677,7 +637,6 @@
         </div>
       </div>
 
-      <!-- Quick Chat Drawer -->
       <div id="quick-chat-drawer" class="hidden absolute bottom-16 left-4 z-30 wood-panel rounded-2xl p-2.5 grid grid-cols-2 gap-1.5 w-60 shadow-2xl">
         <button class="chat-preset text-left text-[11px] font-bold px-2.5 py-1.5 rounded-lg bg-black/40 hover:bg-amber-500/30">Good luck! 🍀</button>
         <button class="chat-preset text-left text-[11px] font-bold px-2.5 py-1.5 rounded-lg bg-black/40 hover:bg-amber-500/30">Nice shot! 👏</button>
@@ -695,9 +654,7 @@
         <button id="btn-logout" class="px-2.5 py-1 rounded-lg bg-red-800/80 border border-red-400/50 text-[10px] font-extrabold uppercase">Sign Out</button>
       </header>
 
-      <div id="profile-body" class="flex-1 p-3 space-y-2.5 overflow-y-auto no-scrollbar">
-        <!-- Populated dynamically by renderProfileScreen() -->
-      </div>
+      <div id="profile-body" class="flex-1 p-3 space-y-2.5 overflow-y-auto no-scrollbar"></div>
 
       <div class="p-3 wood-header flex items-center justify-between">
         <button id="btn-profile-back" class="w-12 h-10 rounded-xl btn-gloss-gold flex items-center justify-center text-lg font-black text-stone-950">⬅️</button>
@@ -706,7 +663,7 @@
       </div>
     </section>
 
-    <!-- ==================== 7. FRIENDS & PRIVATE ROOM SCREEN ==================== -->
+    <!-- ==================== 7. FRIENDS, SEARCH & PRIVATE ROOM SCREEN ==================== -->
     <section id="screen-friends" class="hidden splash-bg absolute inset-0 z-40 flex flex-col justify-between">
       <header class="wood-header px-3 py-2 flex items-center justify-between">
         <h2 class="font-game text-xl font-bold text-white text-stroke-dark">Friends</h2>
@@ -716,17 +673,15 @@
         </div>
       </header>
 
-      <!-- Tabs: Challenge / Gifts / Inbox -->
       <div class="grid grid-cols-3 wood-panel mx-3 mt-2 rounded-xl p-1 text-xs font-extrabold">
         <button id="ftab-challenge" class="py-1.5 rounded-lg bg-amber-500 text-stone-950">Challenge</button>
-        <button id="ftab-gifts" class="py-1.5 rounded-lg text-amber-200">Gifts</button>
+        <button id="ftab-gifts" class="py-1.5 rounded-lg text-amber-200">Search & Add</button>
         <button id="ftab-inbox" class="py-1.5 rounded-lg text-amber-200 relative">
           Inbox
-          <span class="ml-1 px-1.5 rounded-full bg-red-600 text-white text-[9px]">!</span>
+          <span id="friends-inbox-badge" class="hidden ml-1 px-1.5 rounded-full bg-red-600 text-white text-[9px]">0</span>
         </button>
       </div>
 
-      <!-- Private Room Banner -->
       <div class="mx-3 mt-2 wood-panel rounded-xl p-2.5 flex items-center justify-between gap-2">
         <div class="text-[11px] font-bold text-amber-100 leading-tight">
           Private room<br /><span class="text-amber-300/80">with friends</span>
@@ -737,14 +692,16 @@
         </div>
       </div>
 
-      <!-- Friend List -->
-      <div id="friends-list-container" class="flex-1 overflow-y-auto no-scrollbar px-3 py-2 space-y-2">
-        <!-- Populated by JS -->
+      <!-- Search Box (shown in Search & Add tab or Challenge filter) -->
+      <div id="friends-search-bar" class="mx-3 mt-2 flex gap-2">
+        <input id="friend-search-input" type="text" placeholder="🔍 Search player name or ID..." class="flex-1 px-3 py-1.5 rounded-xl bg-black/50 border border-amber-400/50 text-xs text-white focus:outline-none" />
       </div>
+
+      <div id="friends-list-container" class="flex-1 overflow-y-auto no-scrollbar px-3 py-2 space-y-2"></div>
 
       <div class="p-3 wood-header flex items-center justify-between">
         <button id="btn-friends-back" class="w-12 h-10 rounded-xl btn-gloss-gold flex items-center justify-center text-lg font-black text-stone-950">⬅️</button>
-        <span class="text-[11px] font-bold text-amber-200">Tap any player to inspect profile</span>
+        <span id="friends-footer-hint" class="text-[11px] font-bold text-amber-200">Tap any player to inspect profile</span>
         <div class="w-12"></div>
       </div>
     </section>
@@ -789,7 +746,8 @@
       update,
       onValue,
       off,
-      remove
+      remove,
+      push
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
     // ==================== 1. FIREBASE CONFIGURATION ====================
@@ -808,7 +766,7 @@
     const auth = getAuth(app);
     const db = getDatabase(app);
 
-    // ==================== FULLSCREEN HELPER (MOBILE & TABLET) ====================
+    // ==================== FULLSCREEN HELPER ====================
     function toggleFullScreen(forceEnter = false) {
       const el = document.documentElement;
       const isFs = document.fullscreenElement || document.webkitFullscreenElement;
@@ -822,7 +780,6 @@
       setTimeout(() => resizeCanvas(), 150);
     }
 
-    // Auto-enter fullscreen on first mobile/tablet touch for true full-screen immersion
     let autoFsAttempted = false;
     window.addEventListener("pointerdown", () => {
       if (!autoFsAttempted && window.innerWidth <= 1024) {
@@ -958,61 +915,13 @@
     ];
 
     const STAGES = [
-      {
-        id: "paris",
-        name: "PARIS",
-        sub: "Stage",
-        icon: "🏛️",
-        gradient: "from-amber-500 via-orange-600 to-amber-900",
-        bannerBg: "from-sky-500 to-blue-800",
-        entry: 200,
-        reward: 400,
-        xp: 30,
-        piecesDisc: 6,
-        piecesCarrom: 9
-      },
-      {
-        id: "delhi",
-        name: "DELHI",
-        sub: "Lounge",
-        icon: "🪷",
-        gradient: "from-fuchsia-600 via-purple-700 to-purple-950",
-        bannerBg: "from-teal-400 to-emerald-700",
-        entry: 500,
-        reward: 1000,
-        xp: 30,
-        piecesDisc: 6,
-        piecesCarrom: 9
-      },
-      {
-        id: "london",
-        name: "LONDON",
-        sub: "Palace",
-        icon: "🏰",
-        gradient: "from-blue-600 via-indigo-700 to-slate-950",
-        bannerBg: "from-amber-400 to-red-700",
-        entry: 2500,
-        reward: 5000,
-        xp: 45,
-        piecesDisc: 9,
-        piecesCarrom: 9
-      },
-      {
-        id: "dubai",
-        name: "DUBAI",
-        sub: "Arena",
-        icon: "🌆",
-        gradient: "from-emerald-600 via-teal-800 to-stone-950",
-        bannerBg: "from-yellow-300 to-amber-600",
-        entry: 10000,
-        reward: 20000,
-        xp: 60,
-        piecesDisc: 9,
-        piecesCarrom: 9
-      }
+      { id: "paris", name: "PARIS", sub: "Stage", icon: "🏛️", gradient: "from-amber-500 via-orange-600 to-amber-900", bannerBg: "from-sky-500 to-blue-800", entry: 200, reward: 400, xp: 30, piecesDisc: 6, piecesCarrom: 9 },
+      { id: "delhi", name: "DELHI", sub: "Lounge", icon: "🪷", gradient: "from-fuchsia-600 via-purple-700 to-purple-950", bannerBg: "from-teal-400 to-emerald-700", entry: 500, reward: 1000, xp: 30, piecesDisc: 6, piecesCarrom: 9 },
+      { id: "london", name: "LONDON", sub: "Palace", icon: "🏰", gradient: "from-blue-600 via-indigo-700 to-slate-950", bannerBg: "from-amber-400 to-red-700", entry: 2500, reward: 5000, xp: 45, piecesDisc: 9, piecesCarrom: 9 },
+      { id: "dubai", name: "DUBAI", sub: "Arena", icon: "🌆", gradient: "from-emerald-600 via-teal-800 to-stone-950", bannerBg: "from-yellow-300 to-amber-600", entry: 10000, reward: 20000, xp: 60, piecesDisc: 9, piecesCarrom: 9 }
     ];
 
-    const SAMPLE_FRIENDS = [
+    const BOT_PROFILES = [
       {
         uid: "bot_ramesh",
         name: "Ramesh",
@@ -1034,7 +943,8 @@
         bestStreak: 12,
         worldRank: "#214890",
         countryRank: "#41205",
-        online: true
+        online: true,
+        isBot: true
       },
       {
         uid: "bot_kusal",
@@ -1057,7 +967,8 @@
         bestStreak: 10,
         worldRank: "#512340",
         countryRank: "#8421",
-        online: true
+        online: true,
+        isBot: true
       },
       {
         uid: "bot_pranjit",
@@ -1080,30 +991,8 @@
         bestStreak: 8,
         worldRank: "#389100",
         countryRank: "#78120",
-        online: true
-      },
-      {
-        uid: "bot_assamese",
-        name: "Assamese Ace",
-        playerId: "AssamAce_502",
-        country: "IN",
-        avatar: "tiger",
-        frame: "cyber",
-        rank: "Guru",
-        level: 25,
-        xp: 4920,
-        xpMax: 10900,
-        striker: "viper",
-        pucks: "ruby",
-        totalWinnings: "2.7M",
-        dailyStreak: 4,
-        gamesWon: 410,
-        gamesPlayed: 730,
-        winStreak: 1,
-        bestStreak: 7,
-        worldRank: "#610220",
-        countryRank: "#98440",
-        online: false
+        online: true,
+        isBot: true
       }
     ];
 
@@ -1111,8 +1000,13 @@
     const state = {
       user: null,
       profile: null,
-      selectedMode: "disc", // 'disc' | 'carrom' | 'freestyle'
+      selectedMode: "disc",
       selectedStage: STAGES[0],
+      allUsers: {},
+      myFriendsIds: {},
+      incomingInvites: [],
+      friendsTab: "challenge", // 'challenge' | 'search' | 'inbox'
+      searchQuery: "",
       chests: [
         { id: 0, type: "Wooden", secondsLeft: 0, unlocked: true, rewardCoins: 350, rewardGems: 5 },
         { id: 1, type: "Silver", secondsLeft: 28800, unlocked: false, rewardCoins: 1200, rewardGems: 15 },
@@ -1121,7 +1015,8 @@
       ],
       match: null,
       roomRef: null,
-      roomListener: null
+      lastRoomSyncTs: 0,
+      shownInviteIds: new Set()
     };
 
     function formatNumber(n) {
@@ -1166,12 +1061,12 @@
       closeModal();
     });
 
-    // ==================== 6. AUTHENTICATION & PROFILE PERSISTENCE ====================
+    // ==================== 6. AUTH, DIRECTORY, FRIENDS & INVITES ====================
     const splashTips = [
       "Tip: Win exclusive rewards with Carrom Pass",
-      "Tip: Pull back further for maximum striker break power",
+      "Tip: Search friends by Name or ID and send live invites!",
       "Tip: In Carrom mode, cover the Red Queen with one of your pucks!",
-      "Tip: Upgrade Strikers in Equipment for better Aim & Force"
+      "Tip: Pull back further for high-speed Carrom powder breaks"
     ];
     let tipIdx = 0;
     setInterval(() => {
@@ -1198,8 +1093,6 @@
         gems: 2639,
         striker: "redline",
         pucks: "candy",
-        ownedStrikers: ["redline"],
-        ownedPucks: ["candy"],
         totalWinnings: 5400000,
         dailyStreak: 7,
         gamesWon: 459,
@@ -1207,7 +1100,9 @@
         winStreak: 7,
         bestStreak: 9,
         worldRank: "#674132",
-        countryRank: "#11772"
+        countryRank: "#11772",
+        online: true,
+        lastSeen: Date.now()
       };
     }
 
@@ -1216,7 +1111,8 @@
       try {
         const snap = await get(userRef);
         if (snap.exists()) {
-          state.profile = { ...createDefaultProfile(user.uid), ...snap.val() };
+          state.profile = { ...createDefaultProfile(user.uid), ...snap.val(), online: true, lastSeen: Date.now() };
+          await update(userRef, { online: true, lastSeen: Date.now() });
         } else {
           const defaultName = extra?.name || (user.email ? user.email.split("@")[0] : "wasana");
           state.profile = createDefaultProfile(
@@ -1231,6 +1127,7 @@
         console.warn("Firebase DB fallback profile used:", err);
         state.profile = createDefaultProfile(user.uid, extra?.name || "wasana", extra?.country || "LK", extra?.avatar || "pirate");
       }
+      startRealtimeListeners(user.uid);
       syncAllUI();
     }
 
@@ -1247,7 +1144,212 @@
       }
     }
 
-    // Auth Tabs
+    function startRealtimeListeners(uid) {
+      // 1. All registered players directory for Search & Add Friend
+      onValue(ref(db, "users"), (snap) => {
+        state.allUsers = snap.val() || {};
+        if (!document.getElementById("screen-friends").classList.contains("hidden")) {
+          renderFriendsScreen();
+        }
+      });
+
+      // 2. My Friends list
+      onValue(ref(db, `friends/${uid}`), (snap) => {
+        state.myFriendsIds = snap.val() || {};
+        if (!document.getElementById("screen-friends").classList.contains("hidden")) {
+          renderFriendsScreen();
+        }
+      });
+
+      // 3. Incoming Multiplayer Invites
+      onValue(ref(db, `invites/${uid}`), (snap) => {
+        const raw = snap.val() || {};
+        const list = Object.entries(raw)
+          .map(([id, val]) => ({ id, ...val }))
+          .filter((inv) => inv.status === "pending");
+        state.incomingInvites = list;
+        updateInviteBadges();
+
+        // Auto-show pop-up for brand new invite
+        const newest = list.find((inv) => !state.shownInviteIds.has(inv.id));
+        if (newest) {
+          state.shownInviteIds.add(newest.id);
+          showInvitePopup(newest);
+        }
+
+        if (!document.getElementById("screen-friends").classList.contains("hidden")) {
+          renderFriendsScreen();
+        }
+      });
+    }
+
+    function updateInviteBadges() {
+      const count = state.incomingInvites.length;
+      const lobbyBadge = document.getElementById("lobby-invite-badge");
+      const navBadge = document.getElementById("nav-friends-badge");
+      const inboxBadge = document.getElementById("friends-inbox-badge");
+
+      [lobbyBadge, navBadge, inboxBadge].forEach((el) => {
+        if (!el) return;
+        if (count > 0) {
+          el.textContent = String(count);
+          el.classList.remove("hidden");
+        } else {
+          el.classList.add("hidden");
+        }
+      });
+    }
+
+    function showInvitePopup(invite) {
+      sfx.playClick();
+      const av = AVATARS[invite.fromAvatar]?.emoji || "🏴‍☠️";
+      openModal(`
+        <div class="text-center space-y-3 py-2">
+          <div class="text-xs font-black uppercase tracking-wider text-emerald-300">🎮 Multiplayer Challenge!</div>
+          <div class="w-16 h-16 rounded-2xl bg-stone-900 border-2 border-amber-400 flex items-center justify-center text-3xl mx-auto shadow-lg">${av}</div>
+          <div>
+            <div class="font-game text-xl font-bold text-white">${invite.fromName}</div>
+            <div class="text-xs text-amber-200/80 mt-0.5">
+              Mode: <b class="uppercase text-amber-300">${invite.mode}</b> • Pot: <b class="text-amber-300">🪙 ${formatNumber(invite.reward || 400)}</b>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5 pt-1">
+            <button id="btn-decline-invite" class="py-2.5 rounded-xl bg-red-800 border border-red-400 font-game font-bold text-sm">
+              Decline
+            </button>
+            <button id="btn-accept-invite" class="py-2.5 rounded-xl btn-gloss-green font-game font-bold text-sm">
+              Accept & Play
+            </button>
+          </div>
+        </div>
+      `);
+
+      document.getElementById("btn-decline-invite").addEventListener("click", async () => {
+        sfx.playClick();
+        await update(ref(db, `invites/${state.user.uid}/${invite.id}`), { status: "declined" }).catch(() => {});
+        closeModal();
+      });
+
+      document.getElementById("btn-accept-invite").addEventListener("click", async () => {
+        sfx.playClick();
+        await update(ref(db, `invites/${state.user.uid}/${invite.id}`), { status: "accepted" }).catch(() => {});
+        await update(ref(db, `rooms/${invite.roomId}`), {
+          guestUid: state.user.uid,
+          guestName: state.profile.name,
+          guestAvatar: state.profile.avatar,
+          status: "playing"
+        }).catch(() => {});
+        closeModal();
+
+        const stageObj = STAGES.find((s) => s.id === invite.stageId) || STAGES[0];
+        launchMatch({
+          roomId: invite.roomId,
+          isBot: false,
+          role: "p2",
+          opponent: {
+            uid: invite.fromUid,
+            name: invite.fromName,
+            avatar: invite.fromAvatar || "pirate",
+            country: invite.fromCountry || "LK"
+          },
+          stage: stageObj,
+          mode: invite.mode || "disc"
+        });
+      });
+    }
+
+    async function sendMultiplayerInvite(targetPlayer) {
+      sfx.playClick();
+      if (targetPlayer.isBot) {
+        showScreen("lobby");
+        launchMatch({
+          roomId: "bot_room_" + Date.now(),
+          isBot: true,
+          role: "p1",
+          opponent: targetPlayer,
+          stage: state.selectedStage || STAGES[0],
+          mode: state.selectedMode || "disc"
+        });
+        return;
+      }
+
+      const stage = state.selectedStage || STAGES[0];
+      const mode = state.selectedMode || "disc";
+      const roomId = `room_${state.user.uid.slice(0, 6)}_${targetPlayer.uid.slice(0, 6)}_${Date.now()}`;
+      const rack = buildInitialRack(mode, stage);
+
+      try {
+        await set(ref(db, `rooms/${roomId}`), {
+          roomId,
+          mode,
+          stageId: stage.id,
+          pot: stage.reward,
+          hostUid: state.user.uid,
+          hostName: state.profile.name,
+          hostAvatar: state.profile.avatar,
+          guestUid: targetPlayer.uid,
+          guestName: targetPlayer.name,
+          guestAvatar: targetPlayer.avatar,
+          status: "waiting_accept",
+          turn: "p1",
+          p1Score: 0,
+          p2Score: 0,
+          strikerX: 300,
+          discs: rack.discs,
+          updatedAt: Date.now()
+        });
+
+        await push(ref(db, `invites/${targetPlayer.uid}`), {
+          fromUid: state.user.uid,
+          fromName: state.profile.name,
+          fromAvatar: state.profile.avatar,
+          fromCountry: state.profile.country,
+          roomId,
+          mode,
+          stageId: stage.id,
+          reward: stage.reward,
+          status: "pending",
+          sentAt: Date.now()
+        });
+      } catch (e) {
+        console.warn("Invite send error:", e);
+      }
+
+      openModal(`
+        <div class="text-center space-y-3 py-3">
+          <div class="text-4xl animate-bounce">📨</div>
+          <h3 class="font-game text-lg font-bold text-amber-300">Invite Sent to ${targetPlayer.name}!</h3>
+          <p id="invite-wait-status" class="text-xs text-amber-100/80 animate-pulse">Waiting for ${targetPlayer.name} to accept...</p>
+          <button id="btn-cancel-invite-wait" class="w-full py-2 rounded-xl bg-stone-800 border border-amber-400/40 text-xs font-bold">
+            Cancel
+          </button>
+        </div>
+      `);
+
+      const roomPath = ref(db, `rooms/${roomId}`);
+      const unsub = onValue(roomPath, (snap) => {
+        const data = snap.val();
+        if (data && data.status === "playing") {
+          off(roomPath);
+          closeModal();
+          launchMatch({
+            roomId,
+            isBot: false,
+            role: "p1",
+            opponent: targetPlayer,
+            stage,
+            mode
+          });
+        }
+      });
+
+      document.getElementById("btn-cancel-invite-wait").addEventListener("click", () => {
+        off(roomPath);
+        closeModal();
+      });
+    }
+
+    // Auth Tabs & Handlers
     let isSignupMode = false;
     const tabLogin = document.getElementById("tab-login");
     const tabSignup = document.getElementById("tab-signup");
@@ -1313,7 +1415,6 @@
         await loadOrCreateProfile(cred.user, { name: "wasana", country: "LK", avatar: "pirate" });
         showScreen("lobby");
       } catch (err) {
-        // Offline / restricted anonymous auth fallback
         state.user = { uid: "local_" + Date.now() };
         state.profile = createDefaultProfile(state.user.uid, "wasana", "LK", "pirate");
         syncAllUI();
@@ -1335,7 +1436,7 @@
         } else {
           showScreen("auth");
         }
-      }, 1300);
+      }, 1200);
     });
 
     // ==================== 7. LOBBY, CHESTS & NAVIGATION UI ====================
@@ -1428,7 +1529,6 @@
       });
     }
 
-    // Countdown tick for chests
     setInterval(() => {
       let changed = false;
       state.chests.forEach((c) => {
@@ -1442,7 +1542,6 @@
       }
     }, 1000);
 
-    // Lobby Buttons
     document.getElementById("btn-open-profile").addEventListener("click", () => {
       sfx.playClick();
       renderProfileScreen(state.profile, true);
@@ -1454,8 +1553,18 @@
       showScreen("lobby");
     });
 
+    document.getElementById("btn-inbox").addEventListener("click", () => {
+      sfx.playClick();
+      state.friendsTab = "inbox";
+      renderFriendsScreen();
+      showScreen("friends");
+    });
+
     document.getElementById("btn-logout").addEventListener("click", async () => {
       sfx.playClick();
+      if (state.user) {
+        await update(ref(db, `users/${state.user.uid}`), { online: false, lastSeen: Date.now() }).catch(() => {});
+      }
       await signOut(auth).catch(() => {});
       state.user = null;
       state.profile = null;
@@ -1496,20 +1605,9 @@
       });
     });
 
-    document.getElementById("btn-lobby-fs").addEventListener("click", () => {
-      sfx.playClick();
-      toggleFullScreen();
-    });
-
-    document.getElementById("btn-splash-fs").addEventListener("click", () => {
-      sfx.playClick();
-      toggleFullScreen();
-    });
-
-    document.getElementById("btn-game-fs").addEventListener("click", () => {
-      sfx.playClick();
-      toggleFullScreen();
-    });
+    document.getElementById("btn-lobby-fs").addEventListener("click", () => { sfx.playClick(); toggleFullScreen(); });
+    document.getElementById("btn-splash-fs").addEventListener("click", () => { sfx.playClick(); toggleFullScreen(); });
+    document.getElementById("btn-game-fs").addEventListener("click", () => { sfx.playClick(); toggleFullScreen(); });
 
     document.getElementById("btn-free-rewards").addEventListener("click", () => {
       sfx.playClick();
@@ -1551,8 +1649,11 @@
 
     document.getElementById("btn-leaderboards").addEventListener("click", () => {
       sfx.playClick();
-      const rows = [...SAMPLE_FRIENDS, state.profile]
+      const all = [...Object.values(state.allUsers), ...BOT_PROFILES, state.profile].filter(Boolean);
+      const unique = Array.from(new Map(all.map((u) => [u.uid, u])).values());
+      const rows = unique
         .sort((a, b) => (b.gamesWon || 0) - (a.gamesWon || 0))
+        .slice(0, 8)
         .map(
           (u, idx) => `
           <div class="flex items-center justify-between pill-dark px-3 py-2 rounded-xl text-xs">
@@ -1561,7 +1662,7 @@
               <span>${COUNTRIES[u.country]?.flag || "🇱🇰"}</span>
               <span class="font-bold">${u.name}</span>
             </div>
-            <span class="font-extrabold text-emerald-300">${u.gamesWon} Wins</span>
+            <span class="font-extrabold text-emerald-300">${u.gamesWon || 0} Wins</span>
           </div>`
         )
         .join("");
@@ -1575,21 +1676,18 @@
       b.addEventListener("click", () => {
         sfx.playClick();
         const type = b.dataset.add;
-        if (type === "coins") {
-          saveProfileUpdates({ coins: state.profile.coins + 2000 });
-        } else {
-          saveProfileUpdates({ gems: state.profile.gems + 50 });
-        }
+        if (type === "coins") saveProfileUpdates({ coins: state.profile.coins + 2000 });
+        else saveProfileUpdates({ gems: state.profile.gems + 50 });
       });
     });
 
-    // Bottom Nav Routing
     document.querySelectorAll(".nav-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         sfx.playClick();
         const nav = btn.dataset.nav;
         if (nav === "home") showScreen("lobby");
         else if (nav === "friends") {
+          state.friendsTab = "challenge";
           renderFriendsScreen();
           showScreen("friends");
         } else {
@@ -1667,7 +1765,7 @@
               <span class="font-game font-bold text-base text-amber-300">🔥 Strikers Fever</span>
               <span class="text-[10px] bg-red-600 px-2 py-0.5 rounded-full font-bold">3d 11h</span>
             </div>
-            <p class="text-xs text-amber-100/85">Win matches in Paris Stage or higher to unlock Legendary Striker shards!</p>
+            <p class="text-xs text-amber-100/85">Win live multiplayer matches in Paris Stage or higher to earn bonus coins & XP!</p>
           </div>
           <div class="wood-panel rounded-2xl p-3.5 space-y-2">
             <div class="flex justify-between items-center">
@@ -1708,7 +1806,7 @@
       }
     }
 
-    // ==================== 8. STAGE SELECTOR & MATCHMAKING ====================
+    // ==================== 8. STAGE SELECTOR & LIVE MATCHMAKING ====================
     document.querySelectorAll(".btn-select-mode").forEach((btn) => {
       btn.addEventListener("click", () => {
         sfx.playClick();
@@ -1739,7 +1837,6 @@
 
         return `
           <div class="snap-center shrink-0 w-[265px] flex flex-col items-center">
-            <!-- Landmark Header Crest -->
             <div class="relative z-10 -mb-6 flex flex-col items-center">
               <div class="text-4xl drop-shadow-lg">${st.icon}</div>
               <div class="px-5 py-1 rounded-2xl bg-gradient-to-b ${st.bannerBg} border-[3px] border-amber-300 shadow-xl text-center">
@@ -1748,7 +1845,6 @@
               </div>
             </div>
 
-            <!-- Stage Card Body -->
             <div class="w-full pt-8 pb-4 px-3.5 rounded-2xl bg-gradient-to-b ${st.gradient} border-2 border-amber-300/80 shadow-2xl flex flex-col items-center text-center">
               <div class="w-full py-1 rounded-lg bg-black/35 text-xs font-extrabold text-amber-200 mb-2">Rewards</div>
               <div class="grid grid-cols-4 gap-2 w-full mb-3">
@@ -1783,7 +1879,6 @@
               <div class="text-[11px] font-bold text-amber-100/90">Rules: ${ruleLabel}</div>
             </div>
 
-            <!-- Get x2 CP Ribbon -->
             <div class="-mt-2 px-5 py-1 rounded-b-xl bg-gradient-to-b from-yellow-300 to-amber-500 text-stone-950 text-center shadow-md">
               <div class="text-[11px] font-black leading-tight">Get x2 CP</div>
               <div class="text-[8px] font-bold">Ends in: 3d 11h</div>
@@ -1808,7 +1903,6 @@
       state.selectedStage = stage;
       await saveProfileUpdates({ coins: state.profile.coins - stage.entry });
 
-      const botOpponent = SAMPLE_FRIENDS[Math.floor(Math.random() * SAMPLE_FRIENDS.length)];
       openModal(`
         <div class="text-center py-4 space-y-3">
           <div class="font-game text-xl font-bold text-amber-300">${stage.name} ${stage.sub}</div>
@@ -1819,46 +1913,120 @@
             </div>
             <div class="font-game text-2xl font-black text-amber-400 animate-pulse">VS</div>
             <div class="flex flex-col items-center">
-              <div class="w-14 h-14 rounded-2xl bg-stone-900 border-2 border-amber-400 flex items-center justify-center text-3xl animate-bounce">🎲</div>
-              <span id="mm-opp-name" class="text-xs font-extrabold mt-1 text-amber-200">Searching...</span>
+              <div id="mm-opp-avatar" class="w-14 h-14 rounded-2xl bg-stone-900 border-2 border-amber-400 flex items-center justify-center text-3xl animate-bounce">🎲</div>
+              <span id="mm-opp-name" class="text-xs font-extrabold mt-1 text-amber-200">Finding rival...</span>
             </div>
           </div>
-          <div class="text-xs font-bold text-amber-100/80">Pot Prize: 🪙 ${formatNumber(stage.reward)}</div>
+          <div id="mm-status-text" class="text-[11px] font-bold text-amber-100/80">Matching online players in Firebase RTDB...</div>
         </div>
       `);
 
-      // Attempt quick Firebase RTDB queue match, with smooth fallback to AI rival so gameplay never stalls
-      const modeKey = `${state.selectedMode}_${stage.id}`;
-      const queueRef = ref(db, `matchmaking/${modeKey}/${state.user.uid}`);
+      const queueKey = `${state.selectedMode}_${stage.id}`;
+      const myQueueRef = ref(db, `matchmaking/${queueKey}/${state.user.uid}`);
+      const queuePoolRef = ref(db, `matchmaking/${queueKey}`);
+      let matched = false;
+
       try {
-        await set(queueRef, {
+        await set(myQueueRef, {
           uid: state.user.uid,
           name: state.profile.name,
           avatar: state.profile.avatar,
-          timestamp: Date.now()
+          country: state.profile.country,
+          joinedAt: Date.now()
         });
+
+        const poolSnap = await get(queuePoolRef);
+        const pool = poolSnap.val() || {};
+        const otherEntry = Object.values(pool).find((p) => p.uid !== state.user.uid);
+
+        if (otherEntry) {
+          matched = true;
+          const roomId = `mm_${otherEntry.uid.slice(0, 6)}_${state.user.uid.slice(0, 6)}_${Date.now()}`;
+          const rack = buildInitialRack(state.selectedMode, stage);
+          await set(ref(db, `rooms/${roomId}`), {
+            roomId,
+            mode: state.selectedMode,
+            stageId: stage.id,
+            pot: stage.reward,
+            hostUid: otherEntry.uid,
+            hostName: otherEntry.name,
+            hostAvatar: otherEntry.avatar || "ace",
+            guestUid: state.user.uid,
+            guestName: state.profile.name,
+            guestAvatar: state.profile.avatar,
+            status: "playing",
+            turn: "p1",
+            p1Score: 0,
+            p2Score: 0,
+            strikerX: 300,
+            discs: rack.discs,
+            updatedAt: Date.now()
+          });
+          await remove(myQueueRef);
+
+          document.getElementById("mm-opp-name").textContent = otherEntry.name;
+          document.getElementById("mm-opp-avatar").textContent = AVATARS[otherEntry.avatar]?.emoji || "🔥";
+          setTimeout(() => {
+            closeModal();
+            launchMatch({
+              roomId,
+              isBot: false,
+              role: "p2",
+              opponent: otherEntry,
+              stage,
+              mode: state.selectedMode
+            });
+          }, 500);
+        }
       } catch (_) {}
 
+      // Listen in case another player joins while we wait
+      const poolWatcher = onValue(queuePoolRef, (snap) => {
+        if (matched) return;
+        const pool = snap.val() || {};
+        const challenger = Object.values(pool).find((p) => p.uid !== state.user.uid && p.roomId);
+        if (challenger && challenger.roomId) {
+          matched = true;
+          off(queuePoolRef);
+          remove(myQueueRef).catch(() => {});
+          closeModal();
+          launchMatch({
+            roomId: challenger.roomId,
+            isBot: false,
+            role: "p2",
+            opponent: challenger,
+            stage,
+            mode: state.selectedMode
+          });
+        }
+      });
+
+      // Fallback to AI opponent after 2.2s if no live human is in queue
       setTimeout(async () => {
-        try {
-          await remove(queueRef);
-        } catch (_) {}
+        if (matched) return;
+        matched = true;
+        off(queuePoolRef);
+        await remove(myQueueRef).catch(() => {});
+        const botOpponent = BOT_PROFILES[Math.floor(Math.random() * BOT_PROFILES.length)];
         const oppEl = document.getElementById("mm-opp-name");
+        const avEl = document.getElementById("mm-opp-avatar");
         if (oppEl) oppEl.textContent = botOpponent.name;
+        if (avEl) avEl.textContent = AVATARS[botOpponent.avatar]?.emoji || "🔥";
         setTimeout(() => {
           closeModal();
           launchMatch({
-            roomId: "room_" + Date.now(),
+            roomId: "solo_" + Date.now(),
             isBot: true,
+            role: "p1",
             opponent: botOpponent,
             stage,
             mode: state.selectedMode
           });
-        }, 650);
-      }, 1200);
+        }, 550);
+      }, 2200);
     }
 
-    // ==================== 9. PROFILE & FRIENDS SCREENS ====================
+    // ==================== 9. PROFILE, SEARCH & FRIENDS SCREEN ====================
     function renderProfileScreen(prof, isSelf = true) {
       const av = AVATARS[prof.avatar] || AVATARS.pirate;
       const fr = FRAMES[prof.frame] || FRAMES.gold;
@@ -1870,7 +2038,6 @@
 
       const body = document.getElementById("profile-body");
       body.innerHTML = `
-        <!-- Header Identity Card -->
         <div class="wood-panel rounded-2xl p-3 flex items-center gap-3 relative">
           <div class="w-16 h-16 rounded-2xl p-0.5 bg-gradient-to-b ${fr.border} shrink-0 relative">
             <div class="w-full h-full rounded-[14px] bg-stone-900 flex items-center justify-center text-3xl">${av.emoji}</div>
@@ -1894,7 +2061,6 @@
           </div>
         </div>
 
-        <!-- Tabs: Info / Avatars / Frames -->
         <div class="grid grid-cols-3 gap-1.5 wood-panel rounded-xl p-1 text-xs font-extrabold">
           <button id="ptab-info" class="py-1.5 rounded-lg bg-amber-500 text-stone-950">Info</button>
           <button id="ptab-avatars" class="py-1.5 rounded-lg text-amber-200">Avatars</button>
@@ -1902,13 +2068,11 @@
         </div>
 
         <div id="profile-tab-content" class="space-y-2.5">
-          <!-- No Club Slot -->
           <div class="wood-panel rounded-xl px-3.5 py-2.5 flex items-center gap-3">
             <div class="w-9 h-9 rounded-full border-2 border-dashed border-amber-300/50 flex items-center justify-center text-xs text-amber-200/60">+</div>
             <span class="font-extrabold text-xs text-amber-100">No Club</span>
           </div>
 
-          <!-- Equipped Striker & Pucks Grid -->
           <div class="grid grid-cols-2 gap-2.5">
             <div class="wood-panel rounded-xl p-2.5 flex flex-col items-center text-center">
               <div class="font-extrabold text-xs text-white">${striker.name}</div>
@@ -1927,18 +2091,11 @@
               <div class="font-extrabold text-xs text-white">${pucks.name}</div>
               <div class="text-[9px] font-black text-purple-300 mb-2">${pucks.rarity}</div>
               <div class="grid grid-cols-3 gap-1">
-                ${Array(6)
-                  .fill(0)
-                  .map(
-                    () =>
-                      `<span class="w-4 h-4 rounded-full border border-white inline-block" style="background:${pucks.p1Primary}"></span>`
-                  )
-                  .join("")}
+                ${Array(6).fill(0).map(() => `<span class="w-4 h-4 rounded-full border border-white inline-block" style="background:${pucks.p1Primary}"></span>`).join("")}
               </div>
             </div>
           </div>
 
-          <!-- Medals & Album Tokens -->
           <div class="grid grid-cols-2 gap-2.5">
             <div class="wood-panel rounded-xl p-2.5 flex flex-col items-center">
               <span class="text-[11px] font-extrabold text-amber-100 mb-1.5">Medals</span>
@@ -1950,7 +2107,6 @@
             </div>
           </div>
 
-          <!-- Total Winnings & Daily Streak -->
           <div class="wood-panel rounded-xl py-2 px-3 text-center font-extrabold text-xs text-amber-100">
             Total Winnings: <span class="text-amber-300">${typeof prof.totalWinnings === "number" ? formatShortCoins(prof.totalWinnings) : prof.totalWinnings}</span> 🪙
           </div>
@@ -1958,7 +2114,6 @@
             Daily Streak: <span class="text-orange-400">${prof.dailyStreak}</span> 🔥
           </div>
 
-          <!-- Detailed Match Stats -->
           <div class="wood-panel rounded-xl p-3 text-[11px] font-bold text-amber-100/90 space-y-1">
             <div>Games Won: <span class="text-white">${prof.gamesWon} out of ${prof.gamesPlayed}</span></div>
             <div>Win Rate: <span class="text-emerald-300">${winRate}%</span></div>
@@ -1971,45 +2126,36 @@
       `;
 
       if (isSelf) {
-        const editBtn = document.getElementById("btn-edit-name");
-        if (editBtn) {
-          editBtn.addEventListener("click", () => {
-            sfx.playClick();
-            openModal(`
-              <div class="space-y-3">
-                <h3 class="font-game text-lg font-bold text-amber-300">Edit Profile</h3>
-                <input id="edit-name-input" type="text" maxlength="16" value="${prof.name}" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-amber-400/50 text-sm text-white" />
-                <select id="edit-country-input" class="w-full px-3 py-2 rounded-xl bg-stone-900 border border-amber-400/50 text-xs text-white">
-                  ${Object.entries(COUNTRIES)
-                    .map(([code, c]) => `<option value="${code}" ${code === prof.country ? "selected" : ""}>${c.flag} ${c.name}</option>`)
-                    .join("")}
-                </select>
-                <button id="btn-save-profile-edit" class="w-full py-2 rounded-xl btn-gloss-green font-game font-bold text-sm">Save Changes</button>
-              </div>
-            `);
-            document.getElementById("btn-save-profile-edit").addEventListener("click", () => {
-              const newName = document.getElementById("edit-name-input").value.trim() || prof.name;
-              const newCountry = document.getElementById("edit-country-input").value;
-              saveProfileUpdates({ name: newName, country: newCountry });
-              closeModal();
-              renderProfileScreen(state.profile, true);
-            });
+        document.getElementById("btn-edit-name")?.addEventListener("click", () => {
+          sfx.playClick();
+          openModal(`
+            <div class="space-y-3">
+              <h3 class="font-game text-lg font-bold text-amber-300">Edit Profile</h3>
+              <input id="edit-name-input" type="text" maxlength="16" value="${prof.name}" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-amber-400/50 text-sm text-white" />
+              <select id="edit-country-input" class="w-full px-3 py-2 rounded-xl bg-stone-900 border border-amber-400/50 text-xs text-white">
+                ${Object.entries(COUNTRIES).map(([code, c]) => `<option value="${code}" ${code === prof.country ? "selected" : ""}>${c.flag} ${c.name}</option>`).join("")}
+              </select>
+              <button id="btn-save-profile-edit" class="w-full py-2 rounded-xl btn-gloss-green font-game font-bold text-sm">Save Changes</button>
+            </div>
+          `);
+          document.getElementById("btn-save-profile-edit").addEventListener("click", () => {
+            const newName = document.getElementById("edit-name-input").value.trim() || prof.name;
+            const newCountry = document.getElementById("edit-country-input").value;
+            saveProfileUpdates({ name: newName, country: newCountry });
+            closeModal();
+            renderProfileScreen(state.profile, true);
           });
-        }
+        });
 
-        document.getElementById("ptab-avatars").addEventListener("click", () => {
+        document.getElementById("ptab-avatars")?.addEventListener("click", () => {
           sfx.playClick();
           document.getElementById("profile-tab-content").innerHTML = `
             <div class="grid grid-cols-3 gap-2.5">
-              ${Object.entries(AVATARS)
-                .map(
-                  ([key, a]) => `
+              ${Object.entries(AVATARS).map(([key, a]) => `
                 <button data-pick-avatar="${key}" class="wood-panel rounded-xl p-3 flex flex-col items-center ${prof.avatar === key ? "ring-2 ring-amber-300" : ""}">
                   <span class="text-3xl mb-1">${a.emoji}</span>
                   <span class="text-[10px] font-bold">${a.label}</span>
-                </button>`
-                )
-                .join("")}
+                </button>`).join("")}
             </div>`;
           document.querySelectorAll("[data-pick-avatar]").forEach((b) => {
             b.addEventListener("click", () => {
@@ -2020,21 +2166,17 @@
           });
         });
 
-        document.getElementById("ptab-frames").addEventListener("click", () => {
+        document.getElementById("ptab-frames")?.addEventListener("click", () => {
           sfx.playClick();
           document.getElementById("profile-tab-content").innerHTML = `
             <div class="grid grid-cols-2 gap-2.5">
-              ${Object.entries(FRAMES)
-                .map(
-                  ([key, f]) => `
+              ${Object.entries(FRAMES).map(([key, f]) => `
                 <button data-pick-frame="${key}" class="wood-panel rounded-xl p-3 flex flex-col items-center ${prof.frame === key ? "ring-2 ring-amber-300" : ""}">
                   <div class="w-12 h-12 rounded-xl p-1 bg-gradient-to-b ${f.border} mb-1.5">
                     <div class="w-full h-full rounded-lg bg-stone-900 flex items-center justify-center text-xl">${av.emoji}</div>
                   </div>
                   <span class="text-[11px] font-bold">${f.name}</span>
-                </button>`
-                )
-                .join("")}
+                </button>`).join("")}
             </div>`;
           document.querySelectorAll("[data-pick-frame]").forEach((b) => {
             b.addEventListener("click", () => {
@@ -2045,67 +2187,180 @@
           });
         });
 
-        document.getElementById("ptab-info").addEventListener("click", () => {
+        document.getElementById("ptab-info")?.addEventListener("click", () => {
           sfx.playClick();
           renderProfileScreen(state.profile, true);
         });
       }
     }
 
-    // Friends & Private Room Screen
+    // Friends Tabs & Search
+    const ftabChallenge = document.getElementById("ftab-challenge");
+    const ftabGifts = document.getElementById("ftab-gifts");
+    const ftabInbox = document.getElementById("ftab-inbox");
+    const searchInput = document.getElementById("friend-search-input");
+
+    function setFriendsTabStyle(active) {
+      ftabChallenge.className = `py-1.5 rounded-lg ${active === "challenge" ? "bg-amber-500 text-stone-950" : "text-amber-200"}`;
+      ftabGifts.className = `py-1.5 rounded-lg ${active === "search" ? "bg-amber-500 text-stone-950" : "text-amber-200"}`;
+      ftabInbox.className = `py-1.5 rounded-lg relative ${active === "inbox" ? "bg-amber-500 text-stone-950" : "text-amber-200"}`;
+      document.getElementById("friends-search-bar").classList.toggle("hidden", active === "inbox");
+    }
+
+    ftabChallenge.addEventListener("click", () => {
+      sfx.playClick();
+      state.friendsTab = "challenge";
+      setFriendsTabStyle("challenge");
+      renderFriendsScreen();
+    });
+
+    ftabGifts.addEventListener("click", () => {
+      sfx.playClick();
+      state.friendsTab = "search";
+      setFriendsTabStyle("search");
+      renderFriendsScreen();
+    });
+
+    ftabInbox.addEventListener("click", () => {
+      sfx.playClick();
+      state.friendsTab = "inbox";
+      setFriendsTabStyle("inbox");
+      renderFriendsScreen();
+    });
+
+    searchInput.addEventListener("input", (e) => {
+      state.searchQuery = e.target.value.trim().toLowerCase();
+      renderFriendsScreen();
+    });
+
     document.getElementById("btn-friends-back").addEventListener("click", () => {
       sfx.playClick();
       showScreen("lobby");
     });
 
     function renderFriendsScreen() {
+      setFriendsTabStyle(state.friendsTab);
       const container = document.getElementById("friends-list-container");
-      container.innerHTML = SAMPLE_FRIENDS.map((f) => {
+      const myUid = state.user?.uid;
+
+      if (state.friendsTab === "inbox") {
+        if (!state.incomingInvites.length) {
+          container.innerHTML = `<div class="wood-panel rounded-xl p-6 text-center text-xs text-amber-200/80">No pending match invites right now.</div>`;
+          return;
+        }
+        container.innerHTML = state.incomingInvites.map((inv) => {
+          const av = AVATARS[inv.fromAvatar]?.emoji || "🏴‍☠️";
+          return `
+            <div class="wood-panel rounded-xl p-3 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <div class="w-11 h-11 rounded-xl bg-stone-900 border-2 border-amber-400 flex items-center justify-center text-2xl">${av}</div>
+                <div>
+                  <div class="font-extrabold text-sm text-white">${inv.fromName}</div>
+                  <div class="text-[10px] text-emerald-300 font-bold uppercase">Invited you • ${inv.mode}</div>
+                </div>
+              </div>
+              <div class="flex gap-1.5">
+                <button data-inv-accept="${inv.id}" class="px-3 py-1.5 rounded-xl btn-gloss-green font-game font-bold text-xs">Accept</button>
+                <button data-inv-decline="${inv.id}" class="px-2.5 py-1.5 rounded-xl bg-red-800 border border-red-400 font-bold text-xs">✕</button>
+              </div>
+            </div>`;
+        }).join("");
+
+        container.querySelectorAll("[data-inv-accept]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const inv = state.incomingInvites.find((x) => x.id === btn.dataset.invAccept);
+            if (inv) showInvitePopup(inv);
+          });
+        });
+        container.querySelectorAll("[data-inv-decline]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            sfx.playClick();
+            await update(ref(db, `invites/${myUid}/${btn.dataset.invDecline}`), { status: "declined" }).catch(() => {});
+          });
+        });
+        return;
+      }
+
+      // Combine real Firebase RTDB users + bots
+      const realUsers = Object.values(state.allUsers || {}).filter((u) => u && u.uid && u.uid !== myUid);
+      const combined = [...realUsers, ...BOT_PROFILES];
+      const uniquePlayers = Array.from(new Map(combined.map((p) => [p.uid, p])).values());
+
+      const filtered = uniquePlayers.filter((p) => {
+        const isAdded = Boolean(state.myFriendsIds && state.myFriendsIds[p.uid]);
+        if (state.friendsTab === "challenge" && !state.searchQuery) {
+          return isAdded || p.isBot;
+        }
+        if (!state.searchQuery) return true;
+        return (
+          (p.name || "").toLowerCase().includes(state.searchQuery) ||
+          (p.playerId || "").toLowerCase().includes(state.searchQuery)
+        );
+      });
+
+      if (!filtered.length) {
+        container.innerHTML = `<div class="wood-panel rounded-xl p-5 text-center text-xs text-amber-200/80">No players found. Switch to "Search & Add" to browse online players!</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map((f) => {
         const av = AVATARS[f.avatar] || AVATARS.ace;
         const fr = FRAMES[f.frame] || FRAMES.gold;
+        const isAdded = Boolean(state.myFriendsIds && state.myFriendsIds[f.uid]);
+
         return `
           <div class="wood-panel rounded-xl p-2.5 flex items-center justify-between gap-2">
-            <button data-inspect-friend="${f.uid}" class="flex items-center gap-2.5 text-left flex-1 min-w-0">
+            <button data-inspect-player="${f.uid}" class="flex items-center gap-2.5 text-left flex-1 min-w-0">
               <div class="w-11 h-11 rounded-xl p-0.5 bg-gradient-to-b ${fr.border} shrink-0 relative">
                 <div class="w-full h-full rounded-[10px] bg-stone-900 flex items-center justify-center text-xl">${av.emoji}</div>
-                <span class="absolute -bottom-1 -right-1 px-1 rounded bg-sky-600 text-[9px] font-black">${f.level}</span>
+                <span class="absolute -bottom-1 -right-1 px-1 rounded bg-sky-600 text-[9px] font-black">${f.level || 20}</span>
               </div>
               <div class="min-w-0">
                 <div class="font-extrabold text-sm text-white truncate">${f.name}</div>
-                <div class="text-[10px] font-bold ${f.online ? "text-emerald-300" : "text-amber-200/60"}">
-                  ${f.online ? "● Online" : "○ Offline"}
+                <div class="text-[9px] text-amber-200/70 truncate">ID: ${f.playerId || f.uid.slice(0, 8)}</div>
+                <div class="text-[10px] font-bold ${f.online !== false ? "text-emerald-300" : "text-amber-200/60"}">
+                  ${f.online !== false ? "● Online" : "○ Offline"} ${f.isBot ? "• AI" : "• Live"}
                 </div>
               </div>
             </button>
-            <button data-challenge-friend="${f.uid}" class="px-3.5 py-2 rounded-xl btn-gloss-green font-game font-bold text-xs">
-              Challenge
-            </button>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${
+                !isAdded && !f.isBot
+                  ? `<button data-add-friend="${f.uid}" class="px-2.5 py-2 rounded-xl bg-sky-600 border border-sky-300 font-extrabold text-[10px] active:scale-95">+ Add</button>`
+                  : ""
+              }
+              <button data-challenge-player="${f.uid}" class="px-3 py-2 rounded-xl btn-gloss-green font-game font-bold text-xs active:scale-95">
+                Challenge
+              </button>
+            </div>
           </div>
         `;
       }).join("");
 
-      container.querySelectorAll("[data-inspect-friend]").forEach((btn) => {
+      container.querySelectorAll("[data-inspect-player]").forEach((btn) => {
         btn.addEventListener("click", () => {
           sfx.playClick();
-          const friend = SAMPLE_FRIENDS.find((x) => x.uid === btn.dataset.inspectFriend);
-          if (friend) openFriendProfilePopup(friend);
+          const player = uniquePlayers.find((x) => x.uid === btn.dataset.inspectPlayer);
+          if (player) openFriendProfilePopup(player);
         });
       });
 
-      container.querySelectorAll("[data-challenge-friend]").forEach((btn) => {
-        btn.addEventListener("click", () => {
+      container.querySelectorAll("[data-add-friend]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
           sfx.playClick();
-          const friend = SAMPLE_FRIENDS.find((x) => x.uid === btn.dataset.challengeFriend);
-          if (friend) {
-            showScreen("lobby");
-            launchMatch({
-              roomId: "friend_" + Date.now(),
-              isBot: true,
-              opponent: friend,
-              stage: STAGES[0],
-              mode: "disc"
-            });
+          const targetUid = btn.dataset.addFriend;
+          if (myUid) {
+            await set(ref(db, `friends/${myUid}/${targetUid}`), { addedAt: Date.now() }).catch(() => {});
           }
+          renderFriendsScreen();
+        });
+      });
+
+      container.querySelectorAll("[data-challenge-player]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const player = uniquePlayers.find((x) => x.uid === btn.dataset.challengePlayer);
+          if (player) sendMultiplayerInvite(player);
         });
       });
     }
@@ -2128,8 +2383,8 @@
                 <span class="text-base">${country.flag}</span>
                 <span class="font-extrabold text-base text-white">${friend.name}</span>
               </div>
-              <div class="text-[10px] text-amber-200/80">ID: ${friend.playerId}</div>
-              <div class="text-xs font-extrabold text-amber-300">Rank: ${friend.rank} • ⭐${friend.level}</div>
+              <div class="text-[10px] text-amber-200/80">ID: ${friend.playerId || friend.uid}</div>
+              <div class="text-xs font-extrabold text-amber-300">Rank: ${friend.rank || "Guru"} • ⭐${friend.level || 23}</div>
             </div>
           </div>
 
@@ -2146,26 +2401,44 @@
             </div>
           </div>
 
-          <div class="pill-dark rounded-xl py-1.5 text-center text-xs font-extrabold text-amber-200">
-            Total Winnings: ${friend.totalWinnings} 🪙 • Streak: ${friend.dailyStreak} 🔥
-          </div>
+          <button id="btn-popup-invite" class="w-full py-2 rounded-xl btn-gloss-green font-game font-bold text-xs">
+            Send Multiplayer Invite
+          </button>
         </div>
       `);
+
+      document.getElementById("btn-popup-invite").addEventListener("click", () => {
+        closeModal();
+        sendMultiplayerInvite(friend);
+      });
     }
 
-    // Create & Join Private Room via Firebase Realtime Database
+    // Create & Join Private Room via Firebase RTDB
     document.getElementById("btn-create-room").addEventListener("click", async () => {
       sfx.playClick();
       const code = String(Math.floor(100000 + Math.random() * 899999));
+      const stage = state.selectedStage || STAGES[0];
+      const mode = state.selectedMode || "disc";
+      const rack = buildInitialRack(mode, stage);
       const roomPath = ref(db, `rooms/${code}`);
+
       try {
         await set(roomPath, {
           code,
+          roomId: code,
+          mode,
+          stageId: stage.id,
+          pot: stage.reward,
           hostUid: state.user.uid,
           hostName: state.profile.name,
           hostAvatar: state.profile.avatar,
           guestUid: null,
           status: "waiting",
+          turn: "p1",
+          p1Score: 0,
+          p2Score: 0,
+          strikerX: 300,
+          discs: rack.discs,
           createdAt: Date.now()
         });
       } catch (_) {}
@@ -2179,7 +2452,7 @@
           </div>
           <div class="text-[11px] text-amber-200 animate-pulse">Waiting for friend to join...</div>
           <button id="btn-start-private-now" class="w-full py-2 rounded-xl btn-gloss-green font-game font-bold text-xs">
-            Start Practice Match Now
+            Play vs AI Now
           </button>
         </div>
       `);
@@ -2192,10 +2465,10 @@
           launchMatch({
             roomId: code,
             isBot: false,
-            isHost: true,
-            opponent: { name: data.guestName || "Friend", avatar: data.guestAvatar || "ace" },
-            stage: STAGES[0],
-            mode: "disc"
+            role: "p1",
+            opponent: { uid: data.guestUid, name: data.guestName || "Friend", avatar: data.guestAvatar || "ace" },
+            stage,
+            mode
           });
         }
       });
@@ -2206,9 +2479,10 @@
         launchMatch({
           roomId: code,
           isBot: true,
-          opponent: SAMPLE_FRIENDS[0],
-          stage: STAGES[0],
-          mode: "disc"
+          role: "p1",
+          opponent: BOT_PROFILES[0],
+          stage,
+          mode
         });
       });
     });
@@ -2239,17 +2513,18 @@
           launchMatch({
             roomId: code,
             isBot: false,
-            isHost: false,
-            opponent: { name: data.hostName || "Host", avatar: data.hostAvatar || "pirate" },
-            stage: STAGES[0],
-            mode: "disc"
+            role: "p2",
+            opponent: { uid: data.hostUid, name: data.hostName || "Host", avatar: data.hostAvatar || "pirate" },
+            stage: STAGES.find((s) => s.id === data.stageId) || STAGES[0],
+            mode: data.mode || "disc"
           });
         } else {
           closeModal();
           launchMatch({
             roomId: code,
             isBot: true,
-            opponent: SAMPLE_FRIENDS[1],
+            role: "p1",
+            opponent: BOT_PROFILES[1],
             stage: STAGES[0],
             mode: "disc"
           });
@@ -2257,11 +2532,10 @@
       });
     });
 
-    // ==================== 10. 2D CARROM PHYSICS & CANVAS ENGINE ====================
+    // ==================== 10. SHARED BOARD PHYSICS & REAL-TIME SYNC ====================
     const canvas = document.getElementById("carrom-canvas");
     const ctx = canvas.getContext("2d");
 
-    // Logical board coordinates: 600 x 600
     const BOARD_SIZE = 600;
     const RAIL_W = 36;
     const PLAY_MIN = RAIL_W;
@@ -2309,7 +2583,6 @@
         discs.push({ id: "queen", type: "queen", x: cx, y: cy, vx: 0, vy: 0, r: PUCK_R, pocketed: false });
       }
 
-      // Inner ring (6 pucks) + Outer ring (12 pucks)
       const ring1Dist = PUCK_R * 2.06;
       const ring2Dist = PUCK_R * 4.12;
       let p1Added = 0;
@@ -2354,7 +2627,27 @@
       return { discs, totalPerPlayer: countPerSide };
     }
 
-    function launchMatch({ roomId, isBot, opponent, stage, mode }) {
+    // Convert logical board coords to local viewer coords (p2 sees board flipped 180 deg)
+    function toLocalCoord(x, y) {
+      if (state.match?.role === "p2") {
+        return { x: BOARD_SIZE - x, y: BOARD_SIZE - y };
+      }
+      return { x, y };
+    }
+
+    function toLogicalCoord(lx, ly) {
+      if (state.match?.role === "p2") {
+        return { x: BOARD_SIZE - lx, y: BOARD_SIZE - ly };
+      }
+      return { x: lx, y: ly };
+    }
+
+    function launchMatch({ roomId, isBot, role = "p1", opponent, stage, mode }) {
+      if (state.roomRef) {
+        off(state.roomRef);
+        state.roomRef = null;
+      }
+
       showScreen("game");
       resizeCanvas();
 
@@ -2365,6 +2658,7 @@
       state.match = {
         roomId,
         isBot,
+        role, // 'p1' (host/bottom) | 'p2' (guest/top)
         opponent,
         stage,
         mode,
@@ -2379,8 +2673,8 @@
           vy: 0,
           r: STRIKER_R
         },
-        turn: "p1", // 'p1' | 'p2'
-        phase: "aim", // 'aim' | 'moving' | 'gameover'
+        turn: "p1",
+        phase: "aim",
         isDraggingStriker: false,
         isAiming: false,
         aimAngle: -Math.PI / 2,
@@ -2389,38 +2683,104 @@
         p2Score: 0,
         p1PottedThisTurn: false,
         strikerFouledThisTurn: false,
-        queenPendingCover: false
+        queenPendingCover: false,
+        chat: null
       };
 
-      // Update Game HUD
       document.getElementById("hud-p1-avatar").textContent = AVATARS[state.profile.avatar]?.emoji || "🏴‍☠️";
       document.getElementById("hud-p1-name").textContent = state.profile.name;
       document.getElementById("hud-p2-avatar").textContent = AVATARS[opponent.avatar]?.emoji || "🔥";
       document.getElementById("hud-p2-name").textContent = opponent.name;
       document.getElementById("hud-pot-coins").textContent = formatNumber(stage.reward);
-      document.getElementById("hud-room-badge").textContent = `${stage.name} ${stage.sub.toUpperCase()}`;
+      document.getElementById("hud-room-badge").textContent = `${stage.name} ${stage.sub.toUpperCase()} • ${role.toUpperCase()}`;
       document.getElementById("hud-p1-puck-icon").style.background = p1Style.p1Primary;
       document.getElementById("hud-rule-banner").textContent =
         mode === "freestyle" ? "Score 160 points to win the match!" : "Pot all your pucks to win the match";
 
-      updateGameHUD();
       resetStrikerForTurn("p1");
+
+      // Subscribe to live room updates for real-time multiplayer
+      if (!isBot && roomId) {
+        const rRef = ref(db, `rooms/${roomId}`);
+        state.roomRef = rRef;
+        onValue(rRef, (snap) => {
+          const remote = snap.val();
+          const m = state.match;
+          if (!remote || !m || remote.senderUid === state.user?.uid) return;
+
+          if (Array.isArray(remote.discs)) {
+            m.discs = remote.discs;
+          }
+          if (typeof remote.p1Score === "number") m.p1Score = remote.p1Score;
+          if (typeof remote.p2Score === "number") m.p2Score = remote.p2Score;
+
+          if (remote.shot) {
+            m.striker.x = remote.shot.sx;
+            m.striker.y = remote.shot.sy;
+            m.striker.vx = remote.shot.svx;
+            m.striker.vy = remote.shot.svy;
+            m.phase = "moving";
+            sfx.playCollision(0.9);
+          } else if (remote.strikerX !== undefined && m.phase === "aim" && m.turn !== m.role) {
+            m.striker.x = remote.strikerX;
+            updateSliderThumbFromStriker();
+          }
+
+          if (remote.turn && m.phase === "aim") {
+            m.turn = remote.turn;
+            const targetY = m.turn === "p1" ? BASELINE_Y_BOTTOM : BASELINE_Y_TOP;
+            m.striker.y = targetY;
+            m.striker.vx = 0;
+            m.striker.vy = 0;
+            updateSliderThumbFromStriker();
+          }
+
+          if (remote.chat && remote.chat.ts > (m.lastChatTs || 0)) {
+            m.lastChatTs = remote.chat.ts;
+            const b2 = document.getElementById("chat-bubble-p2");
+            b2.textContent = remote.chat.text;
+            b2.classList.remove("hidden");
+            setTimeout(() => b2.classList.add("hidden"), 2500);
+          }
+
+          updateGameHUD();
+        });
+      }
 
       if (animFrameId) cancelAnimationFrame(animFrameId);
       gameLoop();
     }
 
+    function pushRoomState(extra = {}) {
+      const m = state.match;
+      if (!m || m.isBot || !state.roomRef) return;
+      update(state.roomRef, {
+        senderUid: state.user?.uid || "local",
+        turn: m.turn,
+        p1Score: m.p1Score,
+        p2Score: m.p2Score,
+        strikerX: m.striker.x,
+        discs: m.discs,
+        updatedAt: Date.now(),
+        ...extra
+      }).catch(() => {});
+    }
+
     function updateGameHUD() {
       const m = state.match;
       if (!m) return;
-      document.getElementById("hud-p1-score").textContent = m.p1Score;
-      document.getElementById("hud-p2-score").textContent = m.p2Score;
+      const myScore = m.role === "p1" ? m.p1Score : m.p2Score;
+      const oppScore = m.role === "p1" ? m.p2Score : m.p1Score;
+
+      document.getElementById("hud-p1-score").textContent = myScore;
+      document.getElementById("hud-p2-score").textContent = oppScore;
 
       const p1Dot = document.getElementById("hud-p1-turn-dot");
       const p2Dot = document.getElementById("hud-p2-turn-dot");
       const turnBanner = document.getElementById("hud-turn-banner");
+      const isMyTurn = m.turn === m.role;
 
-      if (m.turn === "p1") {
+      if (isMyTurn) {
         p1Dot.classList.remove("hidden");
         p2Dot.classList.add("hidden");
         turnBanner.textContent = "It's your turn — Drag & pull to shoot";
@@ -2443,7 +2803,6 @@
 
       const targetY = who === "p1" ? BASELINE_Y_BOTTOM : BASELINE_Y_TOP;
       let candidateX = 300;
-      // Avoid overlapping any active puck on baseline
       for (let offset = 0; offset <= 150; offset += 16) {
         const tries = [300 + offset, 300 - offset];
         const valid = tries.find(
@@ -2466,7 +2825,7 @@
       updateGameHUD();
 
       if (who === "p2" && m.isBot) {
-        setTimeout(() => executeBotShot(), 1100);
+        setTimeout(() => executeBotShot(), 1000);
       }
     }
 
@@ -2474,20 +2833,17 @@
       const m = state.match;
       if (!m || m.phase !== "aim" || m.turn !== "p2") return;
 
-      // Bot picks a target puck (p2 or queen)
       const targets = m.discs.filter((d) => !d.pocketed && (d.type === "p2" || d.type === "queen"));
       const target = targets[Math.floor(Math.random() * targets.length)] || m.discs.find((d) => !d.pocketed);
       if (!target) return;
 
-      // Slide striker to a good angle
       const desiredX = Math.max(BASELINE_X_MIN, Math.min(BASELINE_X_MAX, target.x + (Math.random() * 80 - 40)));
       m.striker.x = desiredX;
       updateSliderThumbFromStriker();
 
       const dx = target.x - m.striker.x;
       const dy = target.y - m.striker.y;
-      const jitter = (Math.random() - 0.5) * 0.08;
-      const angle = Math.atan2(dy, dx) + jitter;
+      const angle = Math.atan2(dy, dx) + (Math.random() - 0.5) * 0.08;
       const speed = 34 + Math.random() * 12;
 
       m.striker.vx = Math.cos(angle) * speed;
@@ -2496,13 +2852,14 @@
       sfx.playCollision(0.95);
     }
 
-    // Slider & Canvas Pointer Controls
+    // Slider & Canvas Controls (Respecting p1/p2 perspective)
     const sliderTrack = document.getElementById("striker-slider-track");
     const sliderThumb = document.getElementById("striker-slider-thumb");
 
     function updateSliderThumbFromStriker() {
       if (!state.match) return;
-      const ratio = (state.match.striker.x - BASELINE_X_MIN) / (BASELINE_X_MAX - BASELINE_X_MIN);
+      const localSt = toLocalCoord(state.match.striker.x, state.match.striker.y);
+      const ratio = (localSt.x - BASELINE_X_MIN) / (BASELINE_X_MAX - BASELINE_X_MIN);
       const clamped = Math.max(0, Math.min(1, ratio));
       sliderThumb.style.left = `calc(${clamped * 100}% - 14px)`;
     }
@@ -2510,15 +2867,18 @@
     let slidingBar = false;
     function handleSliderMove(clientX) {
       const m = state.match;
-      if (!m || m.phase !== "aim" || m.turn !== "p1") return;
+      if (!m || m.phase !== "aim" || m.turn !== m.role) return;
       const rect = sliderTrack.getBoundingClientRect();
       const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-      const newX = BASELINE_X_MIN + ratio * (BASELINE_X_MAX - BASELINE_X_MIN);
-      // Prevent placing striker on top of a puck
-      const blocked = m.discs.some((d) => !d.pocketed && Math.hypot(d.x - newX, d.y - m.striker.y) < d.r + STRIKER_R);
+      const localX = BASELINE_X_MIN + ratio * (BASELINE_X_MAX - BASELINE_X_MIN);
+      const localY = BASELINE_Y_BOTTOM;
+      const logical = toLogicalCoord(localX, localY);
+
+      const blocked = m.discs.some((d) => !d.pocketed && Math.hypot(d.x - logical.x, d.y - logical.y) < d.r + STRIKER_R);
       if (!blocked) {
-        m.striker.x = newX;
+        m.striker.x = logical.x;
         updateSliderThumbFromStriker();
+        pushRoomState({ shot: null });
       }
     }
 
@@ -2533,75 +2893,102 @@
       slidingBar = false;
     });
 
-    function clientToBoard(clientX, clientY) {
+    function clientToLocalBoard(clientX, clientY) {
       const rect = canvas.getBoundingClientRect();
-      const x = ((clientX - rect.left) / rect.width) * BOARD_SIZE;
-      const y = ((clientY - rect.top) / rect.height) * BOARD_SIZE;
-      return { x, y };
+      const lx = ((clientX - rect.left) / rect.width) * BOARD_SIZE;
+      const ly = ((clientY - rect.top) / rect.height) * BOARD_SIZE;
+      return { lx, ly };
     }
 
     canvas.addEventListener("pointerdown", (e) => {
       const m = state.match;
-      if (!m || m.phase !== "aim" || m.turn !== "p1") return;
+      if (!m || m.phase !== "aim" || m.turn !== m.role) return;
       sfx.init();
-      const pt = clientToBoard(e.clientX, e.clientY);
-      const dist = Math.hypot(pt.x - m.striker.x, pt.y - m.striker.y);
+      const { lx, ly } = clientToLocalBoard(e.clientX, e.clientY);
+      const localSt = toLocalCoord(m.striker.x, m.striker.y);
+      const dist = Math.hypot(lx - localSt.x, ly - localSt.y);
 
-      if (dist <= STRIKER_R * 2.2) {
+      if (dist <= STRIKER_R * 2.3) {
         m.isAiming = true;
         m.aimPower = 0;
         canvas.setPointerCapture(e.pointerId);
-      } else if (Math.abs(pt.y - BASELINE_Y_BOTTOM) < 38 && pt.x >= BASELINE_X_MIN - 20 && pt.x <= BASELINE_X_MAX + 20) {
+      } else if (Math.abs(ly - BASELINE_Y_BOTTOM) < 42 && lx >= BASELINE_X_MIN - 20 && lx <= BASELINE_X_MAX + 20) {
         m.isDraggingStriker = true;
-        const clampedX = Math.max(BASELINE_X_MIN, Math.min(BASELINE_X_MAX, pt.x));
-        m.striker.x = clampedX;
-        updateSliderThumbFromStriker();
+        const clampedX = Math.max(BASELINE_X_MIN, Math.min(BASELINE_X_MAX, lx));
+        const logical = toLogicalCoord(clampedX, BASELINE_Y_BOTTOM);
+        const blocked = m.discs.some((d) => !d.pocketed && Math.hypot(d.x - logical.x, d.y - logical.y) < d.r + STRIKER_R);
+        if (!blocked) {
+          m.striker.x = logical.x;
+          updateSliderThumbFromStriker();
+          pushRoomState({ shot: null });
+        }
         canvas.setPointerCapture(e.pointerId);
       }
     });
 
     canvas.addEventListener("pointermove", (e) => {
       const m = state.match;
-      if (!m || m.phase !== "aim" || m.turn !== "p1") return;
-      const pt = clientToBoard(e.clientX, e.clientY);
+      if (!m || m.phase !== "aim" || m.turn !== m.role) return;
+      const { lx, ly } = clientToLocalBoard(e.clientX, e.clientY);
+      const localSt = toLocalCoord(m.striker.x, m.striker.y);
 
       if (m.isDraggingStriker) {
-        const clampedX = Math.max(BASELINE_X_MIN, Math.min(BASELINE_X_MAX, pt.x));
-        const blocked = m.discs.some((d) => !d.pocketed && Math.hypot(d.x - clampedX, d.y - m.striker.y) < d.r + STRIKER_R);
+        const clampedX = Math.max(BASELINE_X_MIN, Math.min(BASELINE_X_MAX, lx));
+        const logical = toLogicalCoord(clampedX, BASELINE_Y_BOTTOM);
+        const blocked = m.discs.some((d) => !d.pocketed && Math.hypot(d.x - logical.x, d.y - logical.y) < d.r + STRIKER_R);
         if (!blocked) {
-          m.striker.x = clampedX;
+          m.striker.x = logical.x;
           updateSliderThumbFromStriker();
         }
       } else if (m.isAiming) {
-        const dx = m.striker.x - pt.x;
-        const dy = m.striker.y - pt.y;
+        const dx = localSt.x - lx;
+        const dy = localSt.y - ly;
         const pullDist = Math.hypot(dx, dy);
-        m.aimAngle = Math.atan2(dy, dx);
+        m.aimAngle = Math.atan2(dy, dx); // in local coords
         m.aimPower = Math.min(1, Math.max(0, (pullDist - 12) / 135));
       }
     });
 
     canvas.addEventListener("pointerup", () => {
       const m = state.match;
-      if (!m || m.phase !== "aim" || m.turn !== "p1") return;
+      if (!m || m.phase !== "aim" || m.turn !== m.role) return;
 
       if (m.isDraggingStriker) {
         m.isDraggingStriker = false;
+        pushRoomState({ shot: null });
       } else if (m.isAiming) {
         m.isAiming = false;
         if (m.aimPower > 0.08) {
           const forceBonus = 38 + (m.strikerStyle?.force || 8) * 2.1;
           const speed = m.aimPower * forceBonus;
-          m.striker.vx = Math.cos(m.aimAngle) * speed;
-          m.striker.vy = Math.sin(m.aimAngle) * speed;
+          let lvx = Math.cos(m.aimAngle) * speed;
+          let lvy = Math.sin(m.aimAngle) * speed;
+
+          // Flip velocity vector if player is p2 (180 deg board)
+          if (m.role === "p2") {
+            lvx = -lvx;
+            lvy = -lvy;
+          }
+
+          m.striker.vx = lvx;
+          m.striker.vy = lvy;
           m.phase = "moving";
           sfx.playCollision(Math.min(1, m.aimPower + 0.25));
+
+          pushRoomState({
+            shot: {
+              sx: m.striker.x,
+              sy: m.striker.y,
+              svx: m.striker.vx,
+              svy: m.striker.vy,
+              ts: Date.now()
+            }
+          });
         }
         m.aimPower = 0;
       }
     });
 
-    // Physics Step
     function stepPhysics() {
       const m = state.match;
       if (!m || m.phase !== "moving") return;
@@ -2611,7 +2998,6 @@
       const bodies = [...m.discs.filter((d) => !d.pocketed), m.striker];
 
       for (let s = 0; s < subSteps; s++) {
-        // Move & Wall Bounce
         for (const b of bodies) {
           b.x += b.vx / subSteps;
           b.y += b.vy / subSteps;
@@ -2635,7 +3021,6 @@
           }
         }
 
-        // Elastic Circle-Circle Collisions
         for (let i = 0; i < bodies.length; i++) {
           for (let j = i + 1; j < bodies.length; j++) {
             const a = bodies[i];
@@ -2678,9 +3063,7 @@
         }
       }
 
-      // Pocket Detection
       for (const p of POCKETS) {
-        // Check discs
         for (const d of m.discs) {
           if (!d.pocketed && Math.hypot(d.x - p.x, d.y - p.y) < POCKET_R - 2) {
             d.pocketed = true;
@@ -2690,7 +3073,6 @@
             handlePottedDisc(d);
           }
         }
-        // Check striker foul
         if (Math.hypot(m.striker.x - p.x, m.striker.y - p.y) < POCKET_R - 1) {
           m.striker.vx = 0;
           m.striker.vy = 0;
@@ -2700,7 +3082,6 @@
         }
       }
 
-      // Check if all pieces stopped
       const anyMoving = bodies.some((b) => Math.hypot(b.vx, b.vy) > 0.14);
       if (!anyMoving) {
         for (const b of bodies) {
@@ -2715,13 +3096,9 @@
       const m = state.match;
       if (m.mode === "freestyle") {
         const pts = disc.type === "queen" ? 50 : disc.type === "p1" ? 20 : 10;
-        if (m.turn === "p1") {
-          m.p1Score += pts;
-          m.p1PottedThisTurn = true;
-        } else {
-          m.p2Score += pts;
-          m.p1PottedThisTurn = true;
-        }
+        if (m.turn === "p1") m.p1Score += pts;
+        else m.p2Score += pts;
+        m.p1PottedThisTurn = true;
       } else {
         if (disc.type === "queen") {
           m.queenPendingCover = true;
@@ -2752,7 +3129,6 @@
     function resolveEndOfShot() {
       const m = state.match;
 
-      // Return Queen if not covered on same/next shot
       if (m.queenPendingCover && !m.p1PottedThisTurn) {
         const q = m.discs.find((d) => d.type === "queen");
         if (q) {
@@ -2763,25 +3139,22 @@
         m.queenPendingCover = false;
       }
 
-      // Win Condition Check
       const p1Left = m.discs.filter((d) => d.type === "p1" && !d.pocketed).length;
       const p2Left = m.discs.filter((d) => d.type === "p2" && !d.pocketed).length;
 
       if (m.mode === "freestyle") {
         if (m.p1Score >= 160 || (p1Left === 0 && p2Left === 0 && m.p1Score >= m.p2Score)) {
-          return finishMatch(true);
+          return finishMatch(m.role === "p1");
         }
         if (m.p2Score >= 160 || (p1Left === 0 && p2Left === 0 && m.p2Score > m.p1Score)) {
-          return finishMatch(false);
+          return finishMatch(m.role === "p2");
         }
       } else {
-        if (p1Left === 0) return finishMatch(true);
-        if (p2Left === 0) return finishMatch(false);
+        if (p1Left === 0) return finishMatch(m.role === "p1");
+        if (p2Left === 0) return finishMatch(m.role === "p2");
       }
 
-      // Turn switching
       if (m.strikerFouledThisTurn) {
-        // Return one potted disc as foul penalty
         const ownType = m.turn === "p1" ? "p1" : "p2";
         const pottedOwn = m.discs.find((d) => d.type === ownType && d.pocketed);
         if (pottedOwn) {
@@ -2794,10 +3167,13 @@
         }
         resetStrikerForTurn(m.turn === "p1" ? "p2" : "p1");
       } else if (m.p1PottedThisTurn) {
-        // Extra turn on valid pot!
         resetStrikerForTurn(m.turn);
       } else {
         resetStrikerForTurn(m.turn === "p1" ? "p2" : "p1");
+      }
+
+      if (m.turn === m.role || m.role === "p1") {
+        pushRoomState({ shot: null });
       }
     }
 
@@ -2861,11 +3237,9 @@
       const scale = canvas.width / BOARD_SIZE;
       ctx.scale(scale, scale);
 
-      // Outer Dark Wooden Frame
       ctx.fillStyle = "#3b1c08";
       ctx.fillRect(0, 0, BOARD_SIZE, BOARD_SIZE);
 
-      // Inner Warm Maple Playing Surface
       const surfaceGrad = ctx.createRadialGradient(300, 300, 30, 300, 300, 390);
       surfaceGrad.addColorStop(0, "#f2cfa0");
       surfaceGrad.addColorStop(0.65, "#dfb078");
@@ -2873,7 +3247,6 @@
       ctx.fillStyle = surfaceGrad;
       ctx.fillRect(PLAY_MIN, PLAY_MIN, PLAY_MAX - PLAY_MIN, PLAY_MAX - PLAY_MIN);
 
-      // Subtle Wood Grain Lines
       ctx.strokeStyle = "rgba(120, 62, 18, 0.07)";
       ctx.lineWidth = 2;
       for (let y = PLAY_MIN + 8; y < PLAY_MAX; y += 14) {
@@ -2883,23 +3256,17 @@
         ctx.stroke();
       }
 
-      // Orange Corner Bumpers (matching screenshot)
       ctx.fillStyle = "#f97316";
       const bumperLen = 58;
-      // Top-Left
       ctx.fillRect(0, 0, bumperLen, 12);
       ctx.fillRect(0, 0, 12, bumperLen);
-      // Top-Right
       ctx.fillRect(BOARD_SIZE - bumperLen, 0, bumperLen, 12);
       ctx.fillRect(BOARD_SIZE - 12, 0, 12, bumperLen);
-      // Bottom-Left
       ctx.fillRect(0, BOARD_SIZE - 12, bumperLen, 12);
       ctx.fillRect(0, BOARD_SIZE - bumperLen, 12, bumperLen);
-      // Bottom-Right
       ctx.fillRect(BOARD_SIZE - bumperLen, BOARD_SIZE - 12, bumperLen, 12);
       ctx.fillRect(BOARD_SIZE - 12, BOARD_SIZE - bumperLen, 12, bumperLen);
 
-      // 4 Corner Pockets
       for (const p of POCKETS) {
         ctx.beginPath();
         ctx.arc(p.x, p.y, POCKET_R + 3, 0, Math.PI * 2);
@@ -2915,7 +3282,6 @@
         ctx.fill();
       }
 
-      // Center Circle & Decorative Mandala Ring
       ctx.strokeStyle = "#7c3f16";
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -2927,7 +3293,6 @@
       ctx.strokeStyle = "#b91c1c";
       ctx.stroke();
 
-      // 4 Baselines & Orange End Circles
       const baselines = [
         { x1: BASELINE_X_MIN, y1: BASELINE_Y_BOTTOM, x2: BASELINE_X_MAX, y2: BASELINE_Y_BOTTOM },
         { x1: BASELINE_X_MIN, y1: BASELINE_Y_TOP, x2: BASELINE_X_MAX, y2: BASELINE_Y_TOP },
@@ -2953,7 +3318,6 @@
         }
         ctx.stroke();
 
-        // Orange end circles
         [
           { x: bl.x1, y: bl.y1 },
           { x: bl.x2, y: bl.y2 }
@@ -2968,20 +3332,21 @@
         });
       });
 
-      // Draw Active Pucks
       for (const d of m.discs) {
         if (d.pocketed) continue;
-        drawPuck(d);
+        const pos = toLocalCoord(d.x, d.y);
+        drawPuck({ ...d, x: pos.x, y: pos.y });
       }
 
-      // Aim Trajectory Dots & Power Gauge
-      if (m.phase === "aim" && m.turn === "p1" && m.isAiming && m.aimPower > 0.05) {
+      const localSt = toLocalCoord(m.striker.x, m.striker.y);
+
+      if (m.phase === "aim" && m.turn === m.role && m.isAiming && m.aimPower > 0.05) {
         const aimDots = 8 + (m.strikerStyle?.aim || 8);
         const stepLen = 22;
         for (let i = 1; i <= aimDots; i++) {
           const dist = i * stepLen * (0.5 + m.aimPower * 0.7);
-          const px = m.striker.x + Math.cos(m.aimAngle) * dist;
-          const py = m.striker.y + Math.sin(m.aimAngle) * dist;
+          const px = localSt.x + Math.cos(m.aimAngle) * dist;
+          const py = localSt.y + Math.sin(m.aimAngle) * dist;
           if (px < PLAY_MIN || px > PLAY_MAX || py < PLAY_MIN || py > PLAY_MAX) break;
           ctx.beginPath();
           ctx.arc(px, py, Math.max(2.5, 5.5 - i * 0.25), 0, Math.PI * 2);
@@ -2989,17 +3354,15 @@
           ctx.fill();
         }
 
-        // Pull-back power ring around striker
         ctx.beginPath();
-        ctx.arc(m.striker.x, m.striker.y, STRIKER_R + 10 + m.aimPower * 28, 0, Math.PI * 2);
+        ctx.arc(localSt.x, localSt.y, STRIKER_R + 10 + m.aimPower * 28, 0, Math.PI * 2);
         ctx.strokeStyle = m.aimPower > 0.75 ? "#ef4444" : "#facc15";
         ctx.lineWidth = 4;
         ctx.stroke();
       }
 
-      // Draw Striker
       if (m.striker.x > 0) {
-        drawStriker(m.striker);
+        drawStriker({ ...m.striker, x: localSt.x, y: localSt.y });
       }
 
       ctx.restore();
@@ -3007,7 +3370,6 @@
 
     function drawPuck(d) {
       const m = state.match;
-      // Drop shadow
       ctx.beginPath();
       ctx.arc(d.x + 2, d.y + 3, d.r, 0, Math.PI * 2);
       ctx.fillStyle = "rgba(0,0,0,0.35)";
@@ -3029,7 +3391,6 @@
       } else if (d.type === "p1") {
         ctx.fillStyle = m.p1Style.p1Primary;
         ctx.fill();
-        // Candy stripe center
         ctx.fillStyle = m.p1Style.p1Stripe;
         ctx.fillRect(d.x - 4, d.y - d.r + 2, 8, (d.r - 2) * 2);
         ctx.lineWidth = 1.8;
@@ -3050,8 +3411,7 @@
 
     function drawStriker(st) {
       const m = state.match;
-      // Flame aura when player's turn
-      if (m.phase === "aim") {
+      if (m.phase === "aim" && m.turn === m.role) {
         const aura = ctx.createRadialGradient(st.x, st.y, st.r * 0.6, st.x, st.y, st.r + 11);
         aura.addColorStop(0, "rgba(251, 146, 60, 0.9)");
         aura.addColorStop(1, "rgba(239, 68, 68, 0)");
@@ -3087,7 +3447,6 @@
       animFrameId = requestAnimationFrame(gameLoop);
     }
 
-    // In-Game Quick Chat & Pause Menu
     const chatDrawer = document.getElementById("quick-chat-drawer");
     document.getElementById("btn-quick-chat").addEventListener("click", () => {
       sfx.playClick();
@@ -3103,13 +3462,16 @@
         b1.classList.remove("hidden");
         setTimeout(() => b1.classList.add("hidden"), 2500);
 
-        // Opponent reply
-        setTimeout(() => {
-          const b2 = document.getElementById("chat-bubble-p2");
-          b2.textContent = "🔥 Let's go!";
-          b2.classList.remove("hidden");
-          setTimeout(() => b2.classList.add("hidden"), 2200);
-        }, 900);
+        pushRoomState({ chat: { text: btn.textContent, ts: Date.now() } });
+
+        if (state.match?.isBot) {
+          setTimeout(() => {
+            const b2 = document.getElementById("chat-bubble-p2");
+            b2.textContent = "🔥 Let's go!";
+            b2.classList.remove("hidden");
+            setTimeout(() => b2.classList.add("hidden"), 2200);
+          }, 900);
+        }
       });
     });
 
@@ -3126,6 +3488,8 @@
       document.getElementById("btn-leave-match").addEventListener("click", () => {
         closeModal();
         if (animFrameId) cancelAnimationFrame(animFrameId);
+        if (state.roomRef) off(state.roomRef);
+        state.roomRef = null;
         state.match = null;
         showScreen("lobby");
       });
