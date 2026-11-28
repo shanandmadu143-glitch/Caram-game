@@ -132,6 +132,8 @@ const FALLBACK_DEFAULT_PLAYER = {
 };
 
 const DEFAULT_OPPONENT = { name: "Kusal Mendis", level: 28, country: "LK" };
+const PLAYER_BASE_Y = 248;
+const AI_BASE_Y = 92;
 
 function formatSpaceNum(num) {
   return Math.max(0, Math.floor(Number(num) || 0))
@@ -484,7 +486,7 @@ function IsometricBoardIcon({ variant }) {
   );
 }
 
-function LobbyScreen({ player, onSelectMode, onOpenProfile, onOpenShop, onLogout, onClaimReward }) {
+function LobbyScreen({ player, onSelectMode, onOpenProfile, onOpenShop, onLogout, onClaimReward, onNotify }) {
   const [luckySec, setLuckySec] = useState(5 * 3600 + 13 * 60 + 56);
   const [chests, setChests] = useState([
     { id: 1, label: "01h 30m", type: "green", unlocked: false },
@@ -601,23 +603,39 @@ function LobbyScreen({ player, onSelectMode, onOpenProfile, onOpenShop, onLogout
               </span>
               <span className="text-base">🎁</span>
             </button>
-            <div className="wood-panel rounded-xl p-1 text-center leading-none">
+            <button
+              type="button"
+              onClick={onOpenShop}
+              className="wood-panel rounded-xl p-1 text-center leading-none"
+            >
               <div className="text-[8px] font-black text-amber-300">PRIZE</div>
               <div className="text-[8px] font-black text-amber-300">SHOP</div>
               <div className="text-[9px] font-bold text-sky-300 mt-0.5">1410</div>
-            </div>
-            <div className="rounded-lg bg-gradient-to-b from-[#ea580c] to-[#7c2d12] border border-amber-300/60 px-1 py-1 text-center leading-none">
+            </button>
+            <button
+              type="button"
+              onClick={() => onNotify("Strikers Event active!")}
+              className="rounded-lg bg-gradient-to-b from-[#ea580c] to-[#7c2d12] border border-amber-300/60 px-1 py-1 text-center leading-none"
+            >
               <div className="text-[7px] font-black text-yellow-200">STRIKERS</div>
               <div className="text-[7px] font-bold text-white">3d 11h</div>
-            </div>
-            <div className="rounded-lg bg-gradient-to-b from-[#2563eb] to-[#1e3a8a] border border-sky-300/60 px-1 py-1 text-center leading-none">
+            </button>
+            <button
+              type="button"
+              onClick={() => onNotify("Sticker Event active!")}
+              className="rounded-lg bg-gradient-to-b from-[#2563eb] to-[#1e3a8a] border border-sky-300/60 px-1 py-1 text-center leading-none"
+            >
               <div className="text-[7px] font-black text-yellow-200">STICKER</div>
               <div className="text-[7px] font-bold text-white">3d 11h</div>
-            </div>
-            <div className="rounded-lg bg-gradient-to-b from-[#c026d3] to-[#701a75] border border-fuchsia-300/60 px-1 py-1 text-center leading-none">
+            </button>
+            <button
+              type="button"
+              onClick={() => onNotify("Cinema Event active!")}
+              className="rounded-lg bg-gradient-to-b from-[#c026d3] to-[#701a75] border border-fuchsia-300/60 px-1 py-1 text-center leading-none"
+            >
               <div className="text-[7px] font-black text-yellow-200">CINEMA</div>
               <div className="text-[7px] font-bold text-white">3d 11h</div>
-            </div>
+            </button>
           </div>
 
           <div className="flex-1 flex flex-col justify-center gap-2">
@@ -679,14 +697,22 @@ function LobbyScreen({ player, onSelectMode, onOpenProfile, onOpenShop, onLogout
               <span className="text-base">🎡</span>
               <span className="text-[8px] font-black text-amber-200">SPIN</span>
             </button>
-            <div className="wood-panel rounded-xl p-1 text-center leading-none">
+            <button
+              type="button"
+              onClick={onOpenShop}
+              className="wood-panel rounded-xl p-1 text-center leading-none"
+            >
               <div className="text-[7px] font-black text-amber-300">ULTIMATE</div>
               <div className="text-[7px] font-black text-white">BAZAAR</div>
-            </div>
-            <div className="rounded-lg bg-gradient-to-b from-[#dc2626] to-[#7f1d1d] border border-amber-300/60 px-1 py-1 text-center leading-none">
+            </button>
+            <button
+              type="button"
+              onClick={() => onNotify("Strikers Fever is live!")}
+              className="rounded-lg bg-gradient-to-b from-[#dc2626] to-[#7f1d1d] border border-amber-300/60 px-1 py-1 text-center leading-none"
+            >
               <div className="text-[7px] font-black text-yellow-200">STRIKERS</div>
               <div className="text-[7px] font-bold text-white">Fever</div>
-            </div>
+            </button>
             <button
               type="button"
               onClick={onOpenProfile}
@@ -775,10 +801,14 @@ function ArenaSelectionScreen({ player, mode, onBack, onStartMatch, onOpenShop, 
             </div>
           </div>
 
-          <div className="self-start mt-2 wood-panel rounded-xl px-2.5 py-1 text-center leading-none">
+          <button
+            type="button"
+            onClick={onOpenShop}
+            className="self-start mt-2 wood-panel rounded-xl px-2.5 py-1 text-center leading-none"
+          >
             <div className="text-[8px] font-black text-amber-300">PRIZE SHOP</div>
             <div className="text-[10px] font-extrabold text-sky-300">1440</div>
-          </div>
+          </button>
         </div>
       </div>
 
@@ -1115,10 +1145,11 @@ function ProfileModal({ player, onClose, onEquipStriker, onEquipPuck }) {
   );
 }
 
-function FriendsModal({ onClose, onChallengeFriend }) {
+function FriendsModal({ onClose, onChallengeFriend, onClaimGift }) {
   const [subTab, setSubTab] = useState("Challenge");
   const [search, setSearch] = useState("");
   const [selectedFriend, setSelectedFriend] = useState(null);
+  const [giftClaimed, setGiftClaimed] = useState(false);
 
   const filtered = FRIENDS_LIST.filter((f) =>
     f.name.toLowerCase().includes(search.trim().toLowerCase())
@@ -1153,66 +1184,103 @@ function FriendsModal({ onClose, onChallengeFriend }) {
           ))}
         </div>
 
-        <div className="wood-panel rounded-xl p-2 flex items-center justify-between gap-2">
-          <span className="text-[10px] font-bold text-amber-100 leading-tight w-24">
-            Private room with up to 4 friends
-          </span>
-          <button
-            type="button"
-            onClick={() => onChallengeFriend(FRIENDS_LIST[0])}
-            className="flex-1 py-2 rounded-xl green-glossy-btn text-xs font-arcade font-bold text-white text-stroke-sm"
-          >
-            Create Room
-          </button>
-          <button
-            type="button"
-            onClick={() => onChallengeFriend(FRIENDS_LIST[0])}
-            className="flex-1 py-2 rounded-xl gold-glossy-btn text-xs font-arcade font-bold text-[#2b0905]"
-          >
-            Join Room
-          </button>
-        </div>
-
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Q Search list..."
-          className="w-full px-3 py-1.5 rounded-xl bg-[#240f06] border border-amber-500/40 text-xs text-white placeholder:text-amber-200/40"
-        />
-
-        <div className="space-y-2">
-          {filtered.map((f) => (
-            <div
-              key={f.id}
-              className="wood-panel rounded-xl p-2 flex items-center justify-between gap-2"
-            >
-              <AvatarBadge
-                level={f.level}
-                size="sm"
-                flag={f.country}
-                onClick={() => setSelectedFriend(f)}
-              />
+        {subTab === "Challenge" && (
+          <>
+            <div className="wood-panel rounded-xl p-2 flex items-center justify-between gap-2">
+              <span className="text-[10px] font-bold text-amber-100 leading-tight w-24">
+                Private room with up to 4 friends
+              </span>
               <button
                 type="button"
-                onClick={() => setSelectedFriend(f)}
-                className="flex-1 text-left"
+                onClick={() => onChallengeFriend(FRIENDS_LIST[0])}
+                className="flex-1 py-2 rounded-xl green-glossy-btn text-xs font-arcade font-bold text-white text-stroke-sm"
               >
-                <div className="text-xs font-extrabold text-white">{f.name}</div>
-                <div className="text-[10px] font-bold text-amber-200/80">
-                  Rank: {f.rank} • {f.online ? "Online" : "Offline"}
-                </div>
+                Create Room
               </button>
               <button
                 type="button"
-                onClick={() => onChallengeFriend(f)}
-                className="px-3 py-1.5 rounded-xl green-glossy-btn text-xs font-arcade font-bold text-white text-stroke-sm"
+                onClick={() => onChallengeFriend(FRIENDS_LIST[1])}
+                className="flex-1 py-2 rounded-xl gold-glossy-btn text-xs font-arcade font-bold text-[#2b0905]"
               >
-                Challenge
+                Join Room
               </button>
             </div>
-          ))}
-        </div>
+
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Q Search list..."
+              className="w-full px-3 py-1.5 rounded-xl bg-[#240f06] border border-amber-500/40 text-xs text-white placeholder:text-amber-200/40"
+            />
+
+            <div className="space-y-2">
+              {filtered.map((f) => (
+                <div
+                  key={f.id}
+                  className="wood-panel rounded-xl p-2 flex items-center justify-between gap-2"
+                >
+                  <AvatarBadge
+                    level={f.level}
+                    size="sm"
+                    flag={f.country}
+                    onClick={() => setSelectedFriend(f)}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setSelectedFriend(f)}
+                    className="flex-1 text-left"
+                  >
+                    <div className="text-xs font-extrabold text-white">{f.name}</div>
+                    <div className="text-[10px] font-bold text-amber-200/80">
+                      Rank: {f.rank} • {f.online ? "Online" : "Offline"}
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onChallengeFriend(f)}
+                    className="px-3 py-1.5 rounded-xl green-glossy-btn text-xs font-arcade font-bold text-white text-stroke-sm"
+                  >
+                    Challenge
+                  </button>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+
+        {subTab === "Gifts" && (
+          <div className="wood-panel rounded-2xl p-3 space-y-2.5 text-center">
+            <div className="text-xs font-extrabold text-amber-300">Daily Friend Gift</div>
+            <p className="text-[11px] text-amber-100">
+              Collect bonus coins & gems sent by your friends.
+            </p>
+            <button
+              type="button"
+              disabled={giftClaimed}
+              onClick={() => {
+                setGiftClaimed(true);
+                onClaimGift(500, 10);
+              }}
+              className="w-full py-2 rounded-xl gold-glossy-btn font-arcade text-xs font-bold text-[#2b0905] disabled:opacity-50"
+            >
+              {giftClaimed ? "Claimed Today ✓" : "Claim +500 Coins & +10 Gems"}
+            </button>
+          </div>
+        )}
+
+        {subTab === "Inbox" && (
+          <div className="space-y-2">
+            {FRIENDS_LIST.map((f) => (
+              <div key={f.id} className="wood-panel rounded-xl p-2.5 text-xs text-amber-100">
+                <div className="font-extrabold text-amber-300">{f.name}</div>
+                <div className="text-[11px] mt-0.5">
+                  Ready for a Carrom Pool match in {f.country}!
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {selectedFriend && (
@@ -1520,9 +1588,25 @@ function GameplayScreen({ player, arena, mode, opponentInfo, onMatchEnd, onExitM
   const potAmount = arena?.rewardCoins || 400;
   const opponentName = opponentInfo?.name || DEFAULT_OPPONENT.name;
 
+  const onMatchEndRef = useRef(onMatchEnd);
+  const showPauseRef = useRef(showPause);
+  const potAmountRef = useRef(potAmount);
+
+  useEffect(() => {
+    onMatchEndRef.current = onMatchEnd;
+  }, [onMatchEnd]);
+
+  useEffect(() => {
+    showPauseRef.current = showPause;
+  }, [showPause]);
+
+  useEffect(() => {
+    potAmountRef.current = potAmount;
+  }, [potAmount]);
+
   const stateRef = useRef({
     pieces: [],
-    striker: { x: 170, y: 258, vx: 0, vy: 0, r: 14.5, pocketed: false },
+    striker: { x: 170, y: PLAYER_BASE_Y, vx: 0, vy: 0, r: 14.5, pocketed: false },
     draggingAim: false,
     aimStart: { x: 0, y: 0 },
     aimCurrent: { x: 0, y: 0 },
@@ -1588,7 +1672,7 @@ function GameplayScreen({ player, arena, mode, opponentInfo, onMatchEnd, onExitM
 
     stateRef.current = {
       pieces,
-      striker: { x: cx, y: 258, vx: 0, vy: 0, r: 14.5, pocketed: false },
+      striker: { x: cx, y: PLAYER_BASE_Y, vx: 0, vy: 0, r: 14.5, pocketed: false },
       draggingAim: false,
       aimStart: { x: 0, y: 0 },
       aimCurrent: { x: 0, y: 0 },
@@ -1617,7 +1701,7 @@ function GameplayScreen({ player, arena, mode, opponentInfo, onMatchEnd, onExitM
     s.striker.vy = 0;
     s.striker.pocketed = false;
     s.striker.x = 170;
-    s.striker.y = nextTurn === "player" ? 258 : 82;
+    s.striker.y = nextTurn === "player" ? PLAYER_BASE_Y : AI_BASE_Y;
     setSliderX(0.5);
     s.turn = nextTurn;
     s.pottedThisTurn = false;
@@ -1628,7 +1712,7 @@ function GameplayScreen({ player, arena, mode, opponentInfo, onMatchEnd, onExitM
 
   const triggerAiShot = () => {
     const s = stateRef.current;
-    if (s.finished || s.turn !== "ai" || s.moving || showPause) return;
+    if (s.finished || s.turn !== "ai" || s.moving || showPauseRef.current) return;
 
     const aiTargets = s.pieces.filter((p) => !p.pocketed && (p.kind === "ai" || p.kind === "queen"));
     const fallbackTargets = s.pieces.filter((p) => !p.pocketed);
@@ -1639,7 +1723,7 @@ function GameplayScreen({ player, arena, mode, opponentInfo, onMatchEnd, onExitM
 
     const bx = 92 + Math.random() * (340 - 184);
     s.striker.x = bx;
-    s.striker.y = 82;
+    s.striker.y = AI_BASE_Y;
 
     const dx = target.x - s.striker.x;
     const dy = target.y - s.striker.y;
@@ -1704,7 +1788,7 @@ function GameplayScreen({ player, arena, mode, opponentInfo, onMatchEnd, onExitM
 
     const stepPhysics = () => {
       const s = stateRef.current;
-      if (s.finished || showPause) return;
+      if (s.finished || showPauseRef.current) return;
 
       const friction = 0.986;
       let anyMoving = false;
@@ -1793,7 +1877,9 @@ function GameplayScreen({ player, arena, mode, opponentInfo, onMatchEnd, onExitM
         s.moving = false;
         const won = remainingPlayer === 0;
         setMatchResult(won ? "win" : "loss");
-        onMatchEnd(won, potAmount);
+        if (onMatchEndRef.current) {
+          onMatchEndRef.current(won, potAmountRef.current);
+        }
         return;
       }
 
@@ -1974,7 +2060,7 @@ function GameplayScreen({ player, arena, mode, opponentInfo, onMatchEnd, onExitM
     loop();
 
     return () => cancelAnimationFrame(animId);
-  }, [player.equippedPuck, player.equippedStriker, showPause, potAmount]);
+  }, [player.equippedPuck, player.equippedStriker]);
 
   const getCanvasPos = (e) => {
     const rect = canvasRef.current.getBoundingClientRect();
@@ -1988,7 +2074,7 @@ function GameplayScreen({ player, arena, mode, opponentInfo, onMatchEnd, onExitM
 
   const handlePointerDown = (e) => {
     const s = stateRef.current;
-    if (s.finished || s.moving || showPause || s.turn !== "player" || s.striker.pocketed) return;
+    if (s.finished || s.moving || showPauseRef.current || s.turn !== "player" || s.striker.pocketed) return;
     const pos = getCanvasPos(e);
     s.draggingAim = true;
     s.aimStart = pos;
@@ -2024,9 +2110,9 @@ function GameplayScreen({ player, arena, mode, opponentInfo, onMatchEnd, onExitM
     const val = Math.max(0, Math.min(1, Number(e.target.value)));
     setSliderX(val);
     const s = stateRef.current;
-    if (!s.moving && !showPause && s.turn === "player" && !s.striker.pocketed) {
+    if (!s.moving && !showPauseRef.current && s.turn === "player" && !s.striker.pocketed) {
       s.striker.x = 92 + val * (340 - 184);
-      s.striker.y = 258;
+      s.striker.y = PLAYER_BASE_Y;
     }
   };
 
@@ -2379,6 +2465,7 @@ function App() {
             setScreen("shop");
           }}
           onLogout={handleLogout}
+          onNotify={showToast}
           onClaimReward={(addCoins, addGems) => {
             persistUpdate((prev) => ({
               coins: (prev.coins || 0) + addCoins,
@@ -2504,6 +2591,13 @@ function App() {
       {showFriends && (
         <FriendsModal
           onClose={() => setShowFriends(false)}
+          onClaimGift={(addCoins, addGems) => {
+            persistUpdate((prev) => ({
+              coins: (prev.coins || 0) + addCoins,
+              gems: (prev.gems || 0) + addGems
+            }));
+            showToast(`+${formatSpaceNum(addCoins)} Coins • +${addGems} Gems`);
+          }}
           onChallengeFriend={(f) => {
             setShowFriends(false);
             handleStartMatch(ARENAS[0], "disc", {
