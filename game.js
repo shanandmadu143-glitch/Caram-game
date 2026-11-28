@@ -95,7 +95,6 @@ const CarromGame = {
     this.queenCovered = false;
     this.tick = 0;
 
-    const playerAvatarSrc = getSafeAvatarSrc(GameData?.player?.avatarSvg);
     const playerNameEscaped = escapeHtmlText(GameData?.player?.name || "wasana");
     const opponentNameEscaped = escapeHtmlText(arena?.opponent?.name || "Opponent");
     const modeEscaped = escapeHtmlText(mode);
@@ -109,7 +108,7 @@ const CarromGame = {
           <!-- Player HUD -->
           <div class="flex items-center space-x-1.5 min-w-0 flex-1">
             <div id="hud-player-box" class="relative w-11 h-11 rounded-xl p-0.5 bg-gradient-to-b from-amber-300 via-amber-500 to-amber-800 ring-2 ring-emerald-400 shadow-[0_4px_12px_rgba(16,185,129,0.45)] shrink-0">
-              <img src="${playerAvatarSrc}" alt="${playerNameEscaped}" class="w-full h-full rounded-[10px] object-cover block bg-amber-900" />
+              <div id="hud-player-avatar-slot" class="w-full h-full rounded-[10px] overflow-hidden bg-amber-900"></div>
               <span class="absolute -bottom-1 -left-1 text-[11px] leading-none drop-shadow">🎃</span>
               <span id="queen-badge-player" class="hidden absolute -top-1.5 -right-1.5 px-1 py-0.2 rounded-full bg-rose-600 text-[9px] font-black text-white border border-amber-200 shadow">👑Q</span>
             </div>
@@ -195,6 +194,17 @@ const CarromGame = {
 
       </div>
     `;
+
+    // Safe DOM mount for avatar (prevents broken quote rendering)
+    const avatarSlot = document.getElementById("hud-player-avatar-slot");
+    if (avatarSlot) {
+      const img = document.createElement("img");
+      img.src = getSafeAvatarSrc(GameData?.player?.avatarSvg);
+      img.alt = GameData?.player?.name || "wasana";
+      img.className = "w-full h-full rounded-[10px] object-cover block";
+      avatarSlot.innerHTML = "";
+      avatarSlot.appendChild(img);
+    }
 
     this.canvas = document.getElementById("carrom-canvas");
     this.ctx = this.canvas.getContext("2d");
@@ -948,11 +958,11 @@ const CarromGame = {
       const offset = 11;
       ctx.beginPath();
       if (horizontal) {
-        ctx.moveTo(x1, y1 - offset); ctx.lineTo(x2, y2 - offset);
-        ctx.moveTo(x1, y1 + offset); ctx.lineTo(x2, y2 + offset);
+        ctx.moveTo(x1, y1 - offset); ctx.lineTo(x2, y1 - offset);
+        ctx.moveTo(x1, y1 + offset); ctx.lineTo(x2, y1 + offset);
       } else {
-        ctx.moveTo(x1 - offset, y1); ctx.lineTo(x2 - offset, y2);
-        ctx.moveTo(x1 + offset, y1); ctx.lineTo(x2 + offset, y2);
+        ctx.moveTo(x1 - offset, y1); ctx.lineTo(x1 - offset, y2);
+        ctx.moveTo(x1 + offset, y1); ctx.lineTo(x1 + offset, y2);
       }
       ctx.stroke();
 
