@@ -38,6 +38,12 @@ const CarromGame = {
   arena: null,
   mode: "Disc Pool",
 
+  // Multiplayer metadata
+  isMultiplayer: false,
+  myUid: null,
+  opponentUid: null,
+  roomId: null,
+
   // Logical coordinate system
   size: 360,
   frameWidth: 24,
@@ -88,9 +94,14 @@ const CarromGame = {
   start(container, arena, mode) {
     this.cleanupEvents();
 
-    this.arena = arena;
-    this.mode = mode;
-    this.targetCount = arena.puckCount || 6;
+    this.arena = arena || { name: "Arena", prizeCoins: 500, puckCount: 6, opponent: { name: "Opponent" } };
+    this.mode = mode || "Disc Pool";
+    this.targetCount = this.arena.puckCount || 6;
+    this.isMultiplayer = false;
+    this.myUid = null;
+    this.opponentUid = null;
+    this.roomId = null;
+
     this.playerScore = 0;
     this.aiScore = 0;
     this.particles = [];
@@ -107,9 +118,9 @@ const CarromGame = {
     this.tick = 0;
 
     const playerNameEscaped = escapeHtmlText(GameData?.player?.name || "wasana");
-    const opponentNameEscaped = escapeHtmlText(arena?.opponent?.name || "Opponent");
-    const modeEscaped = escapeHtmlText(mode);
-    const prizeCoinsFormatted = Number(arena?.prizeCoins || 0).toLocaleString();
+    const opponentNameEscaped = escapeHtmlText(this.arena?.opponent?.name || "Opponent");
+    const modeEscaped = escapeHtmlText(this.mode);
+    const prizeCoinsFormatted = Number(this.arena?.prizeCoins || 0).toLocaleString();
 
     container.innerHTML = `
       <div class="relative flex-1 w-full crimson-bg flex flex-col justify-between py-2.5 px-3 select-none overflow-hidden">
@@ -183,7 +194,7 @@ const CarromGame = {
 
         <!-- Bottom Action Bar -->
         <div class="w-full max-w-xl mx-auto flex items-center justify-between z-20 pt-1 shrink-0 gap-2">
-          <button onclick="CarromGame.toggleChatMenu()" class="w-12 h-12 rounded-full bg-gradient-to-b from-[#fff0b3] via-[#f6b93b] to-[#d97706] border-2 border-white shadow-[0_0_16px_rgba(246,185,59,0.65)] flex items-center justify-center text-[#4a2305] font-black text-lg active:scale-90 transition shrink-0">
+          <button type="button" onclick="CarromGame.toggleChatMenu()" class="w-12 h-12 rounded-full bg-gradient-to-b from-[#fff0b3] via-[#f6b93b] to-[#d97706] border-2 border-white shadow-[0_0_16px_rgba(246,185,59,0.65)] flex items-center justify-center text-[#4a2305] font-black text-lg active:scale-90 transition shrink-0">
             💬
           </button>
 
@@ -191,7 +202,7 @@ const CarromGame = {
             You go first, it's your turn
           </div>
 
-          <button onclick="CarromGame.openMatchMenu()" class="w-12 h-12 rounded-full bg-gradient-to-b from-[#fff0b3] via-[#f6b93b] to-[#d97706] border-2 border-white shadow-[0_0_16px_rgba(246,185,59,0.65)] flex items-center justify-center text-[#4a2305] font-black text-xl active:scale-90 transition shrink-0">
+          <button type="button" onclick="CarromGame.openMatchMenu()" class="w-12 h-12 rounded-full bg-gradient-to-b from-[#fff0b3] via-[#f6b93b] to-[#d97706] border-2 border-white shadow-[0_0_16px_rgba(246,185,59,0.65)] flex items-center justify-center text-[#4a2305] font-black text-xl active:scale-90 transition shrink-0">
             ≡
           </button>
         </div>
@@ -199,14 +210,14 @@ const CarromGame = {
         <!-- Chat Drawer -->
         <div id="chat-drawer" class="hidden absolute bottom-16 left-3 bg-[#3d1e0d]/95 backdrop-blur-md border-2 border-amber-400 rounded-2xl p-2.5 grid grid-cols-2 gap-1.5 z-30 shadow-2xl">
           ${["Well played!", "Nice shot! 🔥", "Oops! 😅", "Good luck!", "Cover Queen! 👑", "Thanks! 🙌"].map(msg => `
-            <button onclick="CarromGame.sendChat('${escapeHtmlText(msg)}')" class="bg-[#5c3018] hover:bg-[#7a4222] text-white text-xs font-bold px-2.5 py-1.5 rounded-lg text-left transition">${escapeHtmlText(msg)}</button>
+            <button type="button" onclick="CarromGame.sendChat('${escapeHtmlText(msg)}')" class="bg-[#5c3018] hover:bg-[#7a4222] text-white text-xs font-bold px-2.5 py-1.5 rounded-lg text-left transition">${escapeHtmlText(msg)}</button>
           `).join('')}
         </div>
 
       </div>
     `;
 
-    // Safe DOM mount for avatar (prevents broken quote rendering)
+    // Safe DOM mount for avatar
     const avatarSlot = document.getElementById("hud-player-avatar-slot");
     if (avatarSlot) {
       const img = document.createElement("img");
@@ -254,6 +265,9 @@ const CarromGame = {
     if (this._onWindowUp) window.removeEventListener("pointercancel", this._onWindowUp);
     if (this._onResize) window.removeEventListener("resize", this._onResize);
     if (this.canvas && this._onCanvasDown) this.canvas.removeEventListener("pointerdown", this._onCanvasDown);
+    if (this.isMultiplayer && typeof FirebaseFriendsMP !== "undefined") {
+      FirebaseFriendsMP.detachRoomListener();
+    }
   },
 
   fitCanvasToScreen() {
@@ -393,7 +407,10 @@ const CarromGame = {
       if (aBox) aBox.classList.add("ring-2", "ring-emerald-400");
       if (pBox) pBox.classList.remove("ring-2", "ring-emerald-400");
       if (statusPill) statusPill.textContent = `${this.arena.opponent.name}'s turn...`;
-      setTimeout(() => this.executeAITurn(), 1050);
+
+      if (!this.isMultiplayer) {
+        setTimeout(() => this.executeAITurn(), 1050);
+      }
     }
   },
 
@@ -485,7 +502,17 @@ const CarromGame = {
         this.isMoving = true;
         this.isBreakShot = false;
         this.spawnEffect(this.striker.x, this.striker.y, "#ffa502", 8);
-        App.playSound("strike");
+        if (typeof App !== "undefined" && typeof App.playSound === "function") {
+          App.playSound("strike");
+        }
+        if (this.isMultiplayer && typeof FirebaseFriendsMP !== "undefined") {
+          FirebaseFriendsMP.sendShotToRoom({
+            strikerX: this.striker.x,
+            strikerY: this.striker.y,
+            vx: this.striker.vx,
+            vy: this.striker.vy
+          });
+        }
       }
     };
 
@@ -505,7 +532,7 @@ const CarromGame = {
   },
 
   executeAITurn() {
-    if (this.turn !== "ai" || this.gameOver) return;
+    if (this.isMultiplayer || this.turn !== "ai" || this.gameOver) return;
 
     const targets = this.pucks.filter(p => p.active && (p.type === "ai" || (p.type === "queen" && this.mode !== "Disc Pool")));
     const target = targets.length > 0 ? targets[Math.floor(Math.random() * targets.length)] : this.pucks.find(p => p.active);
@@ -528,7 +555,9 @@ const CarromGame = {
     this.isMoving = true;
     this.isBreakShot = false;
     this.spawnEffect(this.striker.x, this.striker.y, "#ff4757", 8);
-    App.playSound("strike");
+    if (typeof App !== "undefined" && typeof App.playSound === "function") {
+      App.playSound("strike");
+    }
   },
 
   updateParticles() {
@@ -654,7 +683,9 @@ const CarromGame = {
               const midX = (A.obj.x + B.obj.x) / 2;
               const midY = (A.obj.y + B.obj.y) / 2;
               this.spawnEffect(midX, midY, "#fff3b0", 4);
-              App.playSound("hit");
+              if (typeof App !== "undefined" && typeof App.playSound === "function") {
+                App.playSound("hit");
+              }
             }
           }
         }
@@ -668,7 +699,9 @@ const CarromGame = {
           this.foulCommitted = true;
           this.spawnEffect(pk.x, pk.y, "#ff4757", 10);
           this.spawnFloatingText(pk.x, pk.y - 10, "FOUL!", "#ff4757");
-          App.playSound("pocket");
+          if (typeof App !== "undefined" && typeof App.playSound === "function") {
+            App.playSound("pocket");
+          }
         }
 
         this.pucks.forEach(p => {
@@ -681,7 +714,9 @@ const CarromGame = {
             const label = p.type === "queen" ? "QUEEN!" : "+1";
             this.spawnEffect(pk.x, pk.y, pColor, 10);
             this.spawnFloatingText(pk.x, pk.y - 10, label, pColor);
-            App.playSound("pocket");
+            if (typeof App !== "undefined" && typeof App.playSound === "function") {
+              App.playSound("pocket");
+            }
           }
         });
       });
@@ -732,7 +767,9 @@ const CarromGame = {
     const currentTurn = this.turn;
 
     if (this.foulCommitted) {
-      App.showToast("FOUL! Striker pocketed — Penalty puck returned.");
+      if (typeof App !== "undefined" && typeof App.showToast === "function") {
+        App.showToast("FOUL! Striker pocketed — Penalty puck returned.");
+      }
       const pocketedOwn = this.pucks.find(p => !p.active && p.type === currentTurn);
       if (pocketedOwn) {
         this.returnPuckToCenter(pocketedOwn);
@@ -757,19 +794,25 @@ const CarromGame = {
           this.queenNeedsCover = false;
           this.queenCovered = true;
           keepTurn = true;
-          App.showToast("Queen Pocketed & Covered! 👑");
+          if (typeof App !== "undefined" && typeof App.showToast === "function") {
+            App.showToast("Queen Pocketed & Covered! 👑");
+          }
         } else {
           this.queenNeedsCover = true;
           this.queenCovered = false;
           keepTurn = true;
-          App.showToast("Queen Pocketed! Pot a puck to cover it!");
+          if (typeof App !== "undefined" && typeof App.showToast === "function") {
+            App.showToast("Queen Pocketed! Pot a puck to cover it!");
+          }
         }
       } else if (pocketedOwnPuck) {
         keepTurn = true;
         if (this.queenNeedsCover && this.queenPocketedBy === currentTurn) {
           this.queenNeedsCover = false;
           this.queenCovered = true;
-          App.showToast("Queen Covered! 👑");
+          if (typeof App !== "undefined" && typeof App.showToast === "function") {
+            App.showToast("Queen Covered! 👑");
+          }
         }
       } else {
         if (this.queenNeedsCover && this.queenPocketedBy === currentTurn) {
@@ -777,7 +820,9 @@ const CarromGame = {
           if (q) this.returnPuckToCenter(q);
           this.queenNeedsCover = false;
           this.queenCovered = false;
-          App.showToast("Failed to cover Queen — returned to center.");
+          if (typeof App !== "undefined" && typeof App.showToast === "function") {
+            App.showToast("Failed to cover Queen — returned to center.");
+          }
         }
         keepTurn = false;
       }
@@ -806,6 +851,12 @@ const CarromGame = {
     }
 
     const nextTurn = keepTurn ? currentTurn : (currentTurn === "player" ? "ai" : "player");
+
+    if (this.isMultiplayer && typeof FirebaseFriendsMP !== "undefined") {
+      const nextUid = nextTurn === "player" ? this.myUid : this.opponentUid;
+      FirebaseFriendsMP.syncBoardStateToRoom(nextUid, this.pucks);
+    }
+
     this.resetStriker(nextTurn);
   },
 
@@ -845,30 +896,41 @@ const CarromGame = {
     this.gameOver = true;
     this.cleanupEvents();
 
-    if (playerWon) {
-      GameData.player.coins += this.arena.prizeCoins;
-      GameData.player.gamesWon += 1;
-      App.updateCurrencyUI();
+    if (playerWon && GameData?.player) {
+      GameData.player.coins = Number(GameData.player.coins || 0) + Number(this.arena?.prizeCoins || 0);
+      GameData.player.gamesWon = Number(GameData.player.gamesWon || 0) + 1;
+      if (typeof App !== "undefined" && typeof App.updateCurrencyUI === "function") {
+        App.updateCurrencyUI();
+      }
     }
 
-    App.openModalHtml(`
-      <div class="rounded-3xl bg-gradient-to-b from-[#6e3b1e] to-[#3b1c0b] border-[3px] border-amber-400 p-6 text-center shadow-2xl">
-        <div class="text-5xl mb-2">${playerWon ? "🏆" : "💔"}</div>
-        <h2 class="font-lilita text-3xl ${playerWon ? "text-amber-300" : "text-red-400"} tracking-wide">
-          ${playerWon ? "VICTORY!" : "DEFEAT"}
-        </h2>
-        <p class="text-sm text-gray-200 mt-1">${playerWon ? `You defeated ${escapeHtmlText(this.arena.opponent.name)}!` : `${escapeHtmlText(this.arena.opponent.name)} won the match.`}</p>
-        <div class="my-4 bg-black/40 rounded-2xl py-3 px-4 border border-amber-400/30">
-          <div class="text-xs text-gray-300">Match Prize</div>
-          <div class="text-2xl font-black text-amber-300 mt-0.5">
-            ${playerWon ? `+${Number(this.arena.prizeCoins || 0).toLocaleString()} 🪙` : "0 🪙"}
+    if (typeof FirebaseGameAuth !== "undefined" && GameData?.player) {
+      FirebaseGameAuth.updateProfile({
+        coins: GameData.player.coins,
+        gamesWon: GameData.player.gamesWon
+      });
+    }
+
+    if (typeof App !== "undefined" && typeof App.openModalHtml === "function") {
+      App.openModalHtml(`
+        <div class="rounded-3xl bg-gradient-to-b from-[#6e3b1e] to-[#3b1c0b] border-[3px] border-amber-400 p-6 text-center shadow-2xl">
+          <div class="text-5xl mb-2">${playerWon ? "🏆" : "💔"}</div>
+          <h2 class="font-lilita text-3xl ${playerWon ? "text-amber-300" : "text-red-400"} tracking-wide">
+            ${playerWon ? "VICTORY!" : "DEFEAT"}
+          </h2>
+          <p class="text-sm text-gray-200 mt-1">${playerWon ? `You defeated ${escapeHtmlText(this.arena.opponent.name)}!` : `${escapeHtmlText(this.arena.opponent.name)} won the match.`}</p>
+          <div class="my-4 bg-black/40 rounded-2xl py-3 px-4 border border-amber-400/30">
+            <div class="text-xs text-gray-300">Match Prize</div>
+            <div class="text-2xl font-black text-amber-300 mt-0.5">
+              ${playerWon ? `+${Number(this.arena?.prizeCoins || 0).toLocaleString()} 🪙` : "0 🪙"}
+            </div>
           </div>
+          <button type="button" onclick="App.closeModal(); App.navigate('lobby');" class="w-full py-3 rounded-xl gold-banner-btn font-extrabold text-[#4a2305] text-base">
+            Back to Lobby
+          </button>
         </div>
-        <button onclick="App.closeModal(); App.navigate('lobby');" class="w-full py-3 rounded-xl gold-banner-btn font-extrabold text-[#4a2305] text-base">
-          Back to Lobby
-        </button>
-      </div>
-    `);
+      `);
+    }
   },
 
   drawBoard() {
@@ -1189,8 +1251,8 @@ const CarromGame = {
     App.openModalHtml(`
       <div class="rounded-2xl bg-[#4a2511] border-2 border-amber-400 p-5 text-center space-y-3">
         <h3 class="text-lg font-extrabold text-amber-300">Match Menu</h3>
-        <button onclick="App.closeModal()" class="w-full py-2.5 rounded-xl bg-green-600 font-bold text-white">Resume Match</button>
-        <button onclick="CarromGame.cleanupEvents(); App.closeModal(); App.navigate('lobby');" class="w-full py-2.5 rounded-xl bg-red-600 font-bold text-white">Leave Match</button>
+        <button type="button" onclick="App.closeModal()" class="w-full py-2.5 rounded-xl bg-green-600 font-bold text-white">Resume Match</button>
+        <button type="button" onclick="CarromGame.cleanupEvents(); App.closeModal(); App.navigate('lobby');" class="w-full py-2.5 rounded-xl bg-red-600 font-bold text-white">Leave Match</button>
       </div>
     `);
   }
