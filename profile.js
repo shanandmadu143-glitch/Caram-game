@@ -107,6 +107,10 @@ const ProfileViews = {
             <div>World Rank Record: <span class="text-amber-300 font-bold">${p.worldRank || "#674132"}</span></div>
             <div>Country Rank Record: <span class="text-amber-300 font-bold">${p.countryRank || "#11772"}</span></div>
           </div>
+
+          <div class="bg-[#2c1208] border border-[#6b3620] rounded-xl py-2 text-center text-xs font-extrabold text-amber-200">
+            🎬 Ads are Currently Active!
+          </div>
         </div>
 
         <div class="p-3 pt-1 w-full max-w-xl mx-auto">
