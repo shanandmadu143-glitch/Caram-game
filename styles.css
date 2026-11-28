@@ -1,6 +1,12 @@
-body {
+html, body {
+  width: 100%;
+  height: 100dvh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
   font-family: 'Fredoka', sans-serif;
   touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .font-lilita {
@@ -11,22 +17,18 @@ body {
   font-family: 'Pacifico', cursive;
 }
 
-/* Splash Screen Crimson Radial Gradient */
 .splash-bg {
   background: radial-gradient(circle at 50% 42%, #8a281d 0%, #5c1911 45%, #2b0805 100%);
 }
 
-/* Crimson Stage & Game Background */
 .crimson-bg {
   background: radial-gradient(circle at 50% 45%, #7a2319 0%, #4e140d 55%, #290704 100%);
 }
 
-/* Royal Blue Night Skyline Background */
 .skyline-bg {
   background: linear-gradient(180deg, #0b358c 0%, #1049b8 42%, #092c7a 75%, #04153d 100%);
 }
 
-/* Wood Header & Footer Textures */
 .wood-header {
   background: linear-gradient(180deg, #9e6847 0%, #7d4e31 50%, #633b22 100%);
   box-shadow: inset 0 2px 2px rgba(255, 220, 185, 0.35);
@@ -42,7 +44,6 @@ body {
   box-shadow: inset 0 1px 2px rgba(255,255,255,0.3), 0 2px 4px rgba(0,0,0,0.4);
 }
 
-/* Active Yellow Tab on Bottom Bar */
 .nav-tab {
   color: #f3d5b5;
   text-shadow: 0 1px 2px rgba(0,0,0,0.8);
@@ -56,21 +57,18 @@ body {
   box-shadow: inset 0 2px 4px rgba(255,255,255,0.6);
 }
 
-/* Sub-header Wood Cards */
 .wood-mini-card {
   background: linear-gradient(180deg, #754529 0%, #4f2b16 100%);
   border: 1.5px solid #b57c4c;
   box-shadow: 0 3px 6px rgba(0,0,0,0.45), inset 0 1px 1px rgba(255,255,255,0.25);
 }
 
-/* Collect Rewards Wide Gold Banner */
 .gold-banner-btn {
   background: linear-gradient(180deg, #fff078 0%, #f6c224 50%, #d98a14 100%);
   border: 2.5px solid #fff3a8;
   box-shadow: 0 4px 0 #7a4405, 0 6px 12px rgba(0,0,0,0.5);
 }
 
-/* 3D Mode Buttons */
 .mode-btn-frame {
   background: #472511;
   padding: 4px;
@@ -94,14 +92,12 @@ body {
   border: 1.5px solid #ffe08a;
 }
 
-/* Chest Slot Card */
 .chest-slot {
   background: linear-gradient(180deg, #5c3219 0%, #381c0c 100%);
   border: 1.5px solid #99623b;
   box-shadow: inset 0 2px 6px rgba(0,0,0,0.6);
 }
 
-/* Hide scrollbars cleanly */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
