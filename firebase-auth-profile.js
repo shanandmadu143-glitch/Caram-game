@@ -18,13 +18,7 @@ const FirebaseGameAuth = {
     if (this._initialized) return;
     const config = customConfig || window.firebaseConfig;
 
-    if (typeof firebase === "undefined") {
-      console.warn("Firebase SDK is not loaded.");
-      return;
-    }
-
-    if (!config || !config.apiKey) {
-      console.warn("Firebase config missing.");
+    if (typeof firebase === "undefined" || !config || !config.apiKey) {
       return;
     }
 
@@ -55,7 +49,7 @@ const FirebaseGameAuth = {
         }
       });
     } catch (err) {
-      console.warn("Firebase init error:", err?.message || err);
+      console.warn("Firebase init warning:", err?.message || err);
     }
   },
 
@@ -71,21 +65,21 @@ const FirebaseGameAuth = {
         uid: user.uid,
         isGuest: Boolean(user.isAnonymous),
         email: user.email || data.email || "",
-        name: data.name || (user.isAnonymous ? `Guest_${user.uid.slice(0, 4)}` : "Player"),
+        name: data.name || (user.isAnonymous ? `Guest_${user.uid.slice(0, 4)}` : "wasana"),
         avatarSvg: data.avatarSvg || window.GameData.player.avatarSvg || "",
-        coins: Number(data.coins ?? window.GameData.player.coins ?? 1000),
+        coins: Number(data.coins ?? window.GameData.player.coins ?? 2628279),
         gems: Number(data.gems ?? window.GameData.player.gems ?? 2639),
-        gamesWon: Number(data.gamesWon ?? window.GameData.player.gamesWon ?? 0)
+        gamesWon: Number(data.gamesWon ?? window.GameData.player.gamesWon ?? 459)
       };
     } else {
       const defaultProfile = {
-        name: user.isAnonymous ? `Guest_${user.uid.slice(0, 4)}` : (user.email?.split("@")[0] || "Player"),
+        name: user.isAnonymous ? `Guest_${user.uid.slice(0, 4)}` : (user.email?.split("@")[0] || "wasana"),
         isGuest: Boolean(user.isAnonymous),
         email: user.email || "",
         avatarSvg: window.GameData.player.avatarSvg || "",
-        coins: Number(window.GameData.player.coins ?? 1000),
+        coins: Number(window.GameData.player.coins ?? 2628279),
         gems: Number(window.GameData.player.gems ?? 2639),
-        gamesWon: Number(window.GameData.player.gamesWon ?? 0),
+        gamesWon: Number(window.GameData.player.gamesWon ?? 459),
         createdAt: firebase.database.ServerValue.TIMESTAMP
       };
       await userRef.set(defaultProfile);
@@ -121,7 +115,7 @@ const FirebaseGameAuth = {
       isGuest: false,
       email,
       avatarSvg: window.GameData?.player?.avatarSvg || "",
-      coins: 1000,
+      coins: 2628279,
       gems: 2639,
       gamesWon: 0,
       createdAt: firebase.database.ServerValue.TIMESTAMP
@@ -154,10 +148,10 @@ const FirebaseGameAuth = {
 
     const nextName = partialData.name !== undefined
       ? String(partialData.name).trim()
-      : (window.GameData?.player?.name || "Player");
+      : (window.GameData?.player?.name || "wasana");
 
     const payload = {
-      name: nextName || "Player",
+      name: nextName || "wasana",
       isGuest: partialData.isGuest !== undefined ? Boolean(partialData.isGuest) : Boolean(user.isAnonymous),
       email: partialData.email !== undefined ? partialData.email : (user.email || ""),
       avatarSvg: partialData.avatarSvg !== undefined ? partialData.avatarSvg : (window.GameData?.player?.avatarSvg || ""),
@@ -303,7 +297,7 @@ const FirebaseGameAuth = {
   },
 
   openProfileEditorModal() {
-    const currentName = escapeAuthHtml(window.GameData?.player?.name || "Player");
+    const currentName = escapeAuthHtml(window.GameData?.player?.name || "wasana");
     App.openModalHtml(`
       <div class="rounded-3xl bg-gradient-to-b from-[#6e3b1e] to-[#3b1c0b] border-[3px] border-amber-400 p-5 text-white space-y-3 shadow-2xl">
         <h3 class="text-lg font-black text-amber-300 text-center">Edit Player Profile</h3>
