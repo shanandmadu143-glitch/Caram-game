@@ -1,8 +1,14 @@
-export const firebaseConfig = {
-  apiKey: "YOUR_FIREBASE_API_KEY",
-  authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_PROJECT_ID.appspot.com",
-  messagingSenderId: "YOUR_SENDER_ID",
-  appId: "YOUR_APP_ID"
+const firebaseConfig = {
+  apiKey: "AIzaSyDnC7N3Yl1_t1dvBLKawVND1-ZVozJxqX4",
+  authDomain: "caram-game-d6a41.firebaseapp.com",
+  databaseURL: "https://caram-game-d6a41-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "caram-game-d6a41",
+  storageBucket: "caram-game-d6a41.firebasestorage.app",
+  messagingSenderId: "350574889547",
+  appId: "1:350574889547:web:5991b5ae657b453da21bce",
+  measurementId: "G-J8EYHQELLS"
 };
+
+if (typeof window !== "undefined") {
+  window.firebaseConfig = firebaseConfig;
+}
