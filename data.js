@@ -126,4 +126,3 @@ const GameData = {
     { id: 3, type: "Wooden", time: "01h 30m", color: "from-[#c58940] to-[#7a491d]" }
   ]
 };
-
