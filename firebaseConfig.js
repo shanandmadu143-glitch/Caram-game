@@ -12,3 +12,4 @@ const firebaseConfig = {
 if (typeof window !== "undefined") {
   window.firebaseConfig = firebaseConfig;
 }
+
