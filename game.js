@@ -17,6 +17,7 @@ const CarromGame = {
   pucks: [],
   striker: null,
   particles: [],
+  floatingTexts: [],
   turn: "player", // 'player' or 'ai'
   isMoving: false,
   isAiming: false,
@@ -26,120 +27,134 @@ const CarromGame = {
   playerScore: 0,
   aiScore: 0,
   targetCount: 6,
+  isBreakShot: true,
   pocketedThisTurn: [],
   foulCommitted: false,
   queenPocketedBy: null,
   queenNeedsCover: false,
+  queenCovered: false,
   gameOver: false,
   tick: 0,
 
   _onWindowMove: null,
   _onWindowUp: null,
   _onCanvasDown: null,
+  _onResize: null,
 
   start(container, arena, mode) {
     this.cleanupEvents();
 
     this.arena = arena;
     this.mode = mode;
-    this.targetCount = arena.puckCount;
+    this.targetCount = arena.puckCount || 6;
     this.playerScore = 0;
     this.aiScore = 0;
     this.particles = [];
+    this.floatingTexts = [];
     this.turn = "player";
     this.isMoving = false;
     this.isAiming = false;
     this.draggingSlider = false;
     this.gameOver = false;
+    this.isBreakShot = true;
     this.queenPocketedBy = null;
     this.queenNeedsCover = false;
+    this.queenCovered = false;
     this.tick = 0;
 
     container.innerHTML = `
       <div class="relative flex-1 w-full crimson-bg flex flex-col justify-between py-2.5 px-3 select-none overflow-hidden">
-        
+
         <!-- Top Match HUD -->
-        <div class="w-full max-w-xl mx-auto flex items-start justify-between z-20 shrink-0">
+        <div class="w-full max-w-xl mx-auto flex items-start justify-between z-20 shrink-0 gap-2">
           <!-- Player HUD -->
-          <div class="flex flex-col items-start">
+          <div class="flex flex-col items-start min-w-0">
             <div class="flex items-center space-x-2">
-              <div id="hud-player-box" class="relative w-12 h-12 rounded-xl p-0.5 bg-gradient-to-b from-amber-300 to-amber-600 ring-2 ring-green-400 shadow-lg">
-                <img src="${GameData.player.avatarSvg}" class="w-full h-full rounded-lg object-cover" />
-                <span class="absolute -bottom-1 -left-1 text-xs">🎃</span>
+              <div id="hud-player-box" class="relative w-12 h-12 rounded-xl p-0.5 bg-gradient-to-b from-amber-300 via-amber-500 to-amber-800 ring-2 ring-emerald-400 shadow-[0_4px_12px_rgba(16,185,129,0.45)] shrink-0">
+                <img src="${GameData.player.avatarSvg}" class="w-full h-full rounded-[10px] object-cover" />
+                <span class="absolute -bottom-1 -left-1 text-xs drop-shadow">🎃</span>
+                <span id="queen-badge-player" class="hidden absolute -top-1.5 -right-1.5 px-1.5 py-0.2 rounded-full bg-rose-600 text-[9px] font-black text-white border border-amber-200 shadow">👑Q</span>
               </div>
-              <div>
-                <div class="text-xs font-extrabold text-white drop-shadow">${GameData.player.name}</div>
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold text-white drop-shadow truncate">${GameData.player.name}</div>
                 <div class="flex items-center space-x-1.5 mt-0.5">
-                  <span id="hud-player-score" class="text-lg font-black text-white leading-none">0</span>
-                  <span class="w-4 h-4 rounded-full bg-gradient-to-r from-blue-500 via-yellow-400 to-blue-500 border border-white inline-block shadow"></span>
+                  <span id="hud-player-score" class="text-lg font-black text-white leading-none drop-shadow">0</span>
+                  <span class="w-4 h-4 rounded-full bg-gradient-to-r from-sky-500 via-amber-300 to-sky-500 border border-white inline-block shadow"></span>
+                  <span id="hud-player-rem" class="text-[10px] font-bold text-amber-200/80"></span>
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- Pot Coins -->
-          <div class="flex flex-col items-center">
-            <div class="text-2xl leading-none drop-shadow">🪙</div>
-            <div class="text-base font-black text-white tracking-wide drop-shadow">${arena.prizeCoins.toLocaleString()}</div>
-            <div class="text-[10px] font-bold text-amber-200/90 uppercase tracking-wider">${mode}</div>
+          <!-- Pot & Mode Pill -->
+          <div class="flex flex-col items-center shrink-0 bg-black/35 backdrop-blur-sm px-3 py-1 rounded-2xl border border-amber-400/30 shadow-inner">
+            <div class="flex items-center space-x-1">
+              <span class="text-xl leading-none drop-shadow">🪙</span>
+              <span class="text-base font-black text-amber-300 tracking-wide drop-shadow">${arena.prizeCoins.toLocaleString()}</span>
+            </div>
+            <div class="text-[10px] font-extrabold text-amber-100/90 uppercase tracking-wider">${mode}</div>
           </div>
 
           <!-- Opponent HUD -->
-          <div class="flex flex-col items-end">
+          <div class="flex flex-col items-end min-w-0">
             <div class="flex items-center space-x-2">
-              <div class="text-right">
-                <div class="text-xs font-extrabold text-white drop-shadow">${arena.opponent.name}</div>
+              <div class="text-right min-w-0">
+                <div class="text-xs font-extrabold text-white drop-shadow truncate">${arena.opponent.name}</div>
                 <div class="flex items-center justify-end space-x-1.5 mt-0.5">
-                  <span class="w-4 h-4 rounded-full bg-gradient-to-b from-gray-600 to-black border border-gray-400 inline-block shadow"></span>
-                  <span id="hud-ai-score" class="text-lg font-black text-white leading-none">0</span>
+                  <span id="hud-ai-rem" class="text-[10px] font-bold text-amber-200/80"></span>
+                  <span class="w-4 h-4 rounded-full bg-gradient-to-b from-slate-600 to-slate-950 border border-slate-300 inline-block shadow"></span>
+                  <span id="hud-ai-score" class="text-lg font-black text-white leading-none drop-shadow">0</span>
                 </div>
               </div>
-              <div id="hud-ai-box" class="w-12 h-12 rounded-xl p-0.5 bg-gradient-to-b from-amber-300 to-amber-600 shadow-lg overflow-hidden">
-                <div class="w-full h-full rounded-lg bg-gradient-to-tr from-amber-700 to-yellow-500 flex items-center justify-center text-2xl">🧑🏽‍🎤</div>
+              <div id="hud-ai-box" class="relative w-12 h-12 rounded-xl p-0.5 bg-gradient-to-b from-amber-300 via-amber-500 to-amber-800 shadow-lg overflow-visible shrink-0">
+                <div class="w-full h-full rounded-[10px] bg-gradient-to-tr from-amber-800 to-yellow-500 flex items-center justify-center text-2xl overflow-hidden">🧑🏽‍🎤</div>
+                <span id="queen-badge-ai" class="hidden absolute -top-1.5 -left-1.5 px-1.5 py-0.2 rounded-full bg-rose-600 text-[9px] font-black text-white border border-amber-200 shadow">👑Q</span>
               </div>
             </div>
           </div>
         </div>
 
         <!-- Top Rule Toast -->
-        <div id="game-rule-banner" class="mx-auto my-1 bg-black/80 text-white text-xs font-bold px-4 py-1.5 rounded-full border border-white/15 shadow-lg z-20 transition-opacity duration-500 shrink-0">
-          Pot all your pucks to win the match
+        <div id="game-rule-banner" class="mx-auto my-1 bg-gradient-to-r from-black/85 via-stone-900/90 to-black/85 text-amber-100 text-xs font-bold px-4 py-1.5 rounded-full border border-amber-400/30 shadow-lg z-20 transition-opacity duration-500 shrink-0 text-center">
+          ${this.getModeRuleHint()}
         </div>
 
         <!-- Responsive Carrom Board Canvas -->
         <div id="board-wrapper" class="relative mx-auto my-auto flex items-center justify-center w-full flex-1 min-h-0">
-          <canvas id="carrom-canvas" class="rounded-[24px] shadow-[0_18px_36px_rgba(0,0,0,0.9)] touch-none max-w-full max-h-full aspect-square"></canvas>
-          <div id="chat-bubble" class="hidden absolute top-2 left-4 bg-white text-gray-900 font-bold text-xs px-3 py-1.5 rounded-2xl shadow-lg border-2 border-amber-400 animate-bounce z-30"></div>
+          <canvas id="carrom-canvas" class="rounded-[24px] shadow-[0_20px_42px_rgba(0,0,0,0.92)] touch-none max-w-full max-h-full aspect-square"></canvas>
+          <div id="chat-bubble" class="hidden absolute top-2 left-4 bg-gradient-to-b from-white to-amber-50 text-gray-900 font-extrabold text-xs px-3.5 py-1.5 rounded-2xl shadow-xl border-2 border-amber-400 animate-bounce z-30"></div>
         </div>
 
         <!-- Striker Horizontal Slider -->
         <div class="w-full max-w-[320px] mx-auto my-1.5 z-20 shrink-0">
-          <div id="striker-slider-track" class="relative h-8 rounded-full bg-gradient-to-b from-[#4a2511] to-[#6e3b1e] border-2 border-[#9e623c] shadow-inner flex items-center px-1 cursor-pointer touch-none">
-            <div id="striker-slider-knob" class="w-7 h-7 rounded-full bg-gradient-to-tr from-[#ff4757] via-[#ffa502] to-[#fff] border-2 border-white shadow-md flex items-center justify-center pointer-events-none" style="transform: translateX(0px);">
-              <div class="w-3.5 h-3.5 rounded-full bg-[#1e272e] border border-cyan-300"></div>
+          <div id="striker-slider-track" class="relative h-8 rounded-full bg-gradient-to-b from-[#3b1c0c] via-[#5c2f16] to-[#3b1c0c] border-2 border-amber-500/60 shadow-[inset_0_3px_8px_rgba(0,0,0,0.8)] flex items-center px-1 cursor-pointer touch-none">
+            <div id="striker-slider-knob" class="w-7 h-7 rounded-full bg-gradient-to-tr from-[#ff2e4c] via-[#ff9f1a] to-[#fff5c0] border-2 border-white shadow-[0_0_10px_rgba(255,159,26,0.85)] flex items-center justify-center pointer-events-none transition-transform duration-75" style="transform: translateX(0px);">
+              <div class="w-3.5 h-3.5 rounded-full bg-slate-900 border border-amber-200 flex items-center justify-center">
+                <div class="w-1.5 h-1.5 rounded-full bg-amber-400"></div>
+              </div>
             </div>
           </div>
         </div>
 
         <!-- Bottom Action Bar -->
-        <div class="w-full max-w-xl mx-auto flex items-center justify-between z-20 pt-1 shrink-0">
-          <button onclick="CarromGame.toggleChatMenu()" class="w-12 h-12 rounded-full bg-gradient-to-b from-[#ffeaa7] via-[#f6b93b] to-[#e58e26] border-2 border-white shadow-[0_0_15px_rgba(246,185,59,0.6)] flex items-center justify-center text-[#4a2305] font-black text-lg active:scale-90">
+        <div class="w-full max-w-xl mx-auto flex items-center justify-between z-20 pt-1 shrink-0 gap-2">
+          <button onclick="CarromGame.toggleChatMenu()" class="w-12 h-12 rounded-full bg-gradient-to-b from-[#fff0b3] via-[#f6b93b] to-[#d97706] border-2 border-white shadow-[0_0_16px_rgba(246,185,59,0.65)] flex items-center justify-center text-[#4a2305] font-black text-lg active:scale-90 transition shrink-0">
             💬
           </button>
 
-          <div id="turn-status-pill" class="bg-black/80 text-white text-xs font-bold px-4 py-2 rounded-full border border-white/15 shadow text-center">
+          <div id="turn-status-pill" class="bg-black/85 text-white text-xs font-bold px-4 py-2 rounded-full border border-white/15 shadow-lg text-center truncate">
             You go first, it's your turn
           </div>
 
-          <button onclick="CarromGame.openMatchMenu()" class="w-12 h-12 rounded-full bg-gradient-to-b from-[#ffeaa7] via-[#f6b93b] to-[#e58e26] border-2 border-white shadow-[0_0_15px_rgba(246,185,59,0.6)] flex items-center justify-center text-[#4a2305] font-black text-xl active:scale-90">
+          <button onclick="CarromGame.openMatchMenu()" class="w-12 h-12 rounded-full bg-gradient-to-b from-[#fff0b3] via-[#f6b93b] to-[#d97706] border-2 border-white shadow-[0_0_16px_rgba(246,185,59,0.65)] flex items-center justify-center text-[#4a2305] font-black text-xl active:scale-90 transition shrink-0">
             ≡
           </button>
         </div>
 
         <!-- Chat Drawer -->
-        <div id="chat-drawer" class="hidden absolute bottom-16 left-3 bg-[#3d1e0d]/95 border-2 border-amber-400 rounded-2xl p-2.5 grid grid-cols-2 gap-1.5 z-30 shadow-2xl">
-          ${["Well played!", "Nice shot! 🔥", "Oops! 😅", "Good luck!", "Hurry up! ⏱️", "Thanks! 🙌"].map(msg => `
-            <button onclick="CarromGame.sendChat('${msg}')" class="bg-[#5c3018] hover:bg-[#7a4222] text-white text-xs font-bold px-2.5 py-1.5 rounded-lg text-left">${msg}</button>
+        <div id="chat-drawer" class="hidden absolute bottom-16 left-3 bg-[#3d1e0d]/95 backdrop-blur-md border-2 border-amber-400 rounded-2xl p-2.5 grid grid-cols-2 gap-1.5 z-30 shadow-2xl">
+          ${["Well played!", "Nice shot! 🔥", "Oops! 😅", "Good luck!", "Cover Queen! 👑", "Thanks! 🙌"].map(msg => `
+            <button onclick="CarromGame.sendChat('${msg}')" class="bg-[#5c3018] hover:bg-[#7a4222] text-white text-xs font-bold px-2.5 py-1.5 rounded-lg text-left transition">${msg}</button>
           `).join('')}
         </div>
 
@@ -150,23 +165,38 @@ const CarromGame = {
     this.ctx = this.canvas.getContext("2d");
     this.fitCanvasToScreen();
 
+    this._onResize = () => this.fitCanvasToScreen();
+    window.addEventListener("resize", this._onResize);
+
     this.setupBoardPucks();
+    this.updateScoreHUD();
     this.resetStriker("player");
     this.bindControls();
 
     setTimeout(() => {
       const banner = document.getElementById("game-rule-banner");
       if (banner) banner.style.opacity = "0";
-    }, 3500);
+    }, 4000);
 
     if (this.animId) cancelAnimationFrame(this.animId);
     this.loop();
+  },
+
+  getModeRuleHint() {
+    if (this.mode === "Carrom") {
+      return "International Carrom: Pot your pucks & cover the Red Queen!";
+    }
+    if (this.mode === "Freestyle") {
+      return "Freestyle: Pot any puck — Queen gives +3 bonus points!";
+    }
+    return "Disc Pool: Pot all your pucks to win the match!";
   },
 
   cleanupEvents() {
     if (this._onWindowMove) window.removeEventListener("pointermove", this._onWindowMove);
     if (this._onWindowUp) window.removeEventListener("pointerup", this._onWindowUp);
     if (this._onWindowUp) window.removeEventListener("pointercancel", this._onWindowUp);
+    if (this._onResize) window.removeEventListener("resize", this._onResize);
     if (this.canvas && this._onCanvasDown) this.canvas.removeEventListener("pointerdown", this._onCanvasDown);
   },
 
@@ -184,59 +214,84 @@ const CarromGame = {
     }
   },
 
-  spawnEffect(x, y, color, count = 7) {
+  spawnEffect(x, y, color, count = 8) {
     for (let i = 0; i < count; i++) {
-      const ang = (Math.PI * 2 * i) / count + Math.random() * 0.4;
-      const spd = 1.2 + Math.random() * 2.4;
+      const ang = (Math.PI * 2 * i) / count + Math.random() * 0.45;
+      const spd = 1.3 + Math.random() * 2.6;
       this.particles.push({
         x,
         y,
         vx: Math.cos(ang) * spd,
         vy: Math.sin(ang) * spd,
         life: 1,
-        decay: 0.045 + Math.random() * 0.025,
-        radius: 2 + Math.random() * 2.5,
+        decay: 0.04 + Math.random() * 0.025,
+        radius: 2 + Math.random() * 2.6,
         color
       });
     }
+  },
+
+  spawnFloatingText(x, y, text, color = "#ffd32a") {
+    this.floatingTexts.push({
+      x,
+      y,
+      text,
+      color,
+      life: 1,
+      vy: -0.9
+    });
   },
 
   setupBoardPucks() {
     this.pucks = [];
     const cx = this.size / 2;
     const cy = this.size / 2;
-    const r = this.puckRadius * 2.08;
+    const ring1R = this.puckRadius * 2.12;
+    const ring2R = ring1R * 1.96;
 
+    // Queen for Carrom & Freestyle modes
     if (this.mode !== "Disc Pool") {
-      this.pucks.push({ x: cx, y: cy, vx: 0, vy: 0, type: "queen", active: true, dropScale: 1 });
-    }
-
-    for (let i = 0; i < 6; i++) {
-      const angle = (i * Math.PI) / 3;
-      const type = i % 2 === 0 ? "player" : "ai";
       this.pucks.push({
-        x: cx + Math.cos(angle) * r,
-        y: cy + Math.sin(angle) * r,
+        x: cx,
+        y: cy,
         vx: 0,
         vy: 0,
-        type,
+        type: "queen",
         active: true,
-        dropScale: 1
+        spin: 0
       });
     }
 
-    const remaining = Math.max(0, this.targetCount * 2 - 6);
-    for (let i = 0; i < remaining; i++) {
-      const angle = (i * 2 * Math.PI) / remaining + 0.25;
+    const totalPerSide = this.targetCount;
+    const totalPucks = totalPerSide * 2;
+    const innerCount = Math.min(6, totalPucks);
+
+    for (let i = 0; i < innerCount; i++) {
+      const angle = (i * Math.PI * 2) / innerCount;
       const type = i % 2 === 0 ? "player" : "ai";
       this.pucks.push({
-        x: cx + Math.cos(angle) * (r * 1.95),
-        y: cy + Math.sin(angle) * (r * 1.95),
+        x: cx + Math.cos(angle) * ring1R,
+        y: cy + Math.sin(angle) * ring1R,
         vx: 0,
         vy: 0,
         type,
         active: true,
-        dropScale: 1
+        spin: Math.random() * Math.PI * 2
+      });
+    }
+
+    const outerCount = Math.max(0, totalPucks - innerCount);
+    for (let i = 0; i < outerCount; i++) {
+      const angle = (i * Math.PI * 2) / outerCount + 0.25;
+      const type = i % 2 === 0 ? "player" : "ai";
+      this.pucks.push({
+        x: cx + Math.cos(angle) * ring2R,
+        y: cy + Math.sin(angle) * ring2R,
+        vx: 0,
+        vy: 0,
+        type,
+        active: true,
+        spin: Math.random() * Math.PI * 2
       });
     }
   },
@@ -248,12 +303,21 @@ const CarromGame = {
     this.isAiming = false;
 
     const yPos = who === "player" ? this.size - 62 : 62;
+    let startX = this.size / 2;
+    if (!this.canPlaceStrikerAt(startX, yPos)) {
+      for (let offset = 10; offset <= 100; offset += 10) {
+        if (this.canPlaceStrikerAt(startX + offset, yPos)) { startX += offset; break; }
+        if (this.canPlaceStrikerAt(startX - offset, yPos)) { startX -= offset; break; }
+      }
+    }
+
     this.striker = {
-      x: this.size / 2,
+      x: startX,
       y: yPos,
       vx: 0,
       vy: 0,
-      active: true
+      active: true,
+      angle: 0
     };
 
     this.syncSliderToStriker();
@@ -263,12 +327,16 @@ const CarromGame = {
     const statusPill = document.getElementById("turn-status-pill");
 
     if (who === "player") {
-      if (pBox) pBox.classList.add("ring-2", "ring-green-400");
-      if (aBox) aBox.classList.remove("ring-2", "ring-green-400");
-      if (statusPill) statusPill.textContent = "Your turn — Drag striker to shoot";
+      if (pBox) pBox.classList.add("ring-2", "ring-emerald-400");
+      if (aBox) aBox.classList.remove("ring-2", "ring-emerald-400");
+      if (statusPill) {
+        statusPill.textContent = this.queenNeedsCover && this.queenPocketedBy === "player"
+          ? "Cover the Queen! Pot a puck now"
+          : "Your turn — Drag striker to shoot";
+      }
     } else {
-      if (aBox) aBox.classList.add("ring-2", "ring-green-400");
-      if (pBox) pBox.classList.remove("ring-2", "ring-green-400");
+      if (aBox) aBox.classList.add("ring-2", "ring-emerald-400");
+      if (pBox) pBox.classList.remove("ring-2", "ring-emerald-400");
       if (statusPill) statusPill.textContent = `${this.arena.opponent.name}'s turn...`;
       setTimeout(() => this.executeAITurn(), 1050);
     }
@@ -288,7 +356,7 @@ const CarromGame = {
   canPlaceStrikerAt(x, y) {
     for (const p of this.pucks) {
       if (!p.active) continue;
-      if (Math.hypot(p.x - x, p.y - y) < this.puckRadius + this.strikerRadius + 1) {
+      if (Math.hypot(p.x - x, p.y - y) < this.puckRadius + this.strikerRadius + 1.5) {
         return false;
       }
     }
@@ -326,7 +394,7 @@ const CarromGame = {
       if (this.turn !== "player" || this.isMoving || this.gameOver || !this.striker.active) return;
       const pos = this.getCanvasPos(e);
       const dist = Math.hypot(pos.x - this.striker.x, pos.y - this.striker.y);
-      if (dist <= 40) {
+      if (dist <= 42) {
         this.isAiming = true;
         this.aimStart = { x: this.striker.x, y: this.striker.y };
         this.aimCurrent = pos;
@@ -354,12 +422,13 @@ const CarromGame = {
       const pullDist = Math.hypot(dx, dy);
 
       if (pullDist > 12) {
-        const power = Math.min(pullDist, 115) * 0.21;
+        const power = Math.min(pullDist, 115) * 0.215;
         const angle = Math.atan2(dy, dx);
         this.striker.vx = Math.cos(angle) * power;
         this.striker.vy = Math.sin(angle) * power;
         this.isMoving = true;
-        this.spawnEffect(this.striker.x, this.striker.y, "#ffa502", 8);
+        this.isBreakShot = false;
+        this.spawnEffect(this.striker.x, this.striker.y, "#ffa502", 9);
         App.playSound("strike");
       }
     };
@@ -382,11 +451,11 @@ const CarromGame = {
   executeAITurn() {
     if (this.turn !== "ai" || this.gameOver) return;
 
-    const targets = this.pucks.filter(p => p.active && (p.type === "ai" || p.type === "queen"));
+    const targets = this.pucks.filter(p => p.active && (p.type === "ai" || (p.type === "queen" && this.mode !== "Disc Pool")));
     const target = targets.length > 0 ? targets[Math.floor(Math.random() * targets.length)] : this.pucks.find(p => p.active);
     if (!target) return;
 
-    const desiredX = Math.max(this.minBaselineX, Math.min(this.maxBaselineX, target.x + (Math.random() * 34 - 17)));
+    const desiredX = Math.max(this.minBaselineX, Math.min(this.maxBaselineX, target.x + (Math.random() * 32 - 16)));
     if (this.canPlaceStrikerAt(desiredX, 62)) {
       this.striker.x = desiredX;
     }
@@ -395,13 +464,14 @@ const CarromGame = {
 
     const dx = target.x - this.striker.x;
     const dy = target.y - this.striker.y;
-    const angle = Math.atan2(dy, dx) + (Math.random() * 0.06 - 0.03);
-    const power = 15.5 + Math.random() * 4.5;
+    const angle = Math.atan2(dy, dx) + (Math.random() * 0.055 - 0.0275);
+    const power = 15.8 + Math.random() * 4.5;
 
     this.striker.vx = Math.cos(angle) * power;
     this.striker.vy = Math.sin(angle) * power;
     this.isMoving = true;
-    this.spawnEffect(this.striker.x, this.striker.y, "#ff4757", 8);
+    this.isBreakShot = false;
+    this.spawnEffect(this.striker.x, this.striker.y, "#ff4757", 9);
     App.playSound("strike");
   },
 
@@ -413,9 +483,14 @@ const CarromGame = {
       pt.vx *= 0.94;
       pt.vy *= 0.94;
       pt.life -= pt.decay;
-      if (pt.life <= 0) {
-        this.particles.splice(i, 1);
-      }
+      if (pt.life <= 0) this.particles.splice(i, 1);
+    }
+
+    for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
+      const ft = this.floatingTexts[i];
+      ft.y += ft.vy;
+      ft.life -= 0.02;
+      if (ft.life <= 0) this.floatingTexts.splice(i, 1);
     }
   },
 
@@ -449,6 +524,10 @@ const CarromGame = {
         b.obj.y += b.obj.vy / subSteps;
         b.obj.vx *= stepFriction;
         b.obj.vy *= stepFriction;
+
+        if (!b.isStriker) {
+          b.obj.spin = (b.obj.spin || 0) + (Math.abs(b.obj.vx) + Math.abs(b.obj.vy)) * 0.025;
+        }
 
         if (b.obj.x - b.r < minBound) {
           b.obj.x = minBound + b.r;
@@ -518,7 +597,8 @@ const CarromGame = {
           this.striker.vx = 0;
           this.striker.vy = 0;
           this.foulCommitted = true;
-          this.spawnEffect(pk.x, pk.y, "#ff4757", 10);
+          this.spawnEffect(pk.x, pk.y, "#ff4757", 11);
+          this.spawnFloatingText(pk.x, pk.y - 10, "FOUL!", "#ff4757");
           App.playSound("pocket");
         }
 
@@ -529,7 +609,9 @@ const CarromGame = {
             p.vy = 0;
             this.pocketedThisTurn.push(p.type);
             const pColor = p.type === "queen" ? "#ff6b81" : p.type === "player" ? "#ffd32a" : "#70a1ff";
-            this.spawnEffect(pk.x, pk.y, pColor, 10);
+            const label = p.type === "queen" ? "QUEEN!" : "+1";
+            this.spawnEffect(pk.x, pk.y, pColor, 11);
+            this.spawnFloatingText(pk.x, pk.y - 10, label, pColor);
             App.playSound("pocket");
           }
         });
@@ -550,72 +632,158 @@ const CarromGame = {
     }
   },
 
+  returnPuckToCenter(puck) {
+    const cx = this.size / 2;
+    const cy = this.size / 2;
+    let rx = cx;
+    let ry = cy;
+    const step = 8;
+    for (let radius = 0; radius <= 70; radius += step) {
+      for (let ang = 0; ang < Math.PI * 2; ang += Math.PI / 4) {
+        const tx = cx + Math.cos(ang) * radius;
+        const ty = cy + Math.sin(ang) * radius;
+        const blocked = this.pucks.some(other => other !== puck && other.active && Math.hypot(other.x - tx, other.y - ty) < this.puckRadius * 2.1);
+        if (!blocked) {
+          rx = tx;
+          ry = ty;
+          puck.active = true;
+          puck.x = rx;
+          puck.y = ry;
+          puck.vx = 0;
+          puck.vy = 0;
+          return;
+        }
+      }
+    }
+    puck.active = true;
+    puck.x = cx;
+    puck.y = cy;
+    puck.vx = 0;
+    puck.vy = 0;
+  },
+
   evaluateTurnRules() {
     let keepTurn = false;
+    const currentTurn = this.turn;
 
+    // International Carrom Foul Handling (Striker pocketed -> penalty puck returned if available)
     if (this.foulCommitted) {
-      App.showToast("FOUL! Striker pocketed!");
-      const returnType = this.turn;
-      const pocketedPuck = this.pucks.find(p => !p.active && p.type === returnType);
-      if (pocketedPuck) {
-        pocketedPuck.active = true;
-        pocketedPuck.x = this.size / 2;
-        pocketedPuck.y = this.size / 2;
-        pocketedPuck.vx = 0;
-        pocketedPuck.vy = 0;
+      App.showToast("FOUL! Striker pocketed — Penalty puck returned.");
+      const pocketedOwn = this.pucks.find(p => !p.active && p.type === currentTurn);
+      if (pocketedOwn) {
+        this.returnPuckToCenter(pocketedOwn);
+      }
+      // If Queen was pocketed on a foul turn, return Queen to center
+      if (this.pocketedThisTurn.includes("queen")) {
+        const q = this.pucks.find(p => p.type === "queen");
+        if (q) this.returnPuckToCenter(q);
+        this.queenNeedsCover = false;
+        this.queenPocketedBy = null;
+      } else if (this.queenNeedsCover && this.queenPocketedBy === currentTurn) {
+        const q = this.pucks.find(p => p.type === "queen");
+        if (q) this.returnPuckToCenter(q);
+        this.queenNeedsCover = false;
+        this.queenPocketedBy = null;
       }
       keepTurn = false;
     } else {
-      if (this.pocketedThisTurn.includes("queen")) {
-        this.queenPocketedBy = this.turn;
-        this.queenNeedsCover = true;
-        keepTurn = true;
-        App.showToast("Queen Pocketed! Cover it now!");
-      }
+      const pocketedOwnPuck = this.mode === "Freestyle"
+        ? this.pocketedThisTurn.some(t => t === "player" || t === "ai")
+        : this.pocketedThisTurn.includes(currentTurn);
 
-      if (this.pocketedThisTurn.includes(this.turn)) {
-        keepTurn = true;
-        if (this.queenNeedsCover && this.queenPocketedBy === this.turn) {
+      const pocketedQueen = this.pocketedThisTurn.includes("queen") && this.mode !== "Disc Pool";
+
+      if (pocketedQueen) {
+        this.queenPocketedBy = currentTurn;
+        if (pocketedOwnPuck) {
+          // Queen + own puck potted on same shot = immediate cover!
           this.queenNeedsCover = false;
-          App.showToast("Queen Covered!");
+          this.queenCovered = true;
+          keepTurn = true;
+          App.showToast("Queen Pocketed & Covered! 👑");
+        } else {
+          this.queenNeedsCover = true;
+          this.queenCovered = false;
+          keepTurn = true;
+          App.showToast("Queen Pocketed! Pot a puck to cover it!");
         }
-      } else if (this.queenNeedsCover && !this.pocketedThisTurn.includes("queen")) {
-        const q = this.pucks.find(p => p.type === "queen");
-        if (q) {
-          q.active = true;
-          q.x = this.size / 2;
-          q.y = this.size / 2;
-          q.vx = 0;
-          q.vy = 0;
+      } else if (pocketedOwnPuck) {
+        keepTurn = true;
+        if (this.queenNeedsCover && this.queenPocketedBy === currentTurn) {
+          this.queenNeedsCover = false;
+          this.queenCovered = true;
+          App.showToast("Queen Covered! 👑");
         }
-        this.queenNeedsCover = false;
-        this.queenPocketedBy = null;
-        App.showToast("Queen returned to center!");
+      } else {
+        // No own puck potted this turn
+        if (this.queenNeedsCover && this.queenPocketedBy === currentTurn) {
+          const q = this.pucks.find(p => p.type === "queen");
+          if (q) this.returnPuckToCenter(q);
+          this.queenNeedsCover = false;
+          this.queenCovered = false;
+          App.showToast("Failed to cover Queen — returned to center.");
+        }
+        keepTurn = false;
       }
     }
+
+    this.updateScoreHUD();
 
     const playerRemaining = this.pucks.filter(p => p.active && p.type === "player").length;
     const aiRemaining = this.pucks.filter(p => p.active && p.type === "ai").length;
 
-    this.playerScore = Math.max(0, this.targetCount - playerRemaining);
-    this.aiScore = Math.max(0, this.targetCount - aiRemaining);
+    if (this.mode === "Freestyle") {
+      const totalRemaining = playerRemaining + aiRemaining;
+      if (totalRemaining === 0 && !this.queenNeedsCover) {
+        this.endMatch(this.playerScore >= this.aiScore);
+        return;
+      }
+    } else {
+      if (playerRemaining === 0 && !this.queenNeedsCover) {
+        this.endMatch(true);
+        return;
+      }
+      if (aiRemaining === 0 && !this.queenNeedsCover) {
+        this.endMatch(false);
+        return;
+      }
+    }
+
+    const nextTurn = keepTurn ? currentTurn : (currentTurn === "player" ? "ai" : "player");
+    this.resetStriker(nextTurn);
+  },
+
+  updateScoreHUD() {
+    const playerRemaining = this.pucks.filter(p => p.active && p.type === "player").length;
+    const aiRemaining = this.pucks.filter(p => p.active && p.type === "ai").length;
+    const queenPuck = this.pucks.find(p => p.type === "queen");
+    const queenPocketed = queenPuck && !queenPuck.active && this.queenCovered;
+
+    if (this.mode === "Freestyle") {
+      // In Freestyle, each pocketed puck = 1 pt, Queen = 3 pts for whoever covered it
+      const pocketedPlayer = this.pucks.filter(p => !p.active && p.type === "player").length;
+      const pocketedAi = this.pucks.filter(p => !p.active && p.type === "ai").length;
+      this.playerScore = pocketedPlayer + pocketedAi + (queenPocketed && this.queenPocketedBy === "player" ? 3 : 0);
+      this.aiScore = queenPocketed && this.queenPocketedBy === "ai" ? 3 : 0;
+    } else {
+      this.playerScore = Math.max(0, this.targetCount - playerRemaining) + (queenPocketed && this.queenPocketedBy === "player" ? 1 : 0);
+      this.aiScore = Math.max(0, this.targetCount - aiRemaining) + (queenPocketed && this.queenPocketedBy === "ai" ? 1 : 0);
+    }
 
     const pScoreEl = document.getElementById("hud-player-score");
     const aScoreEl = document.getElementById("hud-ai-score");
+    const pRemEl = document.getElementById("hud-player-rem");
+    const aRemEl = document.getElementById("hud-ai-rem");
+    const qPlayer = document.getElementById("queen-badge-player");
+    const qAi = document.getElementById("queen-badge-ai");
+
     if (pScoreEl) pScoreEl.textContent = this.playerScore;
     if (aScoreEl) aScoreEl.textContent = this.aiScore;
+    if (pRemEl) pRemEl.textContent = this.mode === "Freestyle" ? "" : `(${playerRemaining} left)`;
+    if (aRemEl) aRemEl.textContent = this.mode === "Freestyle" ? "" : `(${aiRemaining} left)`;
 
-    if (playerRemaining === 0 && !this.queenNeedsCover) {
-      this.endMatch(true);
-      return;
-    }
-    if (aiRemaining === 0 && !this.queenNeedsCover) {
-      this.endMatch(false);
-      return;
-    }
-
-    const nextTurn = keepTurn ? this.turn : (this.turn === "player" ? "ai" : "player");
-    this.resetStriker(nextTurn);
+    if (qPlayer) qPlayer.classList.toggle("hidden", !(queenPocketed && this.queenPocketedBy === "player"));
+    if (qAi) qAi.classList.toggle("hidden", !(queenPocketed && this.queenPocketedBy === "ai"));
   },
 
   endMatch(playerWon) {
@@ -656,16 +824,15 @@ const CarromGame = {
 
     ctx.clearRect(0, 0, S, S);
 
-    // 1. 3D Outer Wooden Frame
+    // 1. 3D Outer Rosewood Frame
     const frameGrad = ctx.createLinearGradient(0, 0, S, S);
-    frameGrad.addColorStop(0, "#47210d");
-    frameGrad.addColorStop(0.5, "#2b1307");
-    frameGrad.addColorStop(1, "#1a0a03");
+    frameGrad.addColorStop(0, "#4d230d");
+    frameGrad.addColorStop(0.5, "#2d1306");
+    frameGrad.addColorStop(1, "#180802");
     ctx.fillStyle = frameGrad;
     ctx.fillRect(0, 0, S, S);
 
-    // Frame top specular highlight
-    ctx.strokeStyle = "rgba(255, 200, 140, 0.22)";
+    ctx.strokeStyle = "rgba(255, 210, 155, 0.25)";
     ctx.lineWidth = 2;
     ctx.strokeRect(1, 1, S - 2, S - 2);
 
@@ -679,26 +846,27 @@ const CarromGame = {
     ];
     corners.forEach(([bx, by]) => {
       const bGrad = ctx.createLinearGradient(bx, by, bx + bumperSize, by + bumperSize);
-      bGrad.addColorStop(0, "#ff9f1a");
-      bGrad.addColorStop(1, "#d35400");
+      bGrad.addColorStop(0, "#ffb129");
+      bGrad.addColorStop(0.5, "#ff7b00");
+      bGrad.addColorStop(1, "#b84300");
       ctx.fillStyle = bGrad;
       ctx.fillRect(bx, by, bumperSize, bumperSize);
     });
 
-    // 3. Light Wood Playing Surface + Inner Bevel Shadow
-    const woodGrad = ctx.createRadialGradient(S / 2, S / 2, 15, S / 2, S / 2, S * 0.72);
-    woodGrad.addColorStop(0, "#f2d8b8");
-    woodGrad.addColorStop(0.65, "#dfb990");
-    woodGrad.addColorStop(1, "#c29265");
+    // 3. Birch / Maple Wood Playing Surface + Inner Cushion Shadow
+    const woodGrad = ctx.createRadialGradient(S / 2, S / 2, 12, S / 2, S / 2, S * 0.72);
+    woodGrad.addColorStop(0, "#f5deb9");
+    woodGrad.addColorStop(0.62, "#e1ba8d");
+    woodGrad.addColorStop(1, "#bf8c5d");
     ctx.fillStyle = woodGrad;
     ctx.fillRect(F, F, S - F * 2, S - F * 2);
 
-    ctx.strokeStyle = "rgba(30, 12, 4, 0.45)";
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = "rgba(25, 10, 3, 0.5)";
+    ctx.lineWidth = 3.5;
     ctx.strokeRect(F + 1, F + 1, S - F * 2 - 2, S - F * 2 - 2);
 
-    // Fine Wood Grain
-    ctx.strokeStyle = "rgba(120, 72, 32, 0.08)";
+    // Subtle Wood Grain Lines
+    ctx.strokeStyle = "rgba(115, 65, 25, 0.08)";
     ctx.lineWidth = 1;
     for (let y = F + 4; y < S - F; y += 6) {
       ctx.beginPath();
@@ -707,7 +875,7 @@ const CarromGame = {
       ctx.stroke();
     }
 
-    // 4. Four Deep Corner Pockets
+    // 4. Four Deep Corner Pockets with Mesh/Depth Shading
     const pockets = [
       { x: F + 11, y: F + 11 },
       { x: S - F - 11, y: F + 11 },
@@ -716,8 +884,8 @@ const CarromGame = {
     ];
     pockets.forEach(pk => {
       const pGrad = ctx.createRadialGradient(pk.x - 3, pk.y - 3, 2, pk.x, pk.y, this.pocketRadius);
-      pGrad.addColorStop(0, "#242424");
-      pGrad.addColorStop(0.75, "#0b0b0b");
+      pGrad.addColorStop(0, "#2b2b2b");
+      pGrad.addColorStop(0.7, "#0c0c0c");
       pGrad.addColorStop(1, "#000000");
       ctx.beginPath();
       ctx.arc(pk.x, pk.y, this.pocketRadius, 0, Math.PI * 2);
@@ -728,7 +896,7 @@ const CarromGame = {
       ctx.stroke();
     });
 
-    // 5. Ornate Center Circle & Rosette
+    // 5. Center Compass / Rosette Emblem
     ctx.beginPath();
     ctx.arc(S / 2, S / 2, 56, 0, Math.PI * 2);
     ctx.strokeStyle = "#7a4422";
@@ -736,15 +904,29 @@ const CarromGame = {
     ctx.stroke();
 
     ctx.beginPath();
-    ctx.arc(S / 2, S / 2, 51, 0, Math.PI * 2);
-    ctx.strokeStyle = "rgba(122, 68, 34, 0.45)";
-    ctx.lineWidth = 1;
+    ctx.arc(S / 2, S / 2, 50, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(192, 57, 43, 0.45)";
+    ctx.lineWidth = 1.2;
     ctx.stroke();
+
+    // 8-point subtle star inside center circle
+    ctx.save();
+    ctx.translate(S / 2, S / 2);
+    ctx.strokeStyle = "rgba(122, 68, 34, 0.25)";
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 8; i++) {
+      ctx.rotate(Math.PI / 4);
+      ctx.beginPath();
+      ctx.moveTo(16, 0);
+      ctx.lineTo(48, 0);
+      ctx.stroke();
+    }
+    ctx.restore();
 
     ctx.beginPath();
     ctx.arc(S / 2, S / 2, 16, 0, Math.PI * 2);
     ctx.strokeStyle = "#c0392b";
-    ctx.lineWidth = 1.6;
+    ctx.lineWidth = 1.8;
     ctx.stroke();
 
     // 6. Four Double Baselines with Orange End Circles
@@ -764,7 +946,7 @@ const CarromGame = {
 
       [{ x: x1, y: y1 }, { x: x2, y: y2 }].forEach(pt => {
         const cGrad = ctx.createRadialGradient(pt.x - 3, pt.y - 3, 1, pt.x, pt.y, offset);
-        cGrad.addColorStop(0, "#ffa726");
+        cGrad.addColorStop(0, "#ffb732");
         cGrad.addColorStop(1, "#d35400");
         ctx.beginPath();
         ctx.arc(pt.x, pt.y, offset, 0, Math.PI * 2);
@@ -781,69 +963,76 @@ const CarromGame = {
     drawBaseline(62, this.minBaselineX, 62, this.maxBaselineX, false);
     drawBaseline(S - 62, this.minBaselineX, S - 62, this.maxBaselineX, false);
 
-    // 7. 3D Glossy Pucks
+    // 7. Enhanced 3D Glossy Pucks (Candy Blue/Gold, Obsidian Black, Ruby Queen)
     this.pucks.forEach(p => {
       if (!p.active) return;
       ctx.save();
       ctx.translate(p.x, p.y);
 
-      // Soft Drop Shadow
+      // Contact Shadow
       ctx.beginPath();
-      ctx.arc(1.8, 2.5, this.puckRadius, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(0,0,0,0.4)";
+      ctx.arc(1.8, 2.6, this.puckRadius, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(0,0,0,0.42)";
       ctx.fill();
 
-      // Clip to puck circle for crisp stripes & highlights
       ctx.save();
       ctx.beginPath();
       ctx.arc(0, 0, this.puckRadius, 0, Math.PI * 2);
       ctx.clip();
+      ctx.rotate(p.spin || 0);
 
       if (p.type === "player") {
+        // Candy Blue & Gold Striped Puck
         ctx.fillStyle = "#1e90ff";
         ctx.fillRect(-this.puckRadius, -this.puckRadius, this.puckRadius * 2, this.puckRadius * 2);
-        ctx.fillStyle = "#ffd32a";
-        ctx.fillRect(-4.8, -this.puckRadius, 9.6, this.puckRadius * 2);
+        const stripeGrad = ctx.createLinearGradient(-5, 0, 5, 0);
+        stripeGrad.addColorStop(0, "#f59e0b");
+        stripeGrad.addColorStop(0.5, "#fde047");
+        stripeGrad.addColorStop(1, "#d97706");
+        ctx.fillStyle = stripeGrad;
+        ctx.fillRect(-5, -this.puckRadius, 10, this.puckRadius * 2);
       } else if (p.type === "ai") {
+        // Matte/Gloss Obsidian Black Puck
         const g = ctx.createRadialGradient(-3.5, -3.5, 1.5, 0, 0, this.puckRadius);
-        g.addColorStop(0, "#636e72");
-        g.addColorStop(0.6, "#2d3436");
-        g.addColorStop(1, "#0f1214");
+        g.addColorStop(0, "#64748b");
+        g.addColorStop(0.55, "#1e293b");
+        g.addColorStop(1, "#090d16");
         ctx.fillStyle = g;
         ctx.fillRect(-this.puckRadius, -this.puckRadius, this.puckRadius * 2, this.puckRadius * 2);
       } else {
+        // Crimson Queen Puck with Gold Core
         const g = ctx.createRadialGradient(-3.5, -3.5, 1.5, 0, 0, this.puckRadius);
-        g.addColorStop(0, "#ff7675");
-        g.addColorStop(0.6, "#d63031");
-        g.addColorStop(1, "#780c0c");
+        g.addColorStop(0, "#ff8595");
+        g.addColorStop(0.55, "#e11d48");
+        g.addColorStop(1, "#6e091f");
         ctx.fillStyle = g;
         ctx.fillRect(-this.puckRadius, -this.puckRadius, this.puckRadius * 2, this.puckRadius * 2);
       }
 
-      // Top-left Gloss Sheen
+      // Specular Glass Highlight
       ctx.beginPath();
-      ctx.arc(-3, -3, this.puckRadius * 0.65, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(255,255,255,0.18)";
+      ctx.arc(-3.2, -3.2, this.puckRadius * 0.62, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255,255,255,0.22)";
       ctx.fill();
       ctx.restore();
 
-      // Outer Rim & Inner Groove
+      // Outer Rim & Engraved Inner Ring
       ctx.beginPath();
       ctx.arc(0, 0, this.puckRadius, 0, Math.PI * 2);
       ctx.lineWidth = 1.6;
-      ctx.strokeStyle = p.type === "player" ? "#0c2461" : p.type === "queen" ? "#590909" : "#000";
+      ctx.strokeStyle = p.type === "player" ? "#0c2461" : p.type === "queen" ? "#4c0519" : "#000";
       ctx.stroke();
 
       ctx.beginPath();
-      ctx.arc(0, 0, this.puckRadius * 0.56, 0, Math.PI * 2);
-      ctx.strokeStyle = "rgba(255,255,255,0.5)";
-      ctx.lineWidth = 1;
+      ctx.arc(0, 0, this.puckRadius * 0.52, 0, Math.PI * 2);
+      ctx.strokeStyle = p.type === "queen" ? "rgba(253, 224, 71, 0.75)" : "rgba(255,255,255,0.48)";
+      ctx.lineWidth = 1.1;
       ctx.stroke();
 
       ctx.restore();
     });
 
-    // 8. Aiming Trajectory & Power Gauge
+    // 8. Aiming Trajectory & Power Arc
     if (this.isAiming && this.aimStart && this.aimCurrent && this.striker.active) {
       const dx = this.aimStart.x - this.aimCurrent.x;
       const dy = this.aimStart.y - this.aimCurrent.y;
@@ -853,22 +1042,20 @@ const CarromGame = {
 
       const gaugeColor = ratio < 0.4 ? "#2ecc71" : ratio < 0.75 ? "#f1c40f" : "#ff4757";
 
-      // Power Arc
       ctx.beginPath();
-      ctx.arc(this.striker.x, this.striker.y, 22, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
+      ctx.arc(this.striker.x, this.striker.y, 23, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
       ctx.strokeStyle = gaugeColor;
       ctx.lineWidth = 3.5;
       ctx.stroke();
 
-      // Dotted Aim Trajectory
       ctx.save();
       ctx.setLineDash([6, 6]);
-      ctx.lineDashOffset = -(this.tick * 0.8);
+      ctx.lineDashOffset = -(this.tick * 0.85);
       ctx.beginPath();
       ctx.moveTo(this.striker.x, this.striker.y);
       ctx.lineTo(
-        this.striker.x + Math.cos(angle) * (pull * 2.2),
-        this.striker.y + Math.sin(angle) * (pull * 2.2)
+        this.striker.x + Math.cos(angle) * (pull * 2.3),
+        this.striker.y + Math.sin(angle) * (pull * 2.3)
       );
       ctx.strokeStyle = "#ffffff";
       ctx.lineWidth = 2.6;
@@ -876,43 +1063,49 @@ const CarromGame = {
       ctx.restore();
     }
 
-    // 9. Animated Redline Striker
+    // 9. Enhanced Fiery "Redline" Striker
     if (this.striker && this.striker.active) {
       ctx.save();
       ctx.translate(this.striker.x, this.striker.y);
 
-      const pulse = 1 + Math.sin(this.tick * 0.12) * 0.08;
-      const aura = ctx.createRadialGradient(0, 0, 5, 0, 0, (this.strikerRadius + 6) * pulse);
-      aura.addColorStop(0, "rgba(255, 71, 87, 0.85)");
-      aura.addColorStop(0.65, "rgba(255, 165, 2, 0.45)");
+      const pulse = 1 + Math.sin(this.tick * 0.14) * 0.09;
+      const aura = ctx.createRadialGradient(0, 0, 4, 0, 0, (this.strikerRadius + 7) * pulse);
+      aura.addColorStop(0, "rgba(255, 56, 96, 0.9)");
+      aura.addColorStop(0.55, "rgba(255, 165, 2, 0.5)");
       aura.addColorStop(1, "rgba(255, 165, 2, 0)");
       ctx.beginPath();
-      ctx.arc(0, 0, (this.strikerRadius + 6) * pulse, 0, Math.PI * 2);
+      ctx.arc(0, 0, (this.strikerRadius + 7) * pulse, 0, Math.PI * 2);
       ctx.fillStyle = aura;
       ctx.fill();
 
+      // Ivory/Gold Outer Body
+      const sGrad = ctx.createRadialGradient(-3, -3, 2, 0, 0, this.strikerRadius);
+      sGrad.addColorStop(0, "#ffffff");
+      sGrad.addColorStop(0.7, "#ffeaa7");
+      sGrad.addColorStop(1, "#fdcb6e");
       ctx.beginPath();
       ctx.arc(0, 0, this.strikerRadius, 0, Math.PI * 2);
-      ctx.fillStyle = "#ffffff";
+      ctx.fillStyle = sGrad;
       ctx.fill();
       ctx.lineWidth = 2.6;
-      ctx.strokeStyle = "#ff4757";
+      ctx.strokeStyle = "#ff2e4c";
       ctx.stroke();
 
+      // Dark Carbon Core & Fiery Gem
       ctx.beginPath();
-      ctx.arc(0, 0, this.strikerRadius * 0.65, 0, Math.PI * 2);
+      ctx.arc(0, 0, this.strikerRadius * 0.62, 0, Math.PI * 2);
       ctx.fillStyle = "#1e272e";
       ctx.fill();
 
       ctx.beginPath();
-      ctx.arc(0, 0, this.strikerRadius * 0.25, 0, Math.PI * 2);
+      ctx.arc(0, 0, this.strikerRadius * 0.26, 0, Math.PI * 2);
       ctx.fillStyle = "#ffa502";
       ctx.fill();
 
       ctx.restore();
     }
 
-    // 10. Impact & Pocket Particles
+    // 10. Particles & Floating Callouts
     this.particles.forEach(pt => {
       ctx.save();
       ctx.globalAlpha = Math.max(0, pt.life);
@@ -920,6 +1113,18 @@ const CarromGame = {
       ctx.arc(pt.x, pt.y, pt.radius, 0, Math.PI * 2);
       ctx.fillStyle = pt.color;
       ctx.fill();
+      ctx.restore();
+    });
+
+    this.floatingTexts.forEach(ft => {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, ft.life);
+      ctx.font = "900 12px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#000000";
+      ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, ft.x, ft.y);
       ctx.restore();
     });
   },
