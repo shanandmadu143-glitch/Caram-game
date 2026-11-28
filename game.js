@@ -47,6 +47,14 @@ const CarromGame = {
   minBaselineX: 76,
   maxBaselineX: 284,
 
+  // Grip / Low-slip tuning values
+  surfaceFriction: 0.968,
+  lowSpeedDrag: 0.92,
+  wallRestitution: 0.72,
+  puckRestitution: 0.78,
+  stopSpeedThreshold: 0.16,
+  powerMultiplier: 0.175,
+
   pucks: [],
   striker: null,
   particles: [],
@@ -262,15 +270,15 @@ const CarromGame = {
   spawnEffect(x, y, color, count = 8) {
     for (let i = 0; i < count; i++) {
       const ang = (Math.PI * 2 * i) / count + Math.random() * 0.45;
-      const spd = 1.3 + Math.random() * 2.6;
+      const spd = 1.2 + Math.random() * 2.2;
       this.particles.push({
         x,
         y,
         vx: Math.cos(ang) * spd,
         vy: Math.sin(ang) * spd,
         life: 1,
-        decay: 0.04 + Math.random() * 0.025,
-        radius: 2 + Math.random() * 2.6,
+        decay: 0.045 + Math.random() * 0.025,
+        radius: 2 + Math.random() * 2.5,
         color
       });
     }
@@ -466,7 +474,7 @@ const CarromGame = {
       const pullDist = Math.hypot(dx, dy);
 
       if (pullDist > 12) {
-        const power = Math.min(pullDist, 115) * 0.215;
+        const power = Math.min(pullDist, 115) * this.powerMultiplier;
         const angle = Math.atan2(dy, dx);
         this.striker.vx = Math.cos(angle) * power;
         this.striker.vy = Math.sin(angle) * power;
@@ -509,7 +517,7 @@ const CarromGame = {
     const dx = target.x - this.striker.x;
     const dy = target.y - this.striker.y;
     const angle = Math.atan2(dy, dx) + (Math.random() * 0.055 - 0.0275);
-    const power = 15.8 + Math.random() * 4.5;
+    const power = 12.8 + Math.random() * 3.4;
 
     this.striker.vx = Math.cos(angle) * power;
     this.striker.vy = Math.sin(angle) * power;
@@ -524,8 +532,8 @@ const CarromGame = {
       const pt = this.particles[i];
       pt.x += pt.vx;
       pt.y += pt.vy;
-      pt.vx *= 0.94;
-      pt.vy *= 0.94;
+      pt.vx *= 0.9;
+      pt.vy *= 0.9;
       pt.life -= pt.decay;
       if (pt.life <= 0) this.particles.splice(i, 1);
     }
@@ -547,7 +555,8 @@ const CarromGame = {
     const minBound = this.frameWidth;
     const maxBound = this.size - this.frameWidth;
     const subSteps = 3;
-    const stepFriction = Math.pow(0.982, 1 / subSteps);
+    const stepFriction = Math.pow(this.surfaceFriction, 1 / subSteps);
+    const stepLowDrag = Math.pow(this.lowSpeedDrag, 1 / subSteps);
 
     const allBodies = [
       ...(this.striker.active ? [{ obj: this.striker, r: this.strikerRadius, isStriker: true }] : []),
@@ -566,27 +575,30 @@ const CarromGame = {
         if (!b.obj.active) return;
         b.obj.x += b.obj.vx / subSteps;
         b.obj.y += b.obj.vy / subSteps;
-        b.obj.vx *= stepFriction;
-        b.obj.vy *= stepFriction;
+
+        const speed = Math.hypot(b.obj.vx, b.obj.vy);
+        const drag = speed < 1.6 ? stepLowDrag : stepFriction;
+        b.obj.vx *= drag;
+        b.obj.vy *= drag;
 
         if (!b.isStriker) {
-          b.obj.spin = (b.obj.spin || 0) + (Math.abs(b.obj.vx) + Math.abs(b.obj.vy)) * 0.025;
+          b.obj.spin = (b.obj.spin || 0) + speed * 0.015;
         }
 
         if (b.obj.x - b.r < minBound) {
           b.obj.x = minBound + b.r;
-          b.obj.vx = Math.abs(b.obj.vx) * 0.85;
+          b.obj.vx = Math.abs(b.obj.vx) * this.wallRestitution;
         } else if (b.obj.x + b.r > maxBound) {
           b.obj.x = maxBound - b.r;
-          b.obj.vx = -Math.abs(b.obj.vx) * 0.85;
+          b.obj.vx = -Math.abs(b.obj.vx) * this.wallRestitution;
         }
 
         if (b.obj.y - b.r < minBound) {
           b.obj.y = minBound + b.r;
-          b.obj.vy = Math.abs(b.obj.vy) * 0.85;
+          b.obj.vy = Math.abs(b.obj.vy) * this.wallRestitution;
         } else if (b.obj.y + b.r > maxBound) {
           b.obj.y = maxBound - b.r;
-          b.obj.vy = -Math.abs(b.obj.vy) * 0.85;
+          b.obj.vy = -Math.abs(b.obj.vy) * this.wallRestitution;
         }
       });
 
@@ -616,10 +628,9 @@ const CarromGame = {
             const velAlongNormal = rvx * nx + rvy * ny;
 
             if (velAlongNormal < 0) {
-              const restitution = 0.9;
-              const massA = A.isStriker ? 1.45 : 1;
-              const massB = B.isStriker ? 1.45 : 1;
-              const impulse = (-(1 + restitution) * velAlongNormal) / (1 / massA + 1 / massB);
+              const massA = A.isStriker ? 1.55 : 1;
+              const massB = B.isStriker ? 1.55 : 1;
+              const impulse = (-(1 + this.puckRestitution) * velAlongNormal) / (1 / massA + 1 / massB);
 
               A.obj.vx -= (impulse / massA) * nx;
               A.obj.vy -= (impulse / massA) * ny;
@@ -663,7 +674,7 @@ const CarromGame = {
     }
 
     allBodies.forEach(b => {
-      if (b.obj.active && Math.hypot(b.obj.vx, b.obj.vy) < 0.09) {
+      if (b.obj.active && Math.hypot(b.obj.vx, b.obj.vy) < this.stopSpeedThreshold) {
         b.obj.vx = 0;
         b.obj.vy = 0;
       }
