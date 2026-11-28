@@ -115,4 +115,43 @@
       </button>
 
       <button onclick="App.navigate('friends')" data-tab="friends" class="nav-tab flex flex-col items-center justify-center relative border-r border-[#4a2611]">
-        <span class="absolute top-1.5 right-3 sm:right-8 bg-[#44bd32] text-white text-[10px
+        <span class="absolute top-1.5 right-3 sm:right-8 bg-[#44bd32] text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center border border-white">2</span>
+        <span class="text-xl">👥</span>
+        <span class="text-[11px] font-bold mt-0.5">Friends</span>
+      </button>
+
+      <button onclick="App.navigate('equipment')" data-tab="equipment" class="nav-tab flex flex-col items-center justify-center relative border-r border-[#4a2611]">
+        <span class="absolute top-1.5 right-2 sm:right-7 bg-[#44bd32] text-white text-[10px] font-bold px-1 h-4 rounded-full flex items-center justify-center border border-white">27</span>
+        <span class="text-xl">🎯</span>
+        <span class="text-[11px] font-bold mt-0.5">Equipment</span>
+      </button>
+
+      <button onclick="App.navigate('events')" data-tab="events" class="nav-tab active-tab flex flex-col items-center justify-center relative border-r border-[#4a2611]">
+        <span class="absolute top-1.5 right-3 sm:right-8 bg-[#e84118] text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center border border-white">8</span>
+        <span class="text-xl">🏆</span>
+        <span class="text-[11px] font-bold mt-0.5">Events</span>
+      </button>
+
+      <button onclick="App.navigate('shop')" data-tab="shop" class="nav-tab flex flex-col items-center justify-center relative">
+        <span class="text-xl">🛒</span>
+        <span class="text-[11px] font-bold mt-0.5">Shop</span>
+      </button>
+    </nav>
+
+    <!-- MODAL OVERLAY -->
+    <div id="modal-overlay" class="hidden absolute inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+      <div id="modal-content" class="w-full max-w-[400px] relative"></div>
+    </div>
+
+    <!-- TOAST BOX -->
+    <div id="toast-box" class="pointer-events-none hidden absolute top-16 left-1/2 -translate-x-1/2 z-50 bg-black/85 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-full border border-amber-400/40 shadow-lg whitespace-nowrap"></div>
+
+  </div>
+
+  <script src="data.js"></script>
+  <script src="lobby.js"></script>
+  <script src="game.js"></script>
+  <script src="profile.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
