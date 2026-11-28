@@ -1,17 +1,3 @@
-// firebase-auth-profile.js
-// Requires Firebase Compat SDKs (firebase-app-compat.js, firebase-auth-compat.js, firebase-database-compat.js)
-
-const CARROM_FIREBASE_CONFIG = {
-  apiKey: "AIzaSyDnC7N3Yl1_t1dvBLKawVND1-ZVozJxqX4",
-  authDomain: "caram-game-d6a41.firebaseapp.com",
-  databaseURL: "https://caram-game-d6a41-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "caram-game-d6a41",
-  storageBucket: "caram-game-d6a41.firebasestorage.app",
-  messagingSenderId: "350574889547",
-  appId: "1:350574889547:web:5991b5ae657b453da21bce",
-  measurementId: "G-J8EYHQELLS"
-};
-
 function escapeAuthHtml(value) {
   return String(value ?? "")
     .replace(/&/g, "&amp;")
@@ -26,95 +12,93 @@ const FirebaseGameAuth = {
   analytics: null,
   currentUser: null,
   _authMode: "login",
+  _initialized: false,
 
   init(customConfig = null) {
-    const config = customConfig || window.firebaseConfig || CARROM_FIREBASE_CONFIG;
+    if (this._initialized) return;
+    const config = customConfig || window.firebaseConfig;
 
     if (typeof firebase === "undefined") {
-      console.error("Firebase SDK is not loaded.");
+      console.warn("Firebase SDK is not loaded.");
       return;
     }
 
-    if (!firebase.apps.length) {
-      firebase.initializeApp(config);
+    if (!config || !config.apiKey) {
+      console.warn("Firebase config missing.");
+      return;
     }
 
-    this.auth = firebase.auth();
-    this.db = firebase.database();
-
-    if (typeof firebase.analytics === "function") {
-      try {
-        this.analytics = firebase.analytics();
-      } catch (e) {
-        // Analytics may not be available in all environments
+    try {
+      if (!firebase.apps.length) {
+        firebase.initializeApp(config);
       }
-    }
 
-    if (typeof GameData === "undefined") {
-      window.GameData = {
-        player: {
-          name: "wasana",
-          avatarSvg: "",
-          coins: 1000,
-          gamesWon: 0
+      this.auth = firebase.auth();
+      this.db = firebase.database();
+      this._initialized = true;
+
+      if (typeof firebase.analytics === "function") {
+        try {
+          this.analytics = firebase.analytics();
+        } catch (_) {}
+      }
+
+      if (typeof App !== "undefined" && typeof App.ensureGameData === "function") {
+        App.ensureGameData();
+      }
+
+      this.auth.onAuthStateChanged(async (user) => {
+        this.currentUser = user;
+        if (user) {
+          await this.loadOrCreateProfile(user);
+          this.hideAuthModal();
         }
-      };
-    } else if (!GameData.player) {
-      GameData.player = {
-        name: "wasana",
-        avatarSvg: "",
-        coins: 1000,
-        gamesWon: 0
-      };
+      });
+    } catch (err) {
+      console.warn("Firebase init error:", err?.message || err);
     }
-
-    this.auth.onAuthStateChanged(async (user) => {
-      this.currentUser = user;
-      if (user) {
-        await this.loadOrCreateProfile(user);
-        this.hideAuthModal();
-      } else {
-        this.showAuthModal();
-      }
-    });
   },
 
   async loadOrCreateProfile(user) {
+    if (!this.db || !user) return;
     const userRef = this.db.ref(`users/${user.uid}`);
     const snap = await userRef.once("value");
 
     if (snap.exists()) {
       const data = snap.val();
-      GameData.player = {
-        ...GameData.player,
+      window.GameData.player = {
+        ...window.GameData.player,
         uid: user.uid,
         isGuest: Boolean(user.isAnonymous),
         email: user.email || data.email || "",
         name: data.name || (user.isAnonymous ? `Guest_${user.uid.slice(0, 4)}` : "Player"),
-        avatarSvg: data.avatarSvg || "",
-        coins: Number(data.coins ?? 1000),
-        gamesWon: Number(data.gamesWon ?? 0)
+        avatarSvg: data.avatarSvg || window.GameData.player.avatarSvg || "",
+        coins: Number(data.coins ?? window.GameData.player.coins ?? 1000),
+        gems: Number(data.gems ?? window.GameData.player.gems ?? 2639),
+        gamesWon: Number(data.gamesWon ?? window.GameData.player.gamesWon ?? 0)
       };
     } else {
       const defaultProfile = {
         name: user.isAnonymous ? `Guest_${user.uid.slice(0, 4)}` : (user.email?.split("@")[0] || "Player"),
         isGuest: Boolean(user.isAnonymous),
         email: user.email || "",
-        avatarSvg: "",
-        coins: 1000,
-        gamesWon: 0,
+        avatarSvg: window.GameData.player.avatarSvg || "",
+        coins: Number(window.GameData.player.coins ?? 1000),
+        gems: Number(window.GameData.player.gems ?? 2639),
+        gamesWon: Number(window.GameData.player.gamesWon ?? 0),
         createdAt: firebase.database.ServerValue.TIMESTAMP
       };
       await userRef.set(defaultProfile);
-      GameData.player = {
-        ...GameData.player,
+      window.GameData.player = {
+        ...window.GameData.player,
         uid: user.uid,
         ...defaultProfile
       };
     }
 
-    if (typeof App !== "undefined" && typeof App.updateCurrencyUI === "function") {
+    if (typeof App !== "undefined") {
       App.updateCurrencyUI();
+      App.updateTopbarAvatar();
     }
   },
 
@@ -136,16 +120,18 @@ const FirebaseGameAuth = {
       name: cleanName,
       isGuest: false,
       email,
-      avatarSvg: "",
+      avatarSvg: window.GameData?.player?.avatarSvg || "",
       coins: 1000,
+      gems: 2639,
       gamesWon: 0,
       createdAt: firebase.database.ServerValue.TIMESTAMP
     };
     await this.db.ref(`users/${res.user.uid}`).set(profileData);
-    GameData.player = { ...GameData.player, uid: res.user.uid, ...profileData };
+    window.GameData.player = { ...window.GameData.player, uid: res.user.uid, ...profileData };
 
-    if (typeof App !== "undefined" && typeof App.updateCurrencyUI === "function") {
+    if (typeof App !== "undefined") {
       App.updateCurrencyUI();
+      App.updateTopbarAvatar();
     }
     return res.user;
   },
@@ -163,33 +149,37 @@ const FirebaseGameAuth = {
   },
 
   async updateProfile(partialData = {}) {
-    const user = this.auth.currentUser;
-    if (!user) return;
+    const user = this.auth?.currentUser;
+    if (!user || !this.db) return;
 
     const nextName = partialData.name !== undefined
       ? String(partialData.name).trim()
-      : (GameData.player?.name || "Player");
+      : (window.GameData?.player?.name || "Player");
 
     const payload = {
       name: nextName || "Player",
       isGuest: partialData.isGuest !== undefined ? Boolean(partialData.isGuest) : Boolean(user.isAnonymous),
       email: partialData.email !== undefined ? partialData.email : (user.email || ""),
-      avatarSvg: partialData.avatarSvg !== undefined ? partialData.avatarSvg : (GameData.player?.avatarSvg || ""),
-      coins: Number(partialData.coins !== undefined ? partialData.coins : (GameData.player?.coins ?? 0)),
-      gamesWon: Number(partialData.gamesWon !== undefined ? partialData.gamesWon : (GameData.player?.gamesWon ?? 0)),
+      avatarSvg: partialData.avatarSvg !== undefined ? partialData.avatarSvg : (window.GameData?.player?.avatarSvg || ""),
+      coins: Number(partialData.coins !== undefined ? partialData.coins : (window.GameData?.player?.coins ?? 0)),
+      gems: Number(partialData.gems !== undefined ? partialData.gems : (window.GameData?.player?.gems ?? 0)),
+      gamesWon: Number(partialData.gamesWon !== undefined ? partialData.gamesWon : (window.GameData?.player?.gamesWon ?? 0)),
       updatedAt: firebase.database.ServerValue.TIMESTAMP
     };
 
     await this.db.ref(`users/${user.uid}`).update(payload);
-    GameData.player = { ...GameData.player, uid: user.uid, ...payload };
+    window.GameData.player = { ...window.GameData.player, uid: user.uid, ...payload };
 
-    if (typeof App !== "undefined" && typeof App.updateCurrencyUI === "function") {
+    if (typeof App !== "undefined") {
       App.updateCurrencyUI();
+      App.updateTopbarAvatar();
     }
   },
 
   async logout() {
-    await this.auth.signOut();
+    if (this.auth) {
+      await this.auth.signOut();
+    }
     this.showAuthModal();
   },
 
@@ -313,7 +303,7 @@ const FirebaseGameAuth = {
   },
 
   openProfileEditorModal() {
-    const currentName = escapeAuthHtml(GameData?.player?.name || "Player");
+    const currentName = escapeAuthHtml(window.GameData?.player?.name || "Player");
     App.openModalHtml(`
       <div class="rounded-3xl bg-gradient-to-b from-[#6e3b1e] to-[#3b1c0b] border-[3px] border-amber-400 p-5 text-white space-y-3 shadow-2xl">
         <h3 class="text-lg font-black text-amber-300 text-center">Edit Player Profile</h3>
@@ -340,13 +330,15 @@ const FirebaseGameAuth = {
     }
     await this.updateProfile({ name });
     App.closeModal();
+    if (App.currentTab === "profile") {
+      App.navigate("profile");
+    }
     App.showToast("Profile යාවත්කාලීන කරන ලදී!");
   }
 };
 
-// Auto-initialize when script loads in browser
 if (typeof window !== "undefined") {
   window.addEventListener("DOMContentLoaded", () => {
-    FirebaseGameAuth.init(CARROM_FIREBASE_CONFIG);
+    FirebaseGameAuth.init(window.firebaseConfig);
   });
 }
