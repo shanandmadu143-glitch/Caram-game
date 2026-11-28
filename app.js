@@ -2,12 +2,12 @@ const App = {
   currentTab: "lobby",
   audioCtx: null,
   soundEnabled: true,
+  _toastTimer: null,
 
   init() {
     this.ensureGameData();
     this.updateCurrencyUI();
     this.updateTopbarAvatar();
-    this.bindNavTabs();
 
     setTimeout(() => {
       const splash = document.getElementById("screen-splash");
@@ -34,35 +34,53 @@ const App = {
 
   ensureGameData() {
     if (!window.GameData) {
-      window.GameData = {};
-    }
-    if (!window.GameData.player) {
-      window.GameData.player = {
-        name: "wasana",
-        level: 23,
-        coins: 2628279,
-        gems: 2639,
-        gamesWon: 0,
-        avatarSvg: ""
+      window.GameData = {
+        arenas: [],
+        strikers: [],
+        friends: [],
+        chests: []
       };
-    } else {
-      window.GameData.player.coins = Number(window.GameData.player.coins ?? 2628279);
-      window.GameData.player.gems = Number(window.GameData.player.gems ?? 2639);
-      window.GameData.player.gamesWon = Number(window.GameData.player.gamesWon ?? 0);
-      window.GameData.player.name = window.GameData.player.name || "wasana";
     }
-  },
 
-  bindNavTabs() {
-    const tabs = document.querySelectorAll("#global-bottombar .nav-tab");
-    tabs.forEach((btn) => {
-      const tabName = btn.getAttribute("data-tab");
-      if (!tabName) return;
-      btn.addEventListener("click", (e) => {
-        e.preventDefault();
-        this.navigate(tabName);
-      });
-    });
+    const defaults = {
+      name: "wasana",
+      id: "shan_40910",
+      rank: "Guru",
+      level: 23,
+      xp: 9289,
+      maxXp: 10623,
+      coins: 2628279,
+      gems: 2639,
+      club: "No Club",
+      totalWinnings: "5.4M",
+      dailyStreak: 7,
+      gamesWon: 459,
+      gamesPlayed: 784,
+      winRate: 58,
+      currentStreak: 7,
+      bestStreak: 9,
+      worldRank: "#674132",
+      countryRank: "#11772",
+      equippedStriker: "redline",
+      equippedPuck: "candy",
+      avatarSvg: ""
+    };
+
+    if (!window.GameData.player) {
+      window.GameData.player = { ...defaults };
+    } else {
+      window.GameData.player = {
+        ...defaults,
+        ...window.GameData.player,
+        coins: Number(window.GameData.player.coins ?? defaults.coins),
+        gems: Number(window.GameData.player.gems ?? defaults.gems),
+        gamesWon: Number(window.GameData.player.gamesWon ?? defaults.gamesWon),
+        level: Number(window.GameData.player.level ?? defaults.level),
+        xp: Number(window.GameData.player.xp ?? defaults.xp),
+        maxXp: Number(window.GameData.player.maxXp ?? defaults.maxXp),
+        name: window.GameData.player.name || defaults.name
+      };
+    }
   },
 
   setActiveTabUI(tab) {
@@ -88,13 +106,13 @@ const App = {
     if (!viewport) return;
 
     if (tab === "lobby") {
-      if (window.LobbyScreen && typeof LobbyScreen.render === "function") {
-        LobbyScreen.render(viewport);
+      if (window.LobbyView && typeof LobbyView.renderHome === "function") {
+        LobbyView.renderHome(viewport);
       } else {
         viewport.innerHTML = `
           <div class="flex-1 w-full flex flex-col items-center justify-center p-4 space-y-4 crimson-bg">
             <h2 class="font-lilita text-3xl text-amber-300">Carrom Lobby</h2>
-            <button type="button" onclick="CarromGame.start(document.getElementById('main-viewport'), { name: 'Quick Match', prizeCoins: 1000, puckCount: 6, opponent: { name: 'Bot Striker' } }, 'Carrom')"
+            <button type="button" onclick="App.startMatch('paris', 'Carrom')"
               class="px-6 py-3 rounded-2xl bg-gradient-to-b from-amber-300 to-amber-500 text-[#3b1c0b] font-black text-base shadow-lg active:scale-95">
               ▶ Play Match
             </button>
@@ -104,9 +122,16 @@ const App = {
       return;
     }
 
+    if (tab === "stages") {
+      if (window.LobbyView && typeof LobbyView.renderStages === "function") {
+        LobbyView.renderStages(viewport);
+      }
+      return;
+    }
+
     if (tab === "friends") {
-      if (window.FirebaseFriendsMP && typeof FirebaseFriendsMP.renderFriendsUI === "function") {
-        FirebaseFriendsMP.renderFriendsUI(viewport);
+      if (window.ProfileViews && typeof ProfileViews.renderFriends === "function") {
+        ProfileViews.renderFriends(viewport);
       } else {
         viewport.innerHTML = `<div class="p-4 text-center text-amber-200">Friends module loading...</div>`;
       }
@@ -114,8 +139,8 @@ const App = {
     }
 
     if (tab === "profile") {
-      if (window.ProfileScreen && typeof ProfileScreen.render === "function") {
-        ProfileScreen.render(viewport);
+      if (window.ProfileViews && typeof ProfileViews.renderProfile === "function") {
+        ProfileViews.renderProfile(viewport);
       } else {
         const p = window.GameData.player;
         viewport.innerHTML = `
@@ -123,28 +148,6 @@ const App = {
             <div class="rounded-3xl bg-black/45 border-2 border-amber-400/50 p-5 text-center space-y-3">
               <div class="text-2xl font-black text-amber-300">${this.escapeHtml(p.name)}</div>
               <div class="text-xs text-amber-100/80">${p.isGuest ? "Guest Account" : (p.email || "Player Account")}</div>
-              <div class="grid grid-cols-3 gap-2 pt-2">
-                <div class="bg-black/40 rounded-xl p-2.5 border border-amber-400/20">
-                  <div class="text-[10px] text-amber-200/75">Coins</div>
-                  <div class="text-sm font-black text-amber-300">${Number(p.coins || 0).toLocaleString()}</div>
-                </div>
-                <div class="bg-black/40 rounded-xl p-2.5 border border-amber-400/20">
-                  <div class="text-[10px] text-amber-200/75">Gems</div>
-                  <div class="text-sm font-black text-cyan-300">${Number(p.gems || 0).toLocaleString()}</div>
-                </div>
-                <div class="bg-black/40 rounded-xl p-2.5 border border-amber-400/20">
-                  <div class="text-[10px] text-amber-200/75">Wins</div>
-                  <div class="text-sm font-black text-emerald-300">${Number(p.gamesWon || 0)}</div>
-                </div>
-              </div>
-              <div class="flex gap-2 pt-2">
-                <button type="button" onclick="if(window.FirebaseGameAuth) FirebaseGameAuth.openProfileEditorModal();" class="flex-1 py-2.5 rounded-xl bg-amber-400 text-[#3b1c0b] font-black text-xs">
-                  Edit Profile
-                </button>
-                <button type="button" onclick="if(window.FirebaseGameAuth) FirebaseGameAuth.logout();" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white font-black text-xs">
-                  Logout / Switch
-                </button>
-              </div>
             </div>
           </div>
         `;
@@ -153,38 +156,26 @@ const App = {
     }
 
     if (tab === "equipment") {
-      viewport.innerHTML = `
-        <div class="flex-1 w-full overflow-y-auto p-4 space-y-3 bg-gradient-to-b from-[#3d160b] to-[#1e0803]">
-          <h2 class="font-lilita text-2xl text-amber-300">Strikers & Pucks</h2>
-          <div class="grid grid-cols-2 gap-3">
-            <div class="rounded-2xl bg-black/45 border border-amber-400/40 p-3 space-y-1">
-              <div class="text-2xl">🎯</div>
-              <div class="text-sm font-extrabold text-white">Crimson Striker</div>
-              <div class="text-[11px] text-emerald-400 font-bold">Equipped</div>
-            </div>
-            <div class="rounded-2xl bg-black/45 border border-amber-400/25 p-3 space-y-1">
-              <div class="text-2xl">👑</div>
-              <div class="text-sm font-extrabold text-white">Royal Queen Disc</div>
-              <div class="text-[11px] text-amber-200/75">Active in Carrom Mode</div>
-            </div>
-          </div>
-        </div>
-      `;
+      if (window.ProfileViews && typeof ProfileViews.renderEquipment === "function") {
+        ProfileViews.renderEquipment(viewport);
+      }
       return;
     }
 
     if (tab === "events") {
       viewport.innerHTML = `
         <div class="flex-1 w-full overflow-y-auto p-4 space-y-3 bg-gradient-to-b from-[#3d160b] to-[#1e0803]">
-          <h2 class="font-lilita text-2xl text-amber-300">Tournaments & Events</h2>
-          <div class="rounded-2xl bg-black/45 border border-amber-400/40 p-4 flex items-center justify-between gap-3">
-            <div>
-              <div class="text-sm font-black text-white">Championship Cup</div>
-              <div class="text-xs text-amber-200/80">Win matches to boost your coins & wins!</div>
+          <div class="w-full max-w-xl mx-auto space-y-3">
+            <h2 class="font-lilita text-2xl text-amber-300">Tournaments & Events</h2>
+            <div class="rounded-2xl bg-black/45 border border-amber-400/40 p-4 flex items-center justify-between gap-3">
+              <div>
+                <div class="text-sm font-black text-white">Championship Cup</div>
+                <div class="text-xs text-amber-200/80">Win matches to boost your coins & wins!</div>
+              </div>
+              <button type="button" onclick="App.navigate('lobby')" class="px-3.5 py-2 rounded-xl bg-amber-400 text-[#3b1c0b] font-black text-xs shrink-0">
+                Play
+              </button>
             </div>
-            <button type="button" onclick="App.navigate('lobby')" class="px-3.5 py-2 rounded-xl bg-amber-400 text-[#3b1c0b] font-black text-xs shrink-0">
-              Play
-            </button>
           </div>
         </div>
       `;
@@ -192,35 +183,76 @@ const App = {
     }
 
     if (tab === "shop") {
-      viewport.innerHTML = `
-        <div class="flex-1 w-full overflow-y-auto p-4 space-y-3 bg-gradient-to-b from-[#3d160b] to-[#1e0803]">
-          <h2 class="font-lilita text-2xl text-amber-300">Coin & Gem Shop</h2>
-          <div class="grid grid-cols-2 gap-3">
-            <div class="rounded-2xl bg-black/45 border border-amber-400/35 p-3.5 flex flex-col justify-between space-y-3">
-              <div>
-                <div class="text-2xl">🪙</div>
-                <div class="text-sm font-black text-amber-300 mt-1">+10,000 Coins</div>
-                <div class="text-[11px] text-amber-100/75">Free Bonus Pack</div>
-              </div>
-              <button type="button" onclick="App.addCurrency('coins', 10000); if(window.FirebaseGameAuth && window.GameData?.player) FirebaseGameAuth.updateProfile({ coins: GameData.player.coins });"
-                class="w-full py-2 rounded-xl bg-emerald-500 text-white font-extrabold text-xs active:scale-95">
-                Claim Free
-              </button>
-            </div>
-            <div class="rounded-2xl bg-black/45 border border-amber-400/35 p-3.5 flex flex-col justify-between space-y-3">
-              <div>
-                <div class="text-2xl">💎</div>
-                <div class="text-sm font-black text-cyan-300 mt-1">+250 Gems</div>
-                <div class="text-[11px] text-amber-100/75">Free Gem Pack</div>
-              </div>
-              <button type="button" onclick="App.addCurrency('gems', 250); if(window.FirebaseGameAuth && window.GameData?.player) FirebaseGameAuth.updateProfile({ gems: GameData.player.gems });"
-                class="w-full py-2 rounded-xl bg-emerald-500 text-white font-extrabold text-xs active:scale-95">
-                Claim Free
-              </button>
-            </div>
-          </div>
-        </div>
-      `;
+      if (window.ProfileViews && typeof ProfileViews.renderShop === "function") {
+        ProfileViews.renderShop(viewport);
+      }
+    }
+  },
+
+  startMatch(arenaId, mode = "Disc Pool") {
+    this.ensureGameData();
+    const arena = (window.GameData.arenas || []).find((a) => a.id === arenaId) || {
+      id: "paris",
+      name: "PARIS",
+      prizeCoins: 400,
+      entryFee: 200,
+      puckCount: 6,
+      opponent: { name: "Assamese Ace", level: 26 }
+    };
+
+    const entryFee = Number(arena.entryFee || 0);
+    if (Number(window.GameData.player.coins || 0) < entryFee) {
+      this.showToast("Entry fee සඳහා ප්‍රමාණවත් Coins නැත!");
+      return;
+    }
+
+    if (entryFee > 0) {
+      window.GameData.player.coins = Number(window.GameData.player.coins) - entryFee;
+      this.updateCurrencyUI();
+    }
+
+    const viewport = document.getElementById("main-viewport");
+    if (viewport && window.CarromGame && typeof CarromGame.start === "function") {
+      CarromGame.start(viewport, arena, mode);
+    }
+  },
+
+  claimFreeReward() {
+    this.addCurrency("coins", 2500);
+    this.addCurrency("gems", 25);
+    if (window.FirebaseGameAuth && window.GameData?.player) {
+      FirebaseGameAuth.updateProfile({
+        coins: window.GameData.player.coins,
+        gems: window.GameData.player.gems
+      });
+    }
+  },
+
+  openChest(chestId) {
+    const chest = (window.GameData?.chests || []).find((c) => c.id === chestId);
+    const rewardCoins = chest?.type === "Silver" ? 5000 : 1500;
+    this.addCurrency("coins", rewardCoins);
+    this.showToast(`${chest?.type || "Wooden"} Chest Unlocked! +${this.formatSpacedNumber(rewardCoins)} Coins`);
+  },
+
+  buyItem(gemCost, label, bonusCoins = 0) {
+    this.ensureGameData();
+    const cost = Number(gemCost || 0);
+    if (Number(window.GameData.player.gems || 0) < cost) {
+      this.showToast("ප්‍රමාණවත් Gems නැත!");
+      return;
+    }
+    window.GameData.player.gems = Number(window.GameData.player.gems) - cost;
+    if (bonusCoins > 0) {
+      window.GameData.player.coins = Number(window.GameData.player.coins || 0) + Number(bonusCoins);
+    }
+    this.updateCurrencyUI();
+    this.showToast(`${label} මිලදී ගන්නා ලදී!`);
+    if (window.FirebaseGameAuth && window.GameData?.player) {
+      FirebaseGameAuth.updateProfile({
+        coins: window.GameData.player.coins,
+        gems: window.GameData.player.gems
+      });
     }
   },
 
@@ -232,8 +264,10 @@ const App = {
     this.ensureGameData();
     const coinsEl = document.getElementById("ui-coins");
     const gemsEl = document.getElementById("ui-gems");
+    const levelBadge = document.getElementById("topbar-level-badge");
     if (coinsEl) coinsEl.textContent = this.formatSpacedNumber(window.GameData.player.coins);
     if (gemsEl) gemsEl.textContent = this.formatSpacedNumber(window.GameData.player.gems);
+    if (levelBadge) levelBadge.textContent = window.GameData.player.level;
   },
 
   addCurrency(type, amount) {
@@ -266,7 +300,7 @@ const App = {
           <h3 class="text-lg font-black text-amber-300 text-center">Settings</h3>
           <div class="flex items-center justify-between bg-black/35 px-3.5 py-2.5 rounded-xl border border-amber-400/25">
             <span class="text-xs font-bold">Sound Effects</span>
-            <button type="button" onclick="App.toggleSound()" class="px-3 py-1 rounded-lg bg-amber-400 text-[#3b1c0b] font-extrabold text-xs">
+            <button type="button" onclick="App.toggleSound(); App.openModal('settings');" class="px-3 py-1 rounded-lg bg-amber-400 text-[#3b1c0b] font-extrabold text-xs">
               ${this.soundEnabled ? "ON" : "OFF"}
             </button>
           </div>
@@ -278,6 +312,49 @@ const App = {
           </button>
           <button type="button" onclick="App.closeModal()" class="w-full py-2 rounded-xl bg-emerald-600 font-extrabold text-xs text-white">
             Done
+          </button>
+        </div>
+      `);
+      return;
+    }
+
+    if (type === "luckyshot") {
+      this.openModalHtml(`
+        <div class="rounded-3xl bg-gradient-to-b from-[#6e3b1e] to-[#3b1c0b] border-[3px] border-amber-400 p-5 text-white text-center space-y-3 shadow-2xl">
+          <div class="text-4xl">🎯</div>
+          <h3 class="text-lg font-black text-amber-300">Lucky Shot</h3>
+          <p class="text-xs text-amber-100/80">Take a free shot to win bonus coins & gems!</p>
+          <button type="button" onclick="App.closeModal(); App.addCurrency('coins', 3000);" class="w-full py-2.5 rounded-xl bg-amber-400 text-[#3b1c0b] font-black text-sm">
+            Claim +3,000 Coins
+          </button>
+        </div>
+      `);
+      return;
+    }
+
+    if (type === "leaderboard") {
+      this.openModalHtml(`
+        <div class="rounded-3xl bg-gradient-to-b from-[#6e3b1e] to-[#3b1c0b] border-[3px] border-amber-400 p-5 text-white space-y-3 shadow-2xl">
+          <h3 class="text-lg font-black text-amber-300 text-center">🏆 Top Players</h3>
+          <div class="space-y-2 text-xs">
+            <div class="flex justify-between bg-black/35 px-3 py-2 rounded-xl"><span>1. hari</span><span class="text-amber-300 font-bold">9.2M</span></div>
+            <div class="flex justify-between bg-black/35 px-3 py-2 rounded-xl"><span>2. Ramesh</span><span class="text-amber-300 font-bold">6.1M</span></div>
+            <div class="flex justify-between bg-black/35 px-3 py-2 rounded-xl"><span>3. ${this.escapeHtml(window.GameData?.player?.name || "wasana")}</span><span class="text-amber-300 font-bold">${this.escapeHtml(window.GameData?.player?.totalWinnings || "5.4M")}</span></div>
+          </div>
+          <button type="button" onclick="App.closeModal()" class="w-full py-2 rounded-xl bg-emerald-600 font-extrabold text-xs">Close</button>
+        </div>
+      `);
+      return;
+    }
+
+    if (type === "spin") {
+      this.openModalHtml(`
+        <div class="rounded-3xl bg-gradient-to-b from-[#6e3b1e] to-[#3b1c0b] border-[3px] border-amber-400 p-5 text-white text-center space-y-3 shadow-2xl">
+          <div class="text-4xl">🎡</div>
+          <h3 class="text-lg font-black text-amber-300">Daily Spin</h3>
+          <p class="text-xs text-amber-100/80">Spin the wheel for free Gems!</p>
+          <button type="button" onclick="App.closeModal(); App.addCurrency('gems', 50);" class="w-full py-2.5 rounded-xl bg-amber-400 text-[#3b1c0b] font-black text-sm">
+            Spin & Win +50 Gems
           </button>
         </div>
       `);
@@ -355,9 +432,7 @@ const App = {
       gain.connect(this.audioCtx.destination);
       osc.start(now);
       osc.stop(now + 0.18);
-    } catch (e) {
-      // Ignore WebAudio restrictions before user gesture
-    }
+    } catch (_) {}
   },
 
   escapeHtml(value) {
