@@ -1,1421 +1,574 @@
 <!DOCTYPE html>
-<html lang="si">
+<html lang="en">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>ශ්‍රී ලංකීය දාම් - Sinhala Draughts Pro Gaming</title>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<link href="https://fonts.googleapis.com/css2?family=Gemunu+Libre:wght@400;600;700;800&family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
-<style>
-:root{--bg:#05070e;--panel:rgba(14,20,38,.92);--gold:#ffd166;--neon-blue:#00f2fe;--neon-green:#2ecc71;--red:#ff4757;--dim:#a0aec0}
-*{box-sizing:border-box;margin:0;padding:0;font-family:'Gemunu Libre','Poppins',sans-serif;user-select:none;-webkit-tap-highlight-color:transparent}
-html,body{width:100%;height:100%;background:radial-gradient(circle at 50% 20%,#1a103c 0%,#080b18 60%,#03050a 100%);color:#f8f9fa;overflow:hidden}
-body{min-height:100dvh;display:flex;flex-direction:column;justify-content:center;align-items:center}
-
-.app{width:100%;max-width:480px;height:100dvh;max-height:100dvh;margin:auto;padding:12px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;box-shadow:0 0 40px rgba(0,0,0,0.9);border:1px solid rgba(255,209,102,0.2);transition:all 0.25s ease}
-
-/* FULL SCREEN PLAYING STATE */
-.app.playing-mode {
-  max-width: 100vw;
-  width: 100vw;
-  height: 100dvh;
-  padding: 0;
-  border: none;
-  border-radius: 0;
-}
-.app.playing-mode .home-top,
-.app.playing-mode .bottom-nav {
-  display: none !important;
-}
-.app.playing-mode main {
-  margin: 0;
-  height: 100%;
-  width: 100%;
-}
-
-/* GAMING HUD HEADER */
-.home-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;background:linear-gradient(135deg,rgba(22,30,56,0.95),rgba(10,14,28,0.95));border:2px solid rgba(255,209,102,0.4);border-radius:24px;box-shadow:0 8px 25px rgba(0,0,0,0.6);backdrop-filter:blur(10px)}
-.profile-float{display:flex;align-items:center;gap:10px;cursor:pointer}
-.avatar{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#ffe08a,#ffb52e);color:#18213e;font-size:1.4rem;border:2px solid #ffd166;box-shadow:0 0 12px rgba(255,209,102,0.5)}
-#headerName{font-size:1.05rem;color:#fff;font-weight:800;line-height:1.1}
-.pro-label{color:var(--gold);font-size:0.75rem;font-weight:800;letter-spacing:1px;text-transform:uppercase}
-
-.coin-pill{display:flex;align-items:center;gap:8px;border:2px solid #ffd16666;border-radius:30px;background:rgba(5,8,18,0.8);padding:5px 12px 5px 14px;box-shadow:inset 0 2px 5px rgba(0,0,0,0.8)}
-.coin-pill>i{font-size:1.3rem;color:var(--gold);filter:drop-shadow(0 0 5px rgba(255,209,102,0.6))}
-.coin-pill b{font-size:1.2rem;letter-spacing:0.5px;color:#fff}
-.coin-pill button{width:32px;height:32px;border:0;border-radius:50%;background:linear-gradient(135deg,#2ecc71,#20c978);color:#fff;font-size:1.3rem;font-weight:800;cursor:pointer;box-shadow:0 0 10px rgba(46,204,113,0.5);display:grid;place-items:center;transition:.2s}
-.coin-pill button:active{transform:scale(0.9)}
-
-main{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;width:100%;position:relative;margin:6px 0}
-
-/* GAMING LOBBY STYLES */
-.lobby{width:100%;display:flex;flex-direction:column;gap:14px;padding:10px;animation:fadeIn 0.3s ease}
-.reward-banner{width:100%;min-height:76px;border-radius:20px;border:2px solid rgba(255,255,255,0.6);background:linear-gradient(135deg,#f39a08,#ffb10d);color:#111;font-size:1.4rem;font-weight:800;letter-spacing:0.5px;box-shadow:0 8px 20px rgba(243,154,8,0.4);display:flex;align-items:center;justify-content:center;gap:14px;cursor:pointer;transition:.2s}
-.reward-banner:active{transform:scale(0.98)}
-.reward-banner i{font-size:1.7rem}
-
-.mode-grid{display:grid;grid-template-columns:1fr;gap:12px}
-.mode{min-height:92px;border-radius:20px;border:2px solid rgba(255,255,255,0.15);padding:14px 18px;text-align:left;display:flex;flex-direction:column;justify-content:center;position:relative;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,0.5);cursor:pointer;transition:all .2s ease}
-.mode:hover{border-color:var(--gold);transform:translateY(-2px);box-shadow:0 8px 25px rgba(255,209,102,0.25)}
-.mode:after{position:absolute;right:18px;top:50%;transform:translateY(-50%);font-size:3rem;opacity:0.85;filter:drop-shadow(0 4px 6px rgba(0,0,0,0.6))}
-.mode i{display:none}
-.mode b{font-family:'Poppins',sans-serif;font-size:1.4rem;line-height:1.1;color:#fff;text-shadow:0 2px 4px rgba(0,0,0,0.8)}
-.mode p{font-size:0.85rem;color:#d1d8e0;margin-top:3px;text-shadow:0 1px 2px rgba(0,0,0,0.8)}
-.mode-single{background:linear-gradient(135deg,#1b4f91,#1252b5)}.mode-single:after{content:'🤖'}
-.mode-multi{background:linear-gradient(135deg,#0d7c48,#08a85c)}.mode-multi:after{content:'⚔️'}
-.mode-free{background:linear-gradient(135deg,#b36b00,#f19a00)}.mode-free:after{content:'🎯'}
-
-#connection{text-align:center;font-size:0.75rem;color:var(--dim);margin-top:4px}
-
-/* GAMING ARENA (FULL SCREEN BATTLE HUD) */
-.arena {
-  width: 100%;
-  height: 100%;
-  background: radial-gradient(circle at 50% 50%, #1b0f0a 0%, #090402 100%);
-  padding: env(safe-area-inset-top, 14px) 16px env(safe-area-inset-bottom, 16px) 16px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: center;
-  position: relative;
-  overflow: hidden;
-  animation: scaleUp 0.25s ease;
-}
-
-.arena-top-header {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  max-width: 520px;
-  background: rgba(15, 8, 5, 0.85);
-  padding: 10px 14px;
-  border-radius: 20px;
-  border: 1.5px solid rgba(255, 209, 102, 0.35);
-  box-shadow: 0 6px 20px rgba(0,0,0,0.6);
-  margin-top: 6px;
-}
-
-.arena-player-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 3px;
-}
-
-.arena-avatar-box {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  border: 2px solid #ff9f43;
-  background: #2b1107;
-  display: grid;
-  place-items: center;
-  font-size: 1.3rem;
-  color: #ff9f43;
-  box-shadow: 0 0 10px rgba(255,159,67,0.3);
-  transition: .3s ease;
-  overflow: hidden;
-}
-
-.arena-player-card.active .arena-avatar-box {
-  border-color: #ffd166;
-  box-shadow: 0 0 20px #ffd166;
-  transform: scale(1.08);
-}
-
-.arena-player-card b {
-  font-size: 0.9rem;
-  color: #fff;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 105px;
-}
-
-.arena-player-card small {
-  font-size: 0.72rem;
-  color: #a0aec0;
-}
-
-.arena-coins-center {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  background: rgba(255, 209, 102, 0.1);
-  padding: 6px 14px;
-  border-radius: 16px;
-  border: 1px solid rgba(255, 209, 102, 0.3);
-}
-
-.arena-coins-center i {
-  font-size: 1.4rem;
-  color: #ffca45;
-  filter: drop-shadow(0 0 6px rgba(255,202,69,0.6));
-}
-
-.arena-coins-center b {
-  font-size: 1.05rem;
-  color: #fff;
-  letter-spacing: 0.5px;
-}
-
-/* BOARD WRAPPER (RESPONSIVE FULL SCREEN TABLE) */
-.board-wrap {
-  width: min(92vw, 56vh, 440px);
-  aspect-ratio: 1;
-  position: relative;
-  margin: auto;
-  background: linear-gradient(135deg, #3d220f, #221207);
-  padding: 10px;
-  border-radius: 22px;
-  box-shadow: inset 0 0 25px rgba(0,0,0,0.9), 0 15px 35px rgba(0,0,0,0.85);
-  border: 4px solid #1a0e05;
-}
-
-.board {
-  width: 100%;
-  height: 100%;
-  display: grid;
-  grid-template-columns: repeat(8,1fr);
-  grid-template-rows: repeat(8,1fr);
-  border-radius: 12px;
-  overflow: hidden;
-  border: 2px solid #110502;
-}
-
-.sq {
-  display: grid;
-  place-items: center;
-  position: relative;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-.sq.light { background: #ecdacb; }
-.sq.dark { background: #5c3214; }
-.sq.selected { background: #ffd166 !important; box-shadow: inset 0 0 10px rgba(0,0,0,0.5); }
-.sq.target:after { content:''; width:32%; height:32%; border-radius:50%; background:#2ecc71; box-shadow:0 0 8px #2ecc71; }
-.sq.capture:after { content:''; width:42%; height:42%; border-radius:50%; background:#ff4757; box-shadow:0 0 8px #ff4757; }
-
-.piece {
-  width: 82%;
-  height: 82%;
-  border-radius: 50%;
-  box-shadow: 0 4px 10px rgba(0,0,0,0.7);
-  display: grid;
-  place-items: center;
-  font-size: 1.15rem;
-  position: relative;
-  transition: transform .1s;
-}
-.piece:active{transform:scale(0.92)}
-.king:after {
-  content:'♛';
-  font-size: clamp(13px,3.2vw,19px);
-  position: absolute;
-  bottom: 2px;
-  right: 2px;
-  color: #ffd166;
-  text-shadow: 0 1px 3px #000;
-}
-
-/* BOTTOM ARENA BAR: TIMER + CHAT + CLOSE/MENU BUTTONS */
-.arena-bottom-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  max-width: 520px;
-  padding: 6px 10px;
-  margin-bottom: 4px;
-}
-
-#clockPanel {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-}
-
-#clockRing {
-  --progress: 100;
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  position: relative;
-  background: conic-gradient(#ffca45 calc(var(--progress)*1%), rgba(255,255,255,0.12) 0);
-  box-shadow: 0 0 16px rgba(255,209,102,0.45);
-}
-#clockRing:before {
-  content: '';
-  position: absolute;
-  inset: 5px;
-  border-radius: 50%;
-  background: #110505;
-  border: 1px solid rgba(255,255,255,0.2);
-}
-#turnClock {
-  position: relative;
-  z-index: 1;
-  font-size: 1.15rem;
-  font-weight: 800;
-  color: #ffca45;
-}
-#clockCaption {
-  font-size: 0.75rem;
-  color: #ffd166;
-  font-weight: 700;
-}
-#clockRing.urgent #turnClock { color: var(--red); }
-
-.arena-circle-btn {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  border: 2px solid #ffca45;
-  background: linear-gradient(135deg, #ffca45, #e09100);
-  color: #110505;
-  font-size: 1.25rem;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  box-shadow: 0 4px 15px rgba(0,0,0,0.7);
-  transition: transform .15s;
-}
-.arena-circle-btn.close-btn {
-  border-color: #ff6b81;
-  background: linear-gradient(135deg, #ff4757, #c0392b);
-  color: #fff;
-}
-.arena-circle-btn:active { transform: scale(0.9); }
-
-/* GAMING BOTTOM NAVIGATION BAR */
-.bottom-nav{width:100%;min-height:70px;background:rgba(14,20,38,0.95);border:2px solid rgba(255,209,102,0.3);border-radius:24px;display:flex;align-items:center;justify-content:space-around;padding:6px 4px;box-shadow:0 8px 25px rgba(0,0,0,0.8);backdrop-filter:blur(10px)}
-.nav-item{background:none;border:0;color:#aab4c7;text-decoration:none;display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:0.75rem;font-weight:700;cursor:pointer;transition:.2s}
-.nav-item i{font-size:1.4rem}
-.nav-item.active{color:var(--gold);text-shadow:0 0 10px rgba(255,209,102,0.6)}
-.nav-item span{line-height:1}
-
-/* CHAT DRAWER */
-.chat-drawer {
-  position: fixed;
-  top: 0;
-  right: -100%;
-  width: min(82vw, 300px);
-  height: 100dvh;
-  background: rgba(14, 20, 38, 0.98);
-  border-left: 2px solid var(--gold);
-  z-index: 95;
-  display: flex;
-  flex-direction: column;
-  transition: right 0.3s cubic-bezier(0.175,0.885,0.32,1.275);
-  box-shadow: -10px 0 30px rgba(0,0,0,0.9);
-  backdrop-filter: blur(15px);
-}
-.chat-drawer.open { right: 0; }
-.chat-header { padding: 14px; background: rgba(0,0,0,0.4); border-bottom: 1px solid rgba(255,209,102,0.2); display: flex; justify-content: space-between; align-items: center; color: var(--gold); }
-.chat-body { flex: 1; padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
-.chat-msg { background: rgba(255,255,255,0.06); padding: 7px 11px; border-radius: 10px; font-size: 0.85rem; max-width: 85%; word-break: break-word; }
-.chat-msg.me { align-self: flex-end; background: rgba(255,202,69,0.2); border: 1px solid rgba(255,202,69,0.4); color: #fff; }
-.chat-msg.them { align-self: flex-start; background: rgba(255,255,255,0.1); color: #fff; }
-.chat-footer { padding: 10px; display: flex; gap: 6px; background: rgba(0,0,0,0.4); }
-.chat-footer input { padding: 8px 10px; font-size: 0.85rem; border-radius: 12px; background: rgba(0,0,0,0.6); border: 1px solid rgba(255,209,102,0.3); color: #fff; width: 100%; outline: none; }
-.quick-chats { display: flex; gap: 6px; overflow-x: auto; padding: 8px 10px; background: rgba(0,0,0,0.25); }
-.quick-btn { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); color: #fff; font-size: 0.72rem; padding: 5px 9px; border-radius: 12px; white-space: nowrap; cursor: pointer; }
-
-/* MODALS */
-.modal{position:fixed;inset:0;background:rgba(3,5,12,0.85);backdrop-filter:blur(8px);display:none;place-items:center;z-index:100;padding:15px;animation:fadeIn .25s ease}
-.modal.show{display:grid}
-.modalbox{width:min(100%,420px);background:linear-gradient(145deg,#121828,#1b243f);border:2px solid var(--gold);border-radius:24px;padding:20px;display:grid;gap:12px;max-height:85vh;overflow-y:auto;box-shadow:0 20px 40px rgba(0,0,0,0.8)}
-.modalbox h2,.modalbox h3{text-align:center;color:var(--gold);font-weight:700}
-input{width:100%;padding:10px 14px;background:rgba(0,0,0,0.5);border:1px solid rgba(255,209,102,0.4);border-radius:12px;color:white;font-size:0.95rem;outline:none}
-
-.btn,.btn-gold{border:0;border-radius:12px;padding:10px 14px;cursor:pointer;font-weight:700;transition:.2s;display:inline-flex;align-items:center;gap:6px;justify-content:center}
-.btn{background:rgba(255,255,255,0.1);color:white;border:1px solid rgba(255,255,255,0.2)}
-.btn-gold{background:linear-gradient(135deg,#ffe08a,#ffad62);color:#111;box-shadow:0 4px 15px rgba(255,173,98,0.4)}
-.row{display:flex;gap:10px;align-items:center}
-
-.pieces-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:4px}
-.piece-option{background:rgba(255,255,255,0.04);border:2px solid rgba(255,255,255,0.1);border-radius:12px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer}
-.piece-option.selected{border-color:var(--gold);background:rgba(255,209,102,0.2);box-shadow:0 0 10px rgba(255,209,102,0.3)}
-
-#toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,120px);opacity:0;background:linear-gradient(135deg,#1e293b,#0f172a);border:1px solid var(--gold);color:#f8f9fa;border-radius:30px;padding:10px 20px;z-index:150;box-shadow:0 8px 25px rgba(0,0,0,0.6);transition:.3s;font-weight:600;display:flex;align-items:center;gap:8px;font-size:0.9rem}
-#toast.show{transform:translate(-50%,0);opacity:1}
-
-@keyframes fadeIn{from{opacity:0}to{opacity:1}}
-@keyframes scaleUp{from{transform:scale(0.95);opacity:0}to{transform:scale(1);opacity:1}}
-@keyframes spin{to{transform:rotate(360deg)}}
-@media (max-height:700px){
- .app:not(.playing-mode){padding:7px}
- .home-top{padding:5px 9px}.avatar{width:38px;height:38px}
- .lobby{gap:8px;padding:6px}.reward-banner{min-height:58px;font-size:1.15rem}
- .mode{min-height:76px;padding:10px 14px}.bottom-nav{min-height:58px}
- .board-wrap{width:min(88vw, 52vh, 340px);padding:7px}
- .arena-avatar-box{width:40px;height:40px}
-}
-button:focus-visible,.mode:focus-visible,.sq:focus-visible{outline:2px solid var(--neon-blue);outline-offset:2px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
-
-/* Shop-unlocked piece effects */
-.piece.fx-glow{box-shadow:inset 0 0 8px #ffd166,0 0 10px #ffd166!important}
-.piece.fx-fire{box-shadow:inset 0 0 8px #ff4757,0 0 10px #ff4757!important}
-.piece.fx-rainbow{box-shadow:inset 0 0 8px #ff6b81,0 0 10px #7ee7ff!important}
-.piece.fx-lightning{box-shadow:inset 0 0 8px #4facfe,0 0 10px #00f2fe!important}
-.piece.fx-matrix{box-shadow:inset 0 0 8px #2ed573,0 0 10px #26de81!important}
-.piece.fx-pink{box-shadow:inset 0 0 8px #ff9ff3,0 0 10px #f368e0!important}
-.piece.fx-blue{box-shadow:inset 0 0 8px #74b9ff,0 0 10px #0984e3!important}
-.piece.fx-purple{box-shadow:inset 0 0 8px #a29bfe,0 0 10px #6c5ce7!important}
-.piece.fx-orange{box-shadow:inset 0 0 8px #fab1a0,0 0 10px #e17055!important}
-.piece.fx-silver{box-shadow:inset 0 0 8px #dfe6e9,0 0 10px #b2bec3!important}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#280604" />
+  <title>Carrom Pool — Real-Time Online Multiplayer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-<div class="app" id="appRoot">
+  <div id="app-shell">
+    <!-- ==================== 1. SPLASH / CONNECTING SCREEN ==================== -->
+    <section id="screen-splash" class="splash-bg absolute inset-0 z-50 flex flex-col items-center justify-between py-12 px-6">
+      <div class="w-full flex justify-end">
+        <button id="btn-splash-fs" class="px-2.5 py-1 rounded-full bg-black/40 border border-amber-300/35 text-[10px] font-bold text-amber-200 active:scale-95">
+          ⛶ Fullscreen
+        </button>
+      </div>
 
-<!-- GAMING APP HEADER (Hidden during gameplay) -->
-<div class="home-top" id="homeTop">
- <div class="profile-float" id="openProfile" title="ප්‍රොෆයිලය">
-  <span class="avatar" id="headerAvatar"><i class="fa-solid fa-user"></i></span>
-  <div><b id="headerName">ක්‍රීඩකයා</b><br><small class="pro-label">PRO GAMER</small></div>
- </div>
- <div class="coin-pill"><i class="fa-solid fa-coins"></i><b><span id="points">500</span></b><button id="coinShop" aria-label="Shop">+</button></div>
-</div>
+      <div class="flex flex-col items-center mt-2 animate-pulse-glow">
+        <div class="relative flex items-center justify-center mb-[-12px] z-10">
+          <div class="w-12 h-12 rounded-full bg-gradient-to-br from-neutral-600 via-neutral-900 to-black border-2 border-neutral-400 shadow-lg -mr-2 flex items-center justify-center">
+            <div class="w-7 h-7 rounded-full border border-neutral-500/60"></div>
+          </div>
+          <div class="w-12 h-12 rounded-full bg-gradient-to-br from-white via-amber-50 to-amber-200 border-2 border-white shadow-lg -ml-2 flex items-center justify-center">
+            <div class="w-7 h-7 rounded-full border border-amber-500/50"></div>
+          </div>
+        </div>
+        <div class="px-7 py-2 rounded-full bg-gradient-to-b from-blue-900 via-indigo-950 to-slate-950 border-[3px] border-amber-400 shadow-[0_6px_20px_rgba(0,0,0,0.8),inset_0_2px_4px_rgba(255,255,255,0.4)]">
+          <span class="font-game font-bold text-3xl tracking-wider bg-gradient-to-b from-yellow-200 via-amber-400 to-orange-500 bg-clip-text text-transparent drop-shadow-[0_2px_2px_rgba(0,0,0,0.9)]">
+            CARROM
+          </span>
+        </div>
+        <div class="-mt-3 font-game font-bold text-4xl italic text-red-500 tracking-wide" style="text-shadow: 0 3px 0 #fff, 0 -2px 0 #fff, 2px 0 0 #fff, -2px 0 0 #fff, 0 6px 12px rgba(0,0,0,0.85);">
+          Pool
+        </div>
+      </div>
 
-<main>
-<!-- GAMING LOBBY -->
-<section class="lobby" id="lobby">
-<button class="reward-banner" id="collectRewards"><i class="fa-solid fa-shield-halved"></i> දෛනික ත්‍යාග ලබාගන්න</button>
-<div class="mode-grid">
-<div class="mode mode-single" id="single" role="button" tabindex="0"><i class="fa-solid fa-robot"></i><b>SINGLE PLAYER</b><p>AI පරිගණකය සමඟ තරඟ කරන්න</p></div>
-<div class="mode mode-multi" id="multi" role="button" tabindex="0"><i class="fa-solid fa-users"></i><b>MULTIPLAYER</b><p>ඔන්ලයින් යහළුවන් සමඟ සෙල්ලම් කරන්න</p></div>
-<div class="mode mode-free" id="freestyle" role="button" tabindex="0"><i class="fa-solid fa-bullseye"></i><b>PLAY FREESTYLE</b><p>ඔට්ටු රහිත පුහුණු ක්‍රීඩාව</p></div>
-</div>
-<div id="connection">● Firebase සම්බන්ධ වෙමින්...</div>
-</section>
+      <div class="flex flex-col items-center my-auto">
+        <div class="relative w-20 h-20 flex items-center justify-center mb-4">
+          <svg class="w-20 h-20 animate-spin-slow" viewBox="0 0 80 80">
+            <circle cx="40" cy="40" r="32" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="5" />
+            <path d="M40 8 A32 32 0 1 1 11 54" fill="none" stroke="#ffffff" stroke-width="5.5" stroke-linecap="round" />
+          </svg>
+          <div class="absolute w-11 h-11 rounded-full bg-gradient-to-br from-amber-100 via-amber-200 to-amber-500 border-2 border-white shadow-inner flex items-center justify-center">
+            <div class="w-6 h-6 rounded-full border-2 border-orange-500/80 flex items-center justify-center">
+              <div class="w-2 h-2 rounded-full bg-red-600"></div>
+            </div>
+          </div>
+        </div>
+        <div id="splash-status" class="font-game text-xl font-semibold tracking-wide text-white text-stroke-dark">
+          Connecting...
+        </div>
+      </div>
 
-<!-- FULL SCREEN ARENA BATTLE HUD (Only Players, Bet Points, Board, Timer, Chat & Close/Menu) -->
-<section class="arena" id="arena" style="display:none">
- <!-- 1. TWO PLAYERS & BET POINTS -->
- <div class="arena-top-header">
-  <div class="arena-player-card active" id="p1">
-   <div class="arena-avatar-box" id="p1AvatarBox"><i class="fa-solid fa-user"></i></div>
-   <b id="p1name">Player 1</b>
-   <small id="p1sub">Host</small>
+      <div class="flex flex-col items-center text-center gap-6 w-full">
+        <p id="splash-tip" class="text-xs sm:text-sm font-bold text-amber-100/95 tracking-wide px-3 drop-shadow">
+          Tip: Win exclusive rewards with Carrom Pass
+        </p>
+        <div class="flex flex-col items-center opacity-90">
+          <span class="font-black text-xl tracking-tighter leading-none text-white">MINICLIP</span>
+          <span class="text-[9px] font-extrabold tracking-[0.22em] text-amber-200 mt-0.5">▶ PLAY GAMES</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. AUTH / PROFILE SETUP MODAL ==================== -->
+    <section id="screen-auth" class="hidden splash-bg absolute inset-0 z-40 flex flex-col items-center justify-center p-5 overflow-y-auto">
+      <div class="w-full max-w-sm wood-panel rounded-2xl p-5 shadow-2xl">
+        <div class="text-center mb-4">
+          <h2 class="font-game text-2xl font-bold text-amber-300 text-stroke-dark">CARROM POOL</h2>
+          <p class="text-xs text-amber-100/80 mt-0.5">Sign in to sync your profile, friends & multiplayer</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-black/40 mb-4">
+          <button id="tab-login" type="button" class="py-2 rounded-lg font-bold text-xs uppercase tracking-wider bg-amber-500 text-stone-950 shadow">
+            Login
+          </button>
+          <button id="tab-signup" type="button" class="py-2 rounded-lg font-bold text-xs uppercase tracking-wider text-amber-200 hover:bg-white/5">
+            Sign Up
+          </button>
+        </div>
+
+        <form id="auth-form" class="space-y-3">
+          <div id="signup-extra" class="hidden space-y-3">
+            <div>
+              <label class="block text-[11px] font-bold text-amber-200 uppercase mb-1">Player Name</label>
+              <input id="auth-name" type="text" maxlength="16" placeholder="e.g. wasana" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-amber-500/40 text-sm text-white focus:outline-none focus:border-amber-400" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] font-bold text-amber-200 uppercase mb-1">Country</label>
+                <select id="auth-country" class="w-full px-2.5 py-2 rounded-xl bg-stone-900 border border-amber-500/40 text-xs text-white focus:outline-none">
+                  <option value="LK" selected>🇱🇰 Sri Lanka</option>
+                  <option value="IN">🇮🇳 India</option>
+                  <option value="AE">🇦🇪 UAE</option>
+                  <option value="GB">🇬🇧 UK</option>
+                  <option value="US">🇺🇸 USA</option>
+                  <option value="PK">🇵🇰 Pakistan</option>
+                  <option value="BD">🇧🇩 Bangladesh</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-amber-200 uppercase mb-1">Avatar</label>
+                <select id="auth-avatar" class="w-full px-2.5 py-2 rounded-xl bg-stone-900 border border-amber-500/40 text-xs text-white focus:outline-none">
+                  <option value="pirate">🏴‍☠️ Pirate Queen</option>
+                  <option value="ace">🔥 Striker Ace</option>
+                  <option value="lord">👑 Carrom Lord</option>
+                  <option value="ninja">🥷 Shadow Pro</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold text-amber-200 uppercase mb-1">Email</label>
+            <input id="auth-email" type="email" required placeholder="player@carrom.com" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-amber-500/40 text-sm text-white focus:outline-none focus:border-amber-400" />
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold text-amber-200 uppercase mb-1">Password</label>
+            <input id="auth-password" type="password" required minlength="6" placeholder="••••••" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-amber-500/40 text-sm text-white focus:outline-none focus:border-amber-400" />
+          </div>
+
+          <p id="auth-error" class="hidden text-xs text-red-300 bg-red-950/70 border border-red-500/40 rounded-lg px-2.5 py-1.5"></p>
+
+          <button type="submit" id="auth-submit-btn" class="w-full py-2.5 rounded-xl btn-gloss-green font-game font-bold text-base uppercase tracking-wide">
+            Login & Play
+          </button>
+        </form>
+
+        <div class="relative my-3.5 flex items-center justify-center">
+          <div class="border-t border-amber-500/30 w-full"></div>
+          <span class="px-2 text-[10px] font-bold uppercase text-amber-200/70 bg-[#4b250d]">OR</span>
+          <div class="border-t border-amber-500/30 w-full"></div>
+        </div>
+
+        <button id="btn-guest-play" type="button" class="w-full py-2.5 rounded-xl btn-gloss-gold font-game font-bold text-sm uppercase tracking-wide text-stone-950">
+          ⚡ Instant Guest Play
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 3. HOME LOBBY SCREEN ==================== -->
+    <section id="screen-lobby" class="hidden lobby-bg absolute inset-0 flex flex-col justify-between overflow-hidden">
+      <svg class="absolute inset-x-0 bottom-14 w-full h-72 opacity-25 pointer-events-none" viewBox="0 0 400 260" preserveAspectRatio="none">
+        <path d="M0 260 L0 190 L25 190 L25 155 L45 140 L65 155 L65 190 L110 190 L110 165 L145 165 L145 190 L260 190 L285 110 L300 40 L315 110 L340 190 L400 190 L400 260 Z" fill="#061238" />
+        <ellipse cx="200" cy="245" rx="220" ry="30" fill="#1d4ed8" opacity="0.4" />
+      </svg>
+
+      <!-- TOP HEADER BAR -->
+      <header class="wood-header relative z-20 px-2.5 py-2 flex items-center justify-between gap-1.5">
+        <button id="btn-open-profile" type="button" class="relative flex items-center group active:scale-95 transition">
+          <div id="lobby-avatar-frame" class="w-11 h-11 rounded-xl p-0.5 bg-gradient-to-b from-amber-300 via-yellow-500 to-amber-700 shadow-md">
+            <div id="lobby-avatar-img" class="w-full h-full rounded-[10px] bg-stone-900 flex items-center justify-center text-xl overflow-hidden">
+              🏴‍☠️
+            </div>
+          </div>
+          <div class="absolute -bottom-1.5 -right-2 w-6 h-6 rounded-full bg-gradient-to-b from-yellow-300 to-amber-600 border border-amber-900 flex items-center justify-center shadow">
+            <span id="lobby-level" class="text-[10px] font-black text-stone-950">23</span>
+          </div>
+        </button>
+
+        <div class="flex items-center gap-1.5 ml-1">
+          <button id="btn-settings" type="button" class="w-8 h-8 rounded-full wood-panel flex items-center justify-center text-amber-100 active:scale-90" title="Settings">
+            ⚙️
+          </button>
+          <button id="btn-lobby-fs" type="button" class="w-8 h-8 rounded-full wood-panel flex items-center justify-center text-amber-200 text-xs font-black active:scale-90" title="Toggle Fullscreen">
+            ⛶
+          </button>
+          <button id="btn-inbox" type="button" class="relative w-8 h-8 rounded-full wood-panel flex items-center justify-center text-amber-100 active:scale-90" title="Inbox & Invites">
+            ✉️
+            <span id="lobby-invite-badge" class="hidden absolute -top-1 -right-1 min-w-[14px] h-3.5 px-1 rounded-full bg-red-600 text-[9px] font-bold flex items-center justify-center border border-white">0</span>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1.5 ml-auto">
+          <div class="pill-dark rounded-full pl-1.5 pr-1 py-0.5 flex items-center gap-1">
+            <span class="text-sm">💎</span>
+            <span id="lobby-gems" class="text-xs font-extrabold text-white tracking-tight">2 639</span>
+            <button data-add="gems" type="button" class="btn-add-currency w-4 h-4 rounded-full bg-emerald-500 border border-emerald-200 text-[11px] font-black leading-none flex items-center justify-center text-white active:scale-90">+</button>
+          </div>
+          <div class="pill-dark rounded-full pl-1.5 pr-1 py-0.5 flex items-center gap-1">
+            <span class="text-sm">🪙</span>
+            <span id="lobby-coins" class="text-xs font-extrabold text-amber-200 tracking-tight">25 000</span>
+            <button data-add="coins" type="button" class="btn-add-currency w-4 h-4 rounded-full bg-emerald-500 border border-emerald-200 text-[11px] font-black leading-none flex items-center justify-center text-white active:scale-90">+</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- ACTION STRIP -->
+      <div class="relative z-10 px-2.5 pt-2 grid grid-cols-3 gap-2">
+        <button id="btn-free-rewards" type="button" class="relative wood-panel rounded-xl py-1.5 px-1 flex flex-col items-center text-center active:scale-95">
+          <span class="absolute -top-1.5 -right-1 w-4 h-4 rounded-full bg-red-600 border border-white text-[9px] font-black flex items-center justify-center">5</span>
+          <div class="text-sm leading-none mb-0.5">🪙💎</div>
+          <span class="text-[10px] font-extrabold text-amber-100 leading-tight">Free Rewards</span>
+          <span class="text-[9px] font-bold text-emerald-300">Collect Now!</span>
+        </button>
+
+        <button id="btn-lucky-shot" type="button" class="wood-panel rounded-xl py-1.5 px-1 flex flex-col items-center text-center active:scale-95">
+          <div class="text-sm leading-none mb-0.5">🎯</div>
+          <span class="text-[10px] font-extrabold text-amber-100 leading-tight">Lucky Shot</span>
+          <span id="timer-lucky" class="text-[9px] font-bold text-amber-300">in 05h 13m 56s</span>
+        </button>
+
+        <button id="btn-leaderboards" type="button" class="wood-panel rounded-xl py-1.5 px-1 flex flex-col items-center text-center active:scale-95">
+          <div class="text-sm leading-none mb-0.5">📊</div>
+          <span class="text-[10px] font-extrabold text-amber-100 leading-tight">Leaderboards</span>
+          <span id="timer-board" class="text-[9px] font-bold text-amber-300">Ends in: 2d 17h</span>
+        </button>
+      </div>
+
+      <!-- CARROM PASS BANNER -->
+      <div class="relative z-10 px-12 mt-2">
+        <button id="btn-carrom-pass" type="button" class="w-full py-1.5 px-3 rounded-xl bg-gradient-to-r from-amber-300 via-yellow-200 to-amber-400 border-2 border-amber-700 shadow-lg flex items-center justify-center gap-2 active:scale-95">
+          <span class="w-6 h-6 rounded-lg bg-indigo-900 text-amber-300 flex items-center justify-center text-xs font-black border border-amber-400">🛡️</span>
+          <span class="font-game font-bold text-sm text-amber-950 tracking-wide">Collect Rewards</span>
+        </button>
+      </div>
+
+      <!-- CENTER AREA -->
+      <div class="relative z-10 flex-1 flex items-center justify-between px-2 my-1">
+        <div class="flex flex-col gap-2.5 w-14 items-center">
+          <button data-event="Prize Shop" type="button" class="event-badge relative flex flex-col items-center active:scale-90">
+            <div class="w-11 h-11 rounded-xl bg-gradient-to-b from-cyan-400 to-blue-700 border-2 border-amber-300 shadow-md flex items-center justify-center text-xl">🎁</div>
+            <span class="mt-0.5 px-1.5 py-0.2 rounded bg-black/75 text-[8px] font-black text-amber-300">PRIZE SHOP</span>
+            <span class="absolute -top-1 -right-1 px-1 rounded-full bg-emerald-500 text-[8px] font-black border border-white">11</span>
+          </button>
+
+          <button data-event="Strikers Fever" type="button" class="event-badge relative flex flex-col items-center active:scale-90">
+            <div class="w-11 h-11 rounded-xl bg-gradient-to-b from-orange-500 to-red-800 border-2 border-amber-300 shadow-md flex items-center justify-center text-xl">🔥</div>
+            <span class="mt-0.5 px-1 rounded bg-black/75 text-[8px] font-bold text-amber-200">3d 11h</span>
+            <span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-600 text-[8px] font-black flex items-center justify-center border border-white">1</span>
+          </button>
+
+          <button data-event="Sticker Rush" type="button" class="event-badge relative flex flex-col items-center active:scale-90">
+            <div class="w-11 h-11 rounded-xl bg-gradient-to-b from-fuchsia-500 to-purple-900 border-2 border-amber-300 shadow-md flex items-center justify-center text-xl">🃏</div>
+            <span class="mt-0.5 px-1 rounded bg-black/75 text-[8px] font-bold text-amber-200">3d 11h</span>
+            <span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-600 text-[8px] font-black flex items-center justify-center border border-white">7</span>
+          </button>
+        </div>
+
+        <div class="flex-1 flex flex-col gap-3 px-2 max-w-[245px] mx-auto">
+          <button data-mode="disc" type="button" class="btn-select-mode mode-card-blue rounded-2xl p-2.5 flex items-center justify-between text-left active:scale-95 transition">
+            <div>
+              <div class="font-game font-bold text-lg leading-tight text-white text-stroke-dark">Play</div>
+              <div class="font-game font-bold text-lg leading-tight text-sky-200 text-stroke-dark">Disc Pool</div>
+            </div>
+            <div class="w-14 h-14 rounded-xl bg-[#deb078] border-[3px] border-[#592c0c] shadow-inner relative flex items-center justify-center transform rotate-6">
+              <span class="w-4 h-4 rounded-full bg-red-500 border border-white shadow -mt-3 -ml-2"></span>
+              <span class="w-4 h-4 rounded-full bg-emerald-500 border border-white shadow mt-3 ml-1"></span>
+            </div>
+          </button>
+
+          <button data-mode="carrom" type="button" class="btn-select-mode mode-card-green rounded-2xl p-2.5 flex items-center justify-between text-left active:scale-95 transition">
+            <div>
+              <div class="font-game font-bold text-lg leading-tight text-white text-stroke-dark">Play</div>
+              <div class="font-game font-bold text-lg leading-tight text-emerald-200 text-stroke-dark">Carrom</div>
+            </div>
+            <div class="w-14 h-14 rounded-xl bg-[#deb078] border-[3px] border-[#592c0c] shadow-inner relative flex items-center justify-center transform -rotate-3">
+              <span class="w-3.5 h-3.5 rounded-full bg-purple-600 border border-white shadow -mt-3"></span>
+              <span class="w-3.5 h-3.5 rounded-full bg-rose-600 border border-amber-200 shadow"></span>
+              <span class="w-4 h-4 rounded-full bg-amber-400 border border-white shadow mt-3"></span>
+            </div>
+          </button>
+
+          <button data-mode="freestyle" type="button" class="btn-select-mode mode-card-amber rounded-2xl p-2.5 flex items-center justify-between text-left active:scale-95 transition">
+            <div>
+              <div class="font-game font-bold text-lg leading-tight text-white text-stroke-dark">Play</div>
+              <div class="font-game font-bold text-lg leading-tight text-amber-200 text-stroke-dark">Freestyle</div>
+            </div>
+            <div class="w-14 h-14 rounded-xl bg-[#deb078] border-[3px] border-[#592c0c] shadow-inner relative flex flex-col items-center justify-center gap-1 transform rotate-3">
+              <div class="flex gap-1">
+                <span class="px-1 rounded bg-emerald-600 text-[9px] font-black text-white">8</span>
+                <span class="px-1 rounded bg-rose-600 text-[9px] font-black text-white">2</span>
+              </div>
+              <div class="flex gap-1">
+                <span class="w-3 h-3 rounded-full bg-amber-500 border border-white"></span>
+                <span class="w-3 h-3 rounded-full bg-stone-900 border border-white"></span>
+              </div>
+            </div>
+          </button>
+        </div>
+
+        <div class="flex flex-col gap-2.5 w-14 items-center">
+          <button id="btn-spin-wheel" type="button" class="relative flex flex-col items-center active:scale-90">
+            <div class="w-11 h-11 rounded-full bg-gradient-to-tr from-emerald-500 via-yellow-300 to-red-500 border-2 border-white shadow-lg flex items-center justify-center text-xl">🎡</div>
+            <span class="mt-0.5 px-1.5 rounded bg-red-600 text-[8px] font-black text-white">SPIN</span>
+          </button>
+
+          <button data-event="Ultimate Bazaar" type="button" class="event-badge flex flex-col items-center active:scale-90">
+            <div class="w-11 h-11 rounded-xl bg-gradient-to-b from-amber-500 to-stone-900 border-2 border-amber-300 shadow-md flex items-center justify-center text-xl">🏛️</div>
+            <span class="mt-0.5 text-[8px] font-extrabold text-amber-200 text-center leading-tight">BAZAAR</span>
+          </button>
+
+          <button data-event="Club" type="button" class="event-badge flex flex-col items-center active:scale-90">
+            <div class="w-11 h-11 rounded-xl bg-gradient-to-b from-sky-500 to-indigo-900 border-2 border-amber-300 shadow-md flex items-center justify-center text-xl">🦅</div>
+            <span class="mt-0.5 px-1.5 rounded bg-red-700 text-[8px] font-black text-white">CLUB</span>
+          </button>
+
+          <button data-event="Album" type="button" class="event-badge relative flex flex-col items-center active:scale-90">
+            <div class="w-11 h-11 rounded-xl bg-gradient-to-b from-violet-500 to-purple-900 border-2 border-amber-300 shadow-md flex items-center justify-center text-xl">📒</div>
+            <span class="mt-0.5 px-1.5 rounded bg-red-700 text-[8px] font-black text-white">ALBUM</span>
+            <span class="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-red-500 border border-white"></span>
+          </button>
+        </div>
+      </div>
+
+      <!-- BOTTOM CHEST SLOTS -->
+      <div id="chest-slots-row" class="relative z-10 px-2.5 pb-2 grid grid-cols-4 gap-2"></div>
+
+      <!-- BOTTOM NAVIGATION BAR -->
+      <nav class="wood-header relative z-20 grid grid-cols-5 border-t-2 border-amber-500/70">
+        <button data-nav="home" type="button" class="nav-btn py-2 flex flex-col items-center justify-center bg-amber-500/25 border-t-2 border-amber-300">
+          <span class="text-lg leading-none">🏠</span>
+          <span class="text-[10px] font-extrabold text-amber-200 mt-0.5">Home</span>
+        </button>
+        <button data-nav="friends" type="button" class="nav-btn relative py-2 flex flex-col items-center justify-center hover:bg-white/5">
+          <span id="nav-friends-badge" class="hidden absolute top-1 right-3 min-w-[16px] h-4 px-1 rounded-full bg-emerald-500 text-[9px] font-black flex items-center justify-center border border-white">0</span>
+          <span class="text-lg leading-none">👥</span>
+          <span class="text-[10px] font-bold text-amber-100/85 mt-0.5">Friends</span>
+        </button>
+        <button data-nav="equipment" type="button" class="nav-btn relative py-2 flex flex-col items-center justify-center hover:bg-white/5">
+          <span class="absolute top-1 right-3 px-1 rounded-full bg-emerald-500 text-[8px] font-black border border-white">27</span>
+          <span class="text-lg leading-none">🥏</span>
+          <span class="text-[10px] font-bold text-amber-100/85 mt-0.5">Equipment</span>
+        </button>
+        <button data-nav="events" type="button" class="nav-btn relative py-2 flex flex-col items-center justify-center hover:bg-white/5">
+          <span class="absolute top-1 right-3 w-4 h-4 rounded-full bg-red-600 text-[9px] font-black flex items-center justify-center border border-white">8</span>
+          <span class="text-lg leading-none">🏆</span>
+          <span class="text-[10px] font-bold text-amber-100/85 mt-0.5">Events</span>
+        </button>
+        <button data-nav="shop" type="button" class="nav-btn py-2 flex flex-col items-center justify-center hover:bg-white/5">
+          <span class="text-lg leading-none">🛒</span>
+          <span class="text-[10px] font-bold text-amber-100/85 mt-0.5">Shop</span>
+        </button>
+      </nav>
+    </section>
+
+    <!-- ==================== 4. STAGE / LOUNGE SELECTOR SCREEN ==================== -->
+    <section id="screen-stages" class="hidden splash-bg absolute inset-0 z-20 flex flex-col justify-between">
+      <header class="wood-header px-2.5 py-2 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div id="stage-avatar-mini" class="w-9 h-9 rounded-lg bg-stone-900 border-2 border-amber-400 flex items-center justify-center text-lg">🏴‍☠️</div>
+          <span id="stage-mode-title" class="font-game font-bold text-base text-amber-200 uppercase">Disc Pool</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <div class="pill-dark rounded-full px-2 py-0.5 flex items-center gap-1 text-xs font-extrabold">
+            <span>💎</span><span id="stage-gems">2 639</span>
+          </div>
+          <div class="pill-dark rounded-full px-2 py-0.5 flex items-center gap-1 text-xs font-extrabold text-amber-200">
+            <span>🪙</span><span id="stage-coins">25 000</span>
+          </div>
+        </div>
+      </header>
+
+      <div class="px-5 pt-3">
+        <div class="rounded-xl bg-gradient-to-r from-indigo-900 via-purple-800 to-indigo-900 border border-amber-400/60 px-3 py-2 flex items-center justify-between shadow-lg">
+          <div class="flex-1 pr-3">
+            <div class="flex justify-between text-[11px] font-extrabold text-amber-100 mb-1">
+              <span>Daily Goal</span>
+              <span id="daily-goal-text">10 / 100</span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-black/50 overflow-hidden border border-white/15">
+              <div id="daily-goal-bar" class="h-full bg-gradient-to-r from-amber-400 to-yellow-300" style="width: 25%"></div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1 bg-black/35 px-2 py-1 rounded-lg border border-amber-300/40">
+            <span class="text-base">🎟️</span>
+            <span class="text-xs font-black text-amber-300">x15</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="stage-cards-container" class="flex-1 flex items-center gap-4 px-6 overflow-x-auto no-scrollbar snap-x snap-mandatory py-2"></div>
+
+      <div class="px-4 pb-5 flex items-center justify-between">
+        <button id="btn-stages-back" type="button" class="w-12 h-11 rounded-xl btn-gloss-gold flex items-center justify-center text-xl font-black text-stone-950">
+          ⬅️
+        </button>
+        <span class="text-[11px] font-bold text-amber-200/80">Swipe stages & tap Play for live match</span>
+        <div class="w-12"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. REAL-TIME MULTIPLAYER GAMEPLAY SCREEN ==================== -->
+    <section id="screen-game" class="hidden arena-bg absolute inset-0 z-30 flex flex-col justify-between overflow-hidden">
+      <div class="relative z-20 px-3 pt-2.5 pb-1 flex items-start justify-between">
+        <!-- Local Player (Left) -->
+        <div class="flex flex-col items-start">
+          <div class="flex items-center gap-2">
+            <div id="hud-p1-frame" class="w-12 h-12 rounded-xl p-0.5 bg-gradient-to-b from-amber-300 to-amber-700 shadow-lg relative">
+              <div id="hud-p1-avatar" class="w-full h-full rounded-[10px] bg-stone-900 flex items-center justify-center text-2xl">🏴‍☠️</div>
+              <span id="hud-p1-turn-dot" class="hidden absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-emerald-400 border-2 border-stone-900 animate-ping"></span>
+            </div>
+            <div>
+              <div id="hud-p1-name" class="text-xs font-extrabold text-white max-w-[84px] truncate">wasana</div>
+              <div class="flex items-center gap-1 mt-0.5">
+                <span id="hud-p1-score" class="font-game font-bold text-lg text-white leading-none">0</span>
+                <span id="hud-p1-puck-icon" class="w-4 h-4 rounded-full bg-gradient-to-r from-sky-400 via-yellow-300 to-sky-400 border border-white inline-block"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Center Pot Coins / Stake Display -->
+        <div class="flex flex-col items-center">
+          <div class="text-2xl leading-none drop-shadow">🪙</div>
+          <div id="hud-pot-coins" class="font-game font-bold text-base text-amber-200 text-stroke-dark mt-0.5">400</div>
+          <div id="hud-room-badge" class="text-[9px] font-bold px-2 py-0.2 rounded-full bg-black/45 text-amber-200/90 mt-0.5">PARIS STAGE</div>
+        </div>
+
+        <!-- Opponent Player (Right) -->
+        <div class="flex flex-col items-end">
+          <div class="flex items-center gap-2">
+            <div class="text-right">
+              <div id="hud-p2-name" class="text-xs font-extrabold text-white max-w-[84px] truncate">Kusal Mendis</div>
+              <div class="flex items-center justify-end gap-1 mt-0.5">
+                <span id="hud-p2-puck-icon" class="w-4 h-4 rounded-full bg-gradient-to-br from-neutral-600 to-black border border-neutral-300 inline-block"></span>
+                <span id="hud-p2-score" class="font-game font-bold text-lg text-white leading-none">0</span>
+              </div>
+            </div>
+            <div id="hud-p2-frame" class="w-12 h-12 rounded-xl p-0.5 bg-gradient-to-b from-amber-300 to-amber-700 shadow-lg relative">
+              <div id="hud-p2-avatar" class="w-full h-full rounded-[10px] bg-stone-900 flex items-center justify-center text-2xl">🔥</div>
+              <span id="hud-p2-turn-dot" class="hidden absolute -bottom-1 -left-1 w-4 h-4 rounded-full bg-emerald-400 border-2 border-stone-900 animate-ping"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="relative z-20 flex justify-center px-4">
+        <div id="hud-rule-banner" class="px-4 py-1 rounded-full bg-black/80 border border-amber-400/30 text-[11px] font-bold text-white shadow-lg">
+          Pot all your pucks to win the match
+        </div>
+      </div>
+
+      <div id="chat-bubble-p1" class="hidden absolute top-24 left-4 z-30 px-3 py-1.5 rounded-2xl rounded-tl-none bg-white text-stone-900 font-extrabold text-xs shadow-xl">
+        Nice shot! 👏
+      </div>
+      <div id="chat-bubble-p2" class="hidden absolute top-24 right-4 z-30 px-3 py-1.5 rounded-2xl rounded-tr-none bg-amber-200 text-stone-900 font-extrabold text-xs shadow-xl">
+        Good luck! 🔥
+      </div>
+
+      <div id="canvas-wrapper" class="relative flex-1 flex items-center justify-center px-2 my-1">
+        <canvas id="carrom-canvas" class="rounded-2xl shadow-[0_14px_35px_rgba(0,0,0,0.85)] touch-none"></canvas>
+      </div>
+
+      <div class="relative z-20 px-8 mb-1">
+        <div id="striker-slider-track" class="relative h-7 rounded-full wood-panel flex items-center px-3 cursor-pointer">
+          <div class="w-full h-1.5 rounded-full bg-black/50"></div>
+          <div id="striker-slider-thumb" class="absolute w-7 h-7 rounded-full bg-gradient-to-br from-amber-100 via-amber-300 to-orange-500 border-2 border-white shadow-lg flex items-center justify-center pointer-events-none" style="left: calc(50% - 14px);">
+            <div class="w-3.5 h-3.5 rounded-full border-2 border-red-600"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="relative z-20 px-4 pb-3 pt-1 flex items-center justify-between">
+        <button id="btn-quick-chat" type="button" class="w-11 h-11 rounded-full btn-gloss-gold flex items-center justify-center text-xl shadow-lg active:scale-90">
+          💬
+        </button>
+
+        <div id="hud-turn-banner" class="px-4 py-1.5 rounded-full bg-black/80 border border-amber-400/40 text-xs font-extrabold text-amber-100 text-center shadow">
+          You go first, it's your turn
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="btn-game-fs" type="button" class="w-10 h-10 rounded-full wood-panel flex items-center justify-center text-sm font-black text-amber-200 shadow-lg active:scale-90" title="Fullscreen">
+            ⛶
+          </button>
+          <button id="btn-game-menu" type="button" class="w-11 h-11 rounded-full btn-gloss-gold flex items-center justify-center text-lg font-black text-stone-950 shadow-lg active:scale-90">
+            ☰
+          </button>
+        </div>
+      </div>
+
+      <div id="quick-chat-drawer" class="hidden absolute bottom-16 left-4 z-30 wood-panel rounded-2xl p-2.5 grid grid-cols-2 gap-1.5 w-60 shadow-2xl">
+        <button type="button" class="chat-preset text-left text-[11px] font-bold px-2.5 py-1.5 rounded-lg bg-black/40 hover:bg-amber-500/30">Good luck! 🍀</button>
+        <button type="button" class="chat-preset text-left text-[11px] font-bold px-2.5 py-1.5 rounded-lg bg-black/40 hover:bg-amber-500/30">Nice shot! 👏</button>
+        <button type="button" class="chat-preset text-left text-[11px] font-bold px-2.5 py-1.5 rounded-lg bg-black/40 hover:bg-amber-500/30">Oops! 😅</button>
+        <button type="button" class="chat-preset text-left text-[11px] font-bold px-2.5 py-1.5 rounded-lg bg-black/40 hover:bg-amber-500/30">Well played! 🔥</button>
+        <button type="button" class="chat-preset text-left text-[11px] font-bold px-2.5 py-1.5 rounded-lg bg-black/40 hover:bg-amber-500/30">Unlucky! 😬</button>
+        <button type="button" class="chat-preset text-left text-[11px] font-bold px-2.5 py-1.5 rounded-lg bg-black/40 hover:bg-amber-500/30">Rematch? 🏆</button>
+      </div>
+    </section>
+
+    <!-- ==================== 6. PROFILE SCREEN OVERLAY ==================== -->
+    <section id="screen-profile" class="hidden splash-bg absolute inset-0 z-40 flex flex-col justify-between overflow-y-auto">
+      <header class="wood-header px-4 py-2.5 flex items-center justify-between">
+        <h2 class="font-game text-xl font-bold text-white text-stroke-dark">Profile</h2>
+        <button id="btn-logout" type="button" class="px-2.5 py-1 rounded-lg bg-red-800/80 border border-red-400/50 text-[10px] font-extrabold uppercase">Sign Out</button>
+      </header>
+
+      <div id="profile-body" class="flex-1 p-3 space-y-2.5 overflow-y-auto no-scrollbar"></div>
+
+      <div class="p-3 wood-header flex items-center justify-between">
+        <button id="btn-profile-back" type="button" class="w-12 h-10 rounded-xl btn-gloss-gold flex items-center justify-center text-lg font-black text-stone-950">⬅️</button>
+        <span class="text-[11px] font-bold text-amber-200">Tap Edit ✏️ to customize</span>
+        <div class="w-12"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 7. FRIENDS, SEARCH & PRIVATE ROOM SCREEN ==================== -->
+    <section id="screen-friends" class="hidden splash-bg absolute inset-0 z-40 flex flex-col justify-between">
+      <header class="wood-header px-3 py-2 flex items-center justify-between">
+        <h2 class="font-game text-xl font-bold text-white text-stroke-dark">Friends</h2>
+        <div class="flex items-center gap-1.5">
+          <div class="pill-dark rounded-full px-2 py-0.5 text-xs font-extrabold">💎 <span id="friends-gems">2 639</span></div>
+          <div class="pill-dark rounded-full px-2 py-0.5 text-xs font-extrabold text-amber-200">🪙 <span id="friends-coins">25 000</span></div>
+        </div>
+      </header>
+
+      <div class="grid grid-cols-3 wood-panel mx-3 mt-2 rounded-xl p-1 text-xs font-extrabold">
+        <button id="ftab-challenge" type="button" class="py-1.5 rounded-lg bg-amber-500 text-stone-950">Challenge</button>
+        <button id="ftab-search" type="button" class="py-1.5 rounded-lg text-amber-200">Search & Add</button>
+        <button id="ftab-inbox" type="button" class="py-1.5 rounded-lg text-amber-200 relative">
+          Inbox
+          <span id="friends-inbox-badge" class="hidden ml-1 px-1.5 rounded-full bg-red-600 text-white text-[9px]">0</span>
+        </button>
+      </div>
+
+      <div class="mx-3 mt-2 wood-panel rounded-xl p-2.5 flex items-center justify-between gap-2">
+        <div class="text-[11px] font-bold text-amber-100 leading-tight">
+          Private room<br /><span class="text-amber-300/80">with friends</span>
+        </div>
+        <div class="flex gap-2">
+          <button id="btn-create-room" type="button" class="px-3 py-2 rounded-xl btn-gloss-green font-game font-bold text-xs">Create Room</button>
+          <button id="btn-join-room" type="button" class="px-3 py-2 rounded-xl btn-gloss-gold font-game font-bold text-xs text-stone-950">Join Room</button>
+        </div>
+      </div>
+
+      <div id="friends-search-bar" class="mx-3 mt-2 flex gap-2">
+        <input id="friend-search-input" type="text" placeholder="🔍 Search player name or ID..." class="flex-1 px-3 py-1.5 rounded-xl bg-black/50 border border-amber-400/50 text-xs text-white focus:outline-none" />
+      </div>
+
+      <div id="friends-list-container" class="flex-1 overflow-y-auto no-scrollbar px-3 py-2 space-y-2"></div>
+
+      <div class="p-3 wood-header flex items-center justify-between">
+        <button id="btn-friends-back" type="button" class="w-12 h-10 rounded-xl btn-gloss-gold flex items-center justify-center text-lg font-black text-stone-950">⬅️</button>
+        <span id="friends-footer-hint" class="text-[11px] font-bold text-amber-200">Tap any player to inspect profile</span>
+        <div class="w-12"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 8. EQUIPMENT / EVENTS / SHOP OVERLAY ==================== -->
+    <section id="screen-subpage" class="hidden splash-bg absolute inset-0 z-40 flex flex-col justify-between">
+      <header class="wood-header px-3 py-2.5 flex items-center justify-between">
+        <h2 id="subpage-title" class="font-game text-xl font-bold text-white text-stroke-dark">Equipment</h2>
+        <div class="pill-dark rounded-full px-2.5 py-0.5 text-xs font-extrabold text-amber-200">🪙 <span id="subpage-coins">25 000</span></div>
+      </header>
+      <div id="subpage-content" class="flex-1 overflow-y-auto no-scrollbar p-3 space-y-2.5"></div>
+      <div class="p-3 wood-header">
+        <button id="btn-subpage-back" type="button" class="w-12 h-10 rounded-xl btn-gloss-gold flex items-center justify-center text-lg font-black text-stone-950">⬅️</button>
+      </div>
+    </section>
+
+    <!-- ==================== GENERIC MODAL DIALOG ==================== -->
+    <div id="modal-overlay" class="hidden absolute inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+      <div id="modal-box" class="w-full max-w-sm wood-panel rounded-2xl p-4 relative shadow-2xl border-2 border-amber-400">
+        <button id="btn-modal-close" type="button" class="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-red-600 border-2 border-white font-black text-sm flex items-center justify-center shadow-lg">✕</button>
+        <div id="modal-content"></div>
+      </div>
+    </div>
   </div>
-  <div class="arena-coins-center">
-   <i class="fa-solid fa-coins"></i>
-   <b id="arenaBetDisplay">100</b>
-  </div>
-  <div class="arena-player-card" id="p2">
-   <div class="arena-avatar-box" id="p2AvatarBox"><i class="fa-solid fa-chess-knight"></i></div>
-   <b id="p2name">Player 2</b>
-   <small id="p2sub">Guest</small>
-  </div>
- </div>
 
- <!-- 2. DRAUGHTS BOARD -->
- <div class="board-wrap">
-  <div class="board" id="board"></div>
- </div>
-
- <!-- 3. BOTTOM CONTROLS: CHAT BUTTON, TURN TIMER & CLOSE/MENU BUTTON -->
- <div class="arena-bottom-bar">
-  <button class="arena-circle-btn" id="arenaChatBtn" title="Chat"><i class="fa-solid fa-comment-dots"></i></button>
-
-  <div id="clockPanel">
-   <div id="clockRing" role="timer" aria-live="off"><span id="turnClock">15</span></div>
-   <span id="clockCaption">ඔබගේ වාරය</span>
-  </div>
-
-  <button class="arena-circle-btn close-btn" id="arenaMenuBtn" title="Close / Menu"><i class="fa-solid fa-xmark"></i></button>
- </div>
-
- <!-- 4. SIDE CHAT DRAWER -->
- <div class="chat-drawer" id="chatDrawer">
-  <div class="chat-header">
-   <b><i class="fa-solid fa-comments"></i> In-Game Chat</b>
-   <button class="btn" id="closeChat" style="padding:4px 10px;font-size:0.8rem">✕</button>
-  </div>
-  <div class="quick-chats">
-   <button class="quick-btn" onclick="sendQuickChat('Good Game! 👍')">Good Game! 👍</button>
-   <button class="quick-btn" onclick="sendQuickChat('Well Played! 👏')">Well Played! 👏</button>
-   <button class="quick-btn" onclick="sendQuickChat('Hurry up! ⏳')">Hurry up! ⏳</button>
-   <button class="quick-btn" onclick="sendQuickChat('Nice move! 🔥')">Nice move! 🔥</button>
-  </div>
-  <div class="chat-body" id="chatMessages">
-   <div class="chat-msg them">ප්‍රතිවාදියා සමඟ කතා කරන්න...</div>
-  </div>
-  <div class="chat-footer">
-   <input type="text" id="chatInput" placeholder="පණිවිඩයක් ලියන්න...">
-   <button class="btn-gold" id="sendChatBtn" style="padding:6px 12px"><i class="fa-solid fa-paper-plane"></i></button>
-  </div>
- </div>
-</section>
-</main>
-
-<!-- GAMING BOTTOM NAVIGATION (Hidden during gameplay) -->
-<footer class="bottom-nav" id="bottomNav">
- <button class="nav-item active" id="navHome"><i class="fa-solid fa-house"></i><span>Home</span></button>
- <button class="nav-item" id="navFriends"><i class="fa-solid fa-user-group"></i><span>Friends</span></button>
- <button class="nav-item" id="navProfile"><i class="fa-solid fa-circle-user"></i><span>Profile</span></button>
- <a class="nav-item" href="shopandreward.html"><i class="fa-solid fa-trophy"></i><span>Events</span></a>
- <a class="nav-item" href="shopandreward.html"><i class="fa-solid fa-cart-shopping"></i><span>Shop</span></a>
-</footer>
-</div>
-
-<!-- Modals -->
-<div class="modal" id="singleBetModal">
-<div class="modalbox">
-<h3>Single Player - ඔට්ටු තැබීම</h3>
-<label for="singleBetInput">ඔට්ටු අල්ලන Point ගණන (උපරිම: <span id="maxSinglePoints">500</span>)</label>
-<input id="singleBetInput" type="number" min="10" step="1" inputmode="numeric" value="50">
-<div class="row">
-<button class="btn-gold" id="startSingleGame" style="flex:1">ක්‍රීඩාව අරඹන්න</button>
-<button class="btn" id="closeSingleBet" style="flex:1">අවලංගු කරන්න</button>
-</div>
-</div>
-</div>
-
-<div class="modal" id="profileModal">
-<div class="modalbox">
-<div class="row"><h3 style="flex:1">PLAYER PROFILE</h3><button class="btn" id="closeProfile">×</button></div>
-<div style="text-align:center;padding:10px;background:rgba(0,0,0,0.3);border-radius:14px">
- <div id="profileAvatar" style="width:64px;height:64px;margin:0 auto 6px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#ffe08a,#ffad62);color:#18213e;font-size:1.8rem;border:3px solid var(--gold)"></div>
- <h2 id="profileName">ක්‍රීඩකයා</h2><small class="pro-label">PRO GAMER</small>
-</div>
-<p style="font-size:0.85rem;color:var(--dim)">ඉත්තන්ගේ මෝස්තර:</p>
-<div class="pieces-grid" id="piecesGrid"></div>
-<div class="row" style="margin-top:6px">
- <button class="btn-gold" id="saveProfile" style="flex:1">සුරකින්න (Save)</button>
- <button class="btn" id="logoutBtn" style="flex:1;border-color:var(--red);color:var(--red)">Logout</button>
-</div>
-</div>
-</div>
-
-<div class="modal" id="betModal">
-<div class="modalbox">
-<h3>Multiplayer - ඔට්ටු තැබීම</h3>
-<label for="betAmountInput">ඔට්ටු අල්ලන Point ගණන (උපරිම: <span id="maxUserPoints">500</span>)</label>
-<input id="betAmountInput" type="number" min="10" step="1" inputmode="numeric" value="50">
-<div class="row">
-<button class="btn-gold" id="proceedToInvite" style="flex:1">යහළුවන් සොයන්න</button>
-<button class="btn" id="closeBetModal" style="flex:1">අවලංගු කරන්න</button>
-</div>
-</div>
-</div>
-
-<div class="modal" id="multiModal">
-<div class="modalbox">
-<div class="row"><h3 style="flex:1">ඔන්ලයින් යහළුවන්</h3><button class="btn" id="closeMulti">×</button></div>
-<p style="font-size:0.8rem;color:var(--gold)">තෝරාගත් ඔට්ටුව: <b id="activeBetDisplay">50</b> pts</p>
-<div class="row"><input id="search" placeholder="යහළුවාගේ නම ලියන්න..."><button class="btn-gold" id="searchBtn">Search</button></div>
-<div class="list" id="results" style="max-height:180px;overflow-y:auto;margin-top:6px;display:flex;flex-direction:column;gap:6px;">Online ක්‍රීඩකයන් සොයන්න.</div>
-</div>
-</div>
-
-<!-- Waiting for Friend Modal (Host) -->
-<div class="modal" id="waitingHostModal">
-<div class="modalbox" style="text-align:center;gap:12px;padding:24px">
-<div style="width:40px;height:40px;margin:auto;border:4px solid rgba(255,255,255,0.2);border-top-color:var(--gold);border-radius:50%;animation:spin 0.8s linear infinite"></div>
-<h3 id="waitingHostTitle">ආරාධනය යවන ලදී!</h3>
-<p id="waitingHostText" style="color:var(--dim);font-size:0.9rem">ප්‍රතිවාදියා පිළිගන්නා තෙක් රැඳී සිටින්න...</p>
-<button class="btn" id="cancelInviteBtn" style="border-color:var(--red);color:var(--red)">අවලංගු කරන්න (Cancel)</button>
-</div>
-</div>
-
-<!-- Invite Popup Modal for Guest -->
-<div class="modal" id="invitePopupModal">
-<div class="modalbox" style="text-align:center;gap:10px">
-<h3>ක්‍රීඩා ආරාධනයක්!</h3>
-<p id="invitePopupText" style="color:var(--dim);font-size:0.9rem"></p>
-<div class="row" style="width:100%">
-<button class="btn-gold" id="acceptInviteBtn" style="flex:1">පිළිගන්න (Accept)</button>
-<button class="btn" id="rejectInviteBtn" style="flex:1">ප්‍රතික්ෂේප කරන්න</button>
-</div>
-</div>
-</div>
-
-<div class="modal show" id="loadingModal">
-<div class="modalbox" style="text-align:center;display:grid;place-items:center;gap:12px;padding:24px">
-<div style="width:40px;height:40px;border:4px solid rgba(255,255,255,0.2);border-top-color:var(--gold);border-radius:50%;animation:spin 0.8s linear infinite"></div>
-<h3 style="color:var(--gold)">ජීව දත්ත පූරණය වෙමින්...</h3>
-</div>
-</div>
-
-<div class="modal" id="authModal">
-<div class="modalbox">
-<h2>ඇතුළු වන්න / ගිණුම සාදන්න</h2>
-<label>ක්‍රීඩක නම (ඉංග්‍රීසි අකුරු සහ ඉලක්කම් පමණි)</label><input id="username" minlength="3" placeholder="Username (උදා: kasun123)">
-<label>මුරපදය (අවම අකුරු 6)</label><input id="password" type="password" minlength="6" placeholder="Password">
-<div class="row">
-<button class="btn-gold" id="login" style="flex:1">ඇතුළු වන්න</button>
-<button class="btn" id="register" style="flex:1">ගිණුම සාදන්න</button>
-</div>
-</div>
-</div>
-
-<div class="modal" id="overModal">
-<div class="modalbox" style="text-align:center">
-<h2 id="overTitle">තරඟය අවසන්</h2>
-<p id="overMessage" style="color:var(--dim)"></p>
-<b id="overPoints" style="color:var(--gold);font-size:1.2rem"></b>
-<div class="row" style="margin-top:10px">
-<button class="btn-gold" id="rematch" style="flex:1">නැවත ක්‍රීඩා කරන්න</button>
-<button class="btn" id="exit" style="flex:1">ඉවත් වෙන්න</button>
-</div>
-</div>
-</div>
-
-<div id="toast"></div>
-
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-<script>
-'use strict';
-const firebaseConfig={apiKey:"AIzaSyBnGTuZKekAWA4vBUgfzZZ2CeO8wyR1HaI",authDomain:"bin-card-42614.firebaseapp.com",databaseURL:"https://bin-card-42614-default-rtdb.firebaseio.com",projectId:"bin-card-42614",storageBucket:"bin-card-42614.firebasestorage.app",messagingSenderId:"1063550230753",appId:"1:1063550230753:web:1ad8306405e709ac5b17a0"};
-const $=id=>document.getElementById(id),KEY='sinhala_draughts_v7_user';
-let auth,db,fbUser,user={name:'',points:500,wins:0,losses:0,uid:null,pieceIndex:0},board=[],turn=1,selected=null,moves=[],single=true,roomId=null,roomRef=null,roomValueHandler=null,chatAddedHandler=null,role=null,gameOver=false,aiTimer=null,processing=false,turnClockTimer=null,turnDeadline=0,forcedContinuation=null;
-let userSide=1,nextStartingSide=1,gameMode='single';
-let incomingInviteData=null;
-let invitesListenerRef=null;
-let activeInviteWatcher=null;
-
-const PIECE_DESIGNS=[
- {name:'මුතු සුදු',bg:'radial-gradient(circle at 30% 30%,#ffffff,#dfe6e9)',border:'#b2bec3',color:'#2d3436',icon:'●'},
- {name:'රන් ඔටුන්න',bg:'linear-gradient(135deg,#ffeaa7,#fdcb6e)',border:'#e1b12c',color:'#2d3436',icon:'★'},
- {name:'රුධිර රතු',bg:'radial-gradient(circle at 30% 30%,#ff7675,#d63031)',border:'#c0392b',color:'#fff',icon:'◆'},
- {name:'මරකත කොළ',bg:'radial-gradient(circle at 30% 30%,#55efc4,#00b894)',border:'#00a8ff',color:'#fff',icon:'▲'}
-];
-
-function toast(s, icon='fa-circle-info'){
- const t=$('toast');
- t.replaceChildren();
- const iconEl=document.createElement('i');iconEl.className=`fa-solid ${icon}`;iconEl.style.color='var(--gold)';
- const textEl=document.createElement('span');textEl.textContent=String(s);
- t.append(iconEl,textEl);
- t.classList.add('show');
- setTimeout(()=>t.classList.remove('show'),3000);
-}
-function modal(id,on){$(id).classList.toggle('show',on);}
-
-function enterFullScreenArena() {
- $('appRoot').classList.add('playing-mode');
- $('lobby').style.display = 'none';
- $('arena').style.display = 'flex';
- if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
-  document.documentElement.requestFullscreen().catch(() => {});
- }
-}
-
-function exitFullScreenArena() {
- $('appRoot').classList.remove('playing-mode');
- $('arena').style.display = 'none';
- $('lobby').style.display = 'flex';
- $('chatDrawer').classList.remove('open');
- if (document.fullscreenElement && document.exitFullscreen) {
-  document.exitFullscreen().catch(() => {});
- }
-}
-
-try{if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);auth=firebase.auth();db=firebase.database();}
-catch(e){console.error('Firebase initialization failed:',e);$('connection').textContent='Firebase සම්බන්ධතාවය අසාර්ථකයි';}
-
-(async()=>{
- try{
-  modal('loadingModal',true);modal('authModal',false);
-  if(!auth||!db)throw new Error('Firebase is not initialized');
-  await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
-  auth.onAuthStateChanged(async u=>{
-   fbUser=u;
-   if(u) {
-    await loadSignedInUser();
-    listenForIncomingInvites();
-   } else {
-    if(invitesListenerRef){invitesListenerRef.off();invitesListenerRef=null;}
-    user={name:'',points:500,wins:0,losses:0,uid:null,pieceIndex:0};
-    updateHeader();
-    modal('loadingModal',false);
-    modal('authModal',true);
-   }
-  });
-  $('connection').textContent='● Firebase සේවාව සූදානම්';
- }catch(e){
-  console.error('Authentication initialization failed:',e);
-  $('connection').textContent='Firebase සම්බන්ධතාවය පරීක්ෂා කරන්න';
-  modal('loadingModal',false);modal('authModal',true);
-  toast('Firebase සම්බන්ධතාවය සකසා නැත.');
- }
-})();
-
-function applyAvatarToBox(elementId, designIndex){
- const el=$(elementId);if(!el)return;
- const design=PIECE_DESIGNS[designIndex]||PIECE_DESIGNS[0];
- el.style.background=design.bg;el.style.borderColor=design.border;el.style.color=design.color;el.innerHTML=design.icon;
-}
-
-function updateHeader(){
- $('headerName').textContent=user.name||'ක්‍රීඩකයා';
- $('points').textContent=user.points!==undefined?user.points:500;
- applyAvatarToBox('headerAvatar',user.pieceIndex||0);
-}
-
-async function syncDatabaseIndices(oldName) {
- if(!db||!fbUser||!user.name)return;
- const cleanNewName=user.name.trim().toLowerCase();
- const cleanOldName=oldName?oldName.trim().toLowerCase():null;
-
- try {
-  if(cleanOldName && cleanOldName !== cleanNewName){
-   await db.ref('usernameIndex_v6/'+cleanOldName).remove().catch(()=>{});
-  }
-  await db.ref('usernameIndex_v6/'+cleanNewName).set(fbUser.uid);
-  await db.ref('publicProfiles_v6/'+fbUser.uid).set({
-   name: user.name,
-   points: Number(user.points)||500,
-   wins: Number(user.wins)||0,
-   losses: Number(user.losses)||0,
-   pieceIndex: Number(user.pieceIndex)||0
-  });
- } catch(e){
-  console.error('Index sync error:', e);
- }
-}
-
-function saveUser(){
- localStorage.setItem(KEY,JSON.stringify(user));
- if(db&&fbUser){
-  const oldName=user.name;
-  db.ref('users_v6/'+fbUser.uid).update({
-   name:user.name,
-   points:user.points,
-   wins:Number(user.wins)||0,
-   losses:Number(user.losses)||0,
-   pieceIndex:Number(user.pieceIndex)||0,
-   unlockedEffects:Array.isArray(user.unlockedEffects)?user.unlockedEffects:[],
-   selectedEffect:user.selectedEffect||'',
-   lastRewardTime:Number(user.lastRewardTime)||0
-  }).then(()=>{
-   syncDatabaseIndices(oldName);
-  }).catch(e=>{
-   console.error('User sync failed:',e);
-  });
- }
- updateHeader();
-}
-
-async function loadSignedInUser(){
- try{
-  const s=await db.ref('users_v6/'+fbUser.uid).once('value');
-  let d=s.val();
-  if(!d||!d.name){
-   const fallbackName=(fbUser.email||'').split('@')[0]||$('username').value.trim().replace(/\s+/g,'_')||'Player_'+fbUser.uid.slice(0,5);
-   d={name:fallbackName,points:500,wins:0,losses:0,uid:fbUser.uid,pieceIndex:0,unlockedEffects:[],selectedEffect:'',lastRewardTime:0};
-   await db.ref('users_v6/'+fbUser.uid).set(d);
-  }
-  user={name:d.name,points:Number.isFinite(Number(d.points))?Number(d.points):500,wins:Number(d.wins)||0,losses:Number(d.losses)||0,uid:fbUser.uid,pieceIndex:Number(d.pieceIndex)||0,unlockedEffects:Array.isArray(d.unlockedEffects)?d.unlockedEffects:[],selectedEffect:typeof d.selectedEffect==='string'?d.selectedEffect:'',lastRewardTime:Number(d.lastRewardTime)||0};
-  localStorage.setItem(KEY,JSON.stringify(user));
-  $('username').value=user.name;
-  await syncDatabaseIndices(null);
-  updateHeader();
- }catch(e){
-  console.error('loadSignedInUser error:',e);
-  toast('පරිශීලක දත්ත ලබාගැනීමට නොහැකි විය.');
- } finally {
-  modal('loadingModal',false);
-  modal('authModal',false);
- }
-}
-
-$('login').onclick=async()=>{
- const rawName=$('username').value.trim().replace(/\s+/g,'_');
- const name=rawName.toLowerCase();
- const pass=$('password').value;
- if(!auth)return toast('Firebase සම්බන්ධතාවය නොමැත.');
- if(!/^[a-zA-Z0-9_]{3,20}$/.test(name)||pass.length<6)return toast('නම (ඉංග්‍රීසි අකුරු 3-20) සහ මුරපදය (අකුරු 6+) නිවැරදිව ඇතුළත් කරන්න.');
- try{
-  modal('loadingModal',true);
-  await auth.signInWithEmailAndPassword(name+'@sinhala-draughts.app',pass);
-  toast('සාර්ථකව ඇතුළු විය!','fa-circle-check');
- }catch(e){
-  modal('loadingModal',false);
-  console.error('Login error:',e);
-  if(e.code==='auth/user-not-found'||e.code==='auth/invalid-credential'||e.code==='auth/wrong-password'){
-   toast('ගිණුම හමු නොවීය හෝ මුරපදය වැරදියි. නව ගිණුමක් නම් Register ඔබන්න.');
-  }else if(e.code==='auth/operation-not-allowed'){
-   toast('Firebase Email/Password Auth සක්‍රිය කර නැත.');
-  }else{
-   toast('ඇතුල්වීම අසාර්ථකයි: '+(e.message||'නැවත උත්සාහ කරන්න'));
-  }
- }
-};
-
-$('register').onclick=async()=>{
- const rawName=$('username').value.trim().replace(/\s+/g,'_');
- const name=rawName.toLowerCase();
- const pass=$('password').value;
- if(!auth||!db)return toast('Firebase සම්බන්ධතාවය නොමැත.');
- if(!/^[a-zA-Z0-9_]{3,20}$/.test(name)||pass.length<6)return toast('නම (ඉංග්‍රීසි අකුරු 3-20) සහ මුරපදය (අකුරු 6+) නිවැරදිව ඇතුළත් කරන්න.');
- try{
-  modal('loadingModal',true);
-  const indexSnap = await db.ref('usernameIndex_v6/'+name).once('value').catch(()=>null);
-  if(indexSnap && indexSnap.exists()){
-   modal('loadingModal',false);
-   return toast('මෙම නම දැනටමත් භාවිතයේ ඇත. වෙනත් නමක් තෝරන්න.');
-  }
-
-  const cred=await auth.createUserWithEmailAndPassword(name+'@sinhala-draughts.app',pass);
-  fbUser=cred.user;
-  user={name:rawName,points:500,wins:0,losses:0,uid:fbUser.uid,pieceIndex:0,unlockedEffects:[],selectedEffect:'',lastRewardTime:0};
-  
-  await db.ref('users_v6/'+fbUser.uid).set(user);
-  await syncDatabaseIndices(null);
-
-  localStorage.setItem(KEY,JSON.stringify(user));
-  updateHeader();
-  modal('loadingModal',false);
-  modal('authModal',false);
-  toast('ගිණුම සාර්ථකව සාදන ලදී!','fa-circle-check');
- }catch(e){
-  modal('loadingModal',false);
-  console.error('Register error:',e);
-  if(e.code==='auth/email-already-in-use'){
-   toast('මෙම නම දැනටමත් භාවිතයේ ඇත. ඇතුළු වීමට Login ඔබන්න.');
-  }else{
-   toast('ගිණුම සෑදීමට නොහැකි විය: '+(e.message||'නැවත උත්සාහ කරන්න'));
-  }
- }
-};
-
-let tempSelectedPiece=0;
-$('openProfile').onclick=()=>{
- tempSelectedPiece=user.pieceIndex||0;
- const grid=$('piecesGrid');grid.innerHTML='';
- PIECE_DESIGNS.forEach((p,idx)=>{
-  const div=document.createElement('div');
-  div.className='piece-option'+(idx===tempSelectedPiece?' selected':'');
-  div.innerHTML=`<div style="width:30px;height:30px;border-radius:50%;background:${p.bg};border:2px solid ${p.border};color:${p.color};display:grid;place-items:center">${p.icon}</div><span style="font-size:0.7rem">${p.name}</span>`;
-  div.onclick=()=>{tempSelectedPiece=idx;document.querySelectorAll('#piecesGrid .piece-option').forEach(el=>el.classList.remove('selected'));div.classList.add('selected');};
-  grid.appendChild(div);
- });
- applyAvatarToBox('profileAvatar',user.pieceIndex||0);
- $('profileName').textContent=user.name;
- modal('profileModal',true);
-};
-$('closeProfile').onclick=()=>modal('profileModal',false);
-$('saveProfile').onclick=()=>{user.pieceIndex=tempSelectedPiece;saveUser();modal('profileModal',false);toast('යාවත්කාලීන විය!','fa-circle-check');};
-$('logoutBtn').onclick=async()=>{
- if(!auth)return;
- leaveRoom();
- modal('profileModal',false);
- await auth.signOut();
- toast('ගිණුමෙන් ඉවත් විය.');
-};
-
-function createFreshBoard() {
- const b = Array.from({length:8},()=>Array(8).fill(0));
- for(let r=0;r<8;r++)for(let c=0;c<8;c++)if((r+c)%2){if(r<3)b[r][c]=-1;else if(r>4)b[r][c]=1}
- return b;
-}
-
-function initBoard(){
- clearInterval(turnClockTimer);
- board=createFreshBoard();
- turn=1;selected=null;moves=[];gameOver=false;processing=false;forcedContinuation=null;
- if(single){userSide=nextStartingSide;}
- render();setTurnUI();
- if(single&&turn!==userSide)aiTimer=setTimeout(aiMove,600);
-}
-
-const inside=(r,c)=>r>=0&&r<8&&c>=0&&c<8;
-
-function pieceMoves(r,c,b=board){
- const p=b[r][c];if(!p)return[];
- const isKing=Math.abs(p)===2,dirs=[[1,1],[1,-1],[-1,1],[-1,-1]];
- const caps=[],normal=[];
- if(isKing){
-  for(const[dr,dc]of dirs){
-   let step=1;while(true){const tr=r+dr*step,tc=c+dc*step;if(!inside(tr,tc)||b[tr][tc]!==0)break;normal.push({fromR:r,fromC:c,toR:tr,toC:tc,capture:false});step++;}
-  }
-  for(const[dr,dc]of dirs){
-   let step=1,enemyR=-1,enemyC=-1;
-   while(true){
-    const tr=r+dr*step,tc=c+dc*step;if(!inside(tr,tc))break;
-    const val=b[tr][tc];
-    if(val!==0){if(Math.sign(val)===Math.sign(p))break;else{if(enemyR!==-1)break;enemyR=tr;enemyC=tc;}}
-    else if(enemyR!==-1)caps.push({fromR:r,fromC:c,toR:tr,toC:tc,capR:enemyR,capC:enemyC,capture:true});
-    step++;
-   }
-  }
- }else{
-  const moveDirs=(p>0?[[-1,1],[-1,-1]]:[[1,1],[1,-1]]);
-  for(const[dr,dc]of dirs){
-   const mr=r+dr,mc=c+dc,tr=r+2*dr,tc=c+2*dc;
-   if(inside(mr,mc)&&inside(tr,tc)&&b[mr][mc]&&Math.sign(b[mr][mc])!==Math.sign(p)&&!b[tr][tc])
-    caps.push({fromR:r,fromC:c,toR:tr,toC:tc,capR:mr,capC:mc,capture:true});
-  }
-  for(const[dr,dc]of moveDirs){const tr=r+dr,tc=c+dc;if(inside(tr,tc)&&!b[tr][tc])normal.push({fromR:r,fromC:c,toR:tr,toC:tc,capture:false});}
- }
- return caps.length?caps:normal;
-}
-
-function allMoves(side,b=board){
- let caps=[],normal=[];
- for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(b[r][c]&&Math.sign(b[r][c])===side){
-  for(const m of pieceMoves(r,c,b))(m.capture?caps:normal).push(m);
- }
- return caps.length?caps:normal;
-}
-
-function render(){
- const el=$('board');el.innerHTML='';
- const flip=single?(userSide===-1):(role==='guest');
- for(let vr=0;vr<8;vr++){
-  for(let vc=0;vc<8;vc++){
-   const r=flip?7-vr:vr,c=flip?7-vc:vc;
-   const sq=document.createElement('div');
-   sq.className='sq '+((r+c)%2?'dark':'light');
-   sq.dataset.r=r;sq.dataset.c=c;
-   if(selected&&selected.r===r&&selected.c===c)sq.classList.add('selected');
-   const m=moves.find(x=>x.toR===r&&x.toC===c);
-   if(m)sq.classList.add(m.capture?'capture':'target');
-   
-   if(board[r][c]){
-    const val=board[r][c],p=document.createElement('div');
-    const isUser=single?(Math.sign(val)===userSide):(role==='host'?Math.sign(val)===1:Math.sign(val)===-1);
-    const design=PIECE_DESIGNS[isUser?(user.pieceIndex||0):(isUser?0:2)]||PIECE_DESIGNS[0];
-    p.className='piece'+(Math.abs(val)===2?' king':'')+(isUser&&user.selectedEffect&&Array.isArray(user.unlockedEffects)&&user.unlockedEffects.includes(user.selectedEffect)?' fx-'+user.selectedEffect:'');
-    p.style.background=design.bg;p.style.border=`2px solid ${design.border}`;p.style.color=design.color;p.textContent=design.icon;
-    sq.appendChild(p);
-   }
-
-   sq.onclick=()=>clickSquare(r,c);
-   el.appendChild(sq);
-  }
- }
-}
-
-function clickSquare(r,c){
- if(gameOver||processing)return;
- if(!single&&turn!==userSide)return;
- if(single&&turn!==userSide)return;
- if(selected){
-  const target=moves.find(x=>x.toR===r&&x.toC===c);
-  if(target){playMove(target);return}
- }
- const p=board[r][c];
- if(p&&Math.sign(p)===turn){
-  if(forcedContinuation&&(r!==forcedContinuation.r||c!==forcedContinuation.c))return;
-  const pieceLegal=allMoves(turn).filter(m=>m.fromR===r&&m.fromC===c);
-  if(!pieceLegal.length)return toast('අනිවාර්ය Capture එකක් තිබේ නම් එය කළ යුතුයි.');
-  selected={r,c};moves=pieceLegal;render();
- }
-}
-
-function applyMove(b,m){
- const p=b[m.fromR][m.fromC];b[m.fromR][m.fromC]=0;b[m.toR][m.toC]=p;
- if(m.capture)b[m.capR][m.capC]=0;
- if(p===1&&m.toR===0)b[m.toR][m.toC]=2;
- if(p===-1&&m.toR===7)b[m.toR][m.toC]=-2;
- return p;
-}
-
-async function playMove(m){
- if(processing||gameOver)return;
- processing=true;
- const moving=board[m.fromR][m.fromC];
- applyMove(board,m);selected=null;moves=[];
- const landed=board[m.toR][m.toC];
- const followUps=m.capture&&Math.abs(landed)===Math.abs(moving)?pieceMoves(m.toR,m.toC).filter(x=>x.capture):[];
- 
- if(followUps.length){
-  forcedContinuation={r:m.toR,c:m.toC};turn=Math.sign(landed);render();processing=false;setTurnUI();
-  if(!single && roomRef) syncMultiplayerState();
-  if(single&&turn!==userSide)aiTimer=setTimeout(aiMove,450);
-  return;
- }
- 
- forcedContinuation=null;turn=-Math.sign(moving);render();processing=false;
- if(!allMoves(turn).length){
-  if(!single && roomRef) syncMultiplayerState();
-  finish(Math.sign(moving),'ප්‍රතිවාදියාට නීත්‍යානුකූල Move නොමැත.');
-  return;
- }
- setTurnUI();
- if(!single && roomRef) syncMultiplayerState();
- if(single&&turn!==userSide)aiTimer=setTimeout(aiMove,500);
-}
-
-function setTurnUI(){
- if(single){
-  $('p1').classList.toggle('active',turn===userSide);
-  $('p2').classList.toggle('active',turn!==userSide);
- } else {
-  $('p1').classList.toggle('active',turn===1);
-  $('p2').classList.toggle('active',turn===-1);
- }
- $('clockCaption').textContent=turn===userSide?'ඔබගේ වාරය':'ප්‍රතිවාදියාගේ වාරය';
- startTurnClock(Date.now()+15000);
-}
-
-function startTurnClock(deadline){
- clearInterval(turnClockTimer);turnDeadline=deadline||Date.now()+15000;
- const ring=$('clockRing'),number=$('turnClock');
- const tick=()=>{
-  const remaining=Math.max(0,turnDeadline-Date.now()),left=Math.ceil(remaining/1000);
-  number.textContent=String(left);
-  ring.style.setProperty('--progress',Math.max(0,Math.min(100,remaining/15000*100)));
-  ring.classList.toggle('urgent',left<=3);
-  if(remaining<=0){
-   clearInterval(turnClockTimer);
-   if(single&&turn===userSide){turn=-userSide;selected=null;moves=[];render();setTurnUI();aiTimer=setTimeout(aiMove,350);}
-   else if(!single&&turn===userSide&&!gameOver&&roomRef){
-    forcedContinuation=null;
-    turn=-userSide;
-    selected=null;
-    moves=[];
-    render();
-    setTurnUI();
-    syncMultiplayerState();
-   }
-  }
- };
- tick();turnClockTimer=setInterval(tick,100);
-}
-
-function aiMove(){
- const aiSide=-userSide;if(gameOver||turn!==aiSide)return;
- let legal=allMoves(aiSide);
- if(!legal.length)return finish(userSide,'AI පරිගණකයට Move නොමැත.');
- if(forcedContinuation)legal=pieceMoves(forcedContinuation.r,forcedContinuation.c).filter(m=>m.capture);
- if(!legal.length){forcedContinuation=null;legal=allMoves(aiSide);}
- const m=legal[Math.floor(Math.random()*legal.length)],moving=board[m.fromR][m.fromC];
- applyMove(board,m);
- const landed=board[m.toR][m.toC];
- const followUps=m.capture&&Math.abs(landed)===Math.abs(moving)?pieceMoves(m.toR,m.toC).filter(x=>x.capture):[];
- if(followUps.length){forcedContinuation={r:m.toR,c:m.toC};turn=aiSide;render();setTurnUI();aiTimer=setTimeout(aiMove,450);return;}
- forcedContinuation=null;render();turn=userSide;
- if(!allMoves(userSide).length)finish(aiSide,'ඔබට නීත්‍යානුකූල Move නොමැත.');else setTurnUI();
-}
-
-function finish(winner,message){
- if(gameOver)return;gameOver=true;clearInterval(aiTimer);clearInterval(turnClockTimer);
- const won=(winner===userSide);
- const bet=Number(window.currentBetPoints)||0;
- if(gameMode==='freestyle')$('overPoints').textContent='පුහුණු තරඟය - Points වෙනස් නොවේ';
- else {
-  if(won){user.points+=bet;user.wins++;$('overPoints').textContent='+'+bet+' Points (Win!)';}
-  else{user.points=Math.max(0,user.points-bet);user.losses++;$('overPoints').textContent='-'+bet+' Points';}
-  saveUser();
- }
- $('overTitle').textContent=won?'VICTORY! 🎉':'DEFEAT!';
- $('overTitle').style.color=won?'var(--neon-green)':'var(--red)';
- $('overMessage').textContent=message;
- modal('overModal',true);
- if(roomRef) roomRef.update({status: 'finished', winner: winner, updatedAt: firebase.database.ServerValue.TIMESTAMP}).catch(()=>{});
-}
-
-function toggleChatDrawer(){$('chatDrawer').classList.toggle('open');}
-function sendQuickChat(msg){
- const div=document.createElement('div');div.className='chat-msg me';div.textContent=msg;
- $('chatMessages').appendChild(div);
- $('chatMessages').scrollTop=$('chatMessages').scrollHeight;
- if(roomRef) {
-  roomRef.child('chats').push({sender: user.name, message: msg}).catch(()=>{});
- } else {
-  setTimeout(()=>{
-   const r=["හොඳයි 👍","නියමයි 🔥","Well played! 😊"];
-   const d=document.createElement('div');d.className='chat-msg them';d.textContent=r[Math.floor(Math.random()*r.length)];
-   $('chatMessages').appendChild(d);$('chatMessages').scrollTop=$('chatMessages').scrollHeight;
-  },1000);
- }
-}
-
-$('arenaChatBtn').onclick=toggleChatDrawer;
-$('closeChat').onclick=()=>$('chatDrawer').classList.remove('open');
-$('sendChatBtn').onclick=()=>{const v=$('chatInput').value.trim();if(v){sendQuickChat(v);$('chatInput').value='';}};
-
-['single','multi','freestyle'].forEach(id=>{
- const node=$(id);
- node.addEventListener('keydown',e=>{
-  if(e.key==='Enter'||e.key===' '){e.preventDefault();node.click();}
- });
-});
-$('single').onclick=()=>{
- $('maxSinglePoints').textContent=user.points;
- modal('singleBetModal',true);
-};
-$('closeSingleBet').onclick=()=>modal('singleBetModal',false);
-$('freestyle').onclick=()=>{
- single=true;gameMode='freestyle';role=null;roomId=null;window.currentBetPoints=0;
- $('p1name').textContent=user.name||'ඔබ';$('p1sub').textContent='Player';
- $('p2name').textContent='AI පරිගණකය';$('p2sub').textContent='AI';
- $('arenaBetDisplay').textContent='FREE';
- applyAvatarToBox('p1AvatarBox',user.pieceIndex||0);applyAvatarToBox('p2AvatarBox',2);
- enterFullScreenArena();
- initBoard();
-};
-$('startSingleGame').onclick=()=>{
- const bet=Number($('singleBetInput').value);
- if(!Number.isInteger(bet)||bet<10||bet>user.points)return toast('Points 10 සිට ඔබ සතු උපරිම Points දක්වා ඇතුළත් කරන්න.');
- gameMode='single';single=true;role=null;roomId=null;
- modal('singleBetModal',false);window.currentBetPoints=bet;
- $('p1name').textContent=user.name||'ඔබ';$('p1sub').textContent='Player';
- $('p2name').textContent='AI පරිගණකය';$('p2sub').textContent='AI';
- $('arenaBetDisplay').textContent=bet;
- applyAvatarToBox('p1AvatarBox',user.pieceIndex||0);
- applyAvatarToBox('p2AvatarBox',2);
- enterFullScreenArena();
- initBoard();
-};
-
-/* --- MULTIPLAYER & FRIENDS HANDLERS --- */
-$('multi').onclick = () => {
-    if(!fbUser) return toast('කරුණාකර පළමුව ගිණුමට ඇතුළු වන්න.');
-    $('maxUserPoints').textContent = user.points;
-    modal('betModal', true);
-};
-
-$('navFriends').onclick = () => {
-    if(!fbUser) return toast('කරුණාකර පළමුව ගිණුමට ඇතුළු වන්න.');
-    $('activeBetDisplay').textContent = window.currentBetPoints || 50;
-    modal('multiModal', true);
-    loadFriendResults('');
-};
-
-$('closeBetModal').onclick = () => modal('betModal', false);
-
-$('proceedToInvite').onclick = () => {
-    const bet = Number($('betAmountInput').value);
-    if(!Number.isInteger(bet) || bet < 10 || bet > user.points) return toast('Points 10 සිට ඔබ සතු උපරිම Points දක්වා ඇතුළත් කරන්න.');
-    window.currentBetPoints = bet;
-    $('activeBetDisplay').textContent = bet;
-    modal('betModal', false);
-    modal('multiModal', true);
-    loadFriendResults('');
-};
-
-$('closeMulti').onclick = () => modal('multiModal', false);
-
-async function loadFriendResults(rawQuery) {
-    const queryName = String(rawQuery || '').trim().toLowerCase();
-    const resultsContainer = $('results');
-    resultsContainer.innerHTML = 'සොයමින් පවතී...';
-
-    try {
-        const snap = await db.ref('publicProfiles_v6').once('value');
-        if (!snap.exists()) {
-            resultsContainer.innerHTML = 'ක්‍රීඩකයන් හමු නොවීය.';
-            return;
-        }
-
-        const profiles = snap.val();
-        resultsContainer.innerHTML = '';
-        let found = false;
-
-        Object.keys(profiles).forEach(uid => {
-            const pData = profiles[uid];
-            const candidateName = pData && pData.name ? String(pData.name) : '';
-            if(uid !== fbUser.uid && candidateName && (!queryName || candidateName.toLowerCase().includes(queryName))) {
-                found = true;
-                const item = document.createElement('div');
-                item.style.cssText = 'display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.05);padding:8px 12px;border-radius:10px;margin-bottom:6px;';
-                const info = document.createElement('div');
-                const playerName = document.createElement('b');
-                playerName.textContent = candidateName;
-                const playerMeta = document.createElement('small');
-                playerMeta.style.color = 'var(--dim)';
-                playerMeta.textContent = `Points: ${Number(pData.points) || 0}`;
-                info.append(playerName, document.createElement('br'), playerMeta);
-                item.appendChild(info);
-                
-                const inviteBtn = document.createElement('button');
-                inviteBtn.className = 'btn-gold';
-                inviteBtn.style.padding = '5px 12px';
-                inviteBtn.style.fontSize = '0.8rem';
-                inviteBtn.textContent = 'Invite';
-                inviteBtn.onclick = () => sendGameInvite(uid, candidateName);
-                
-                item.appendChild(inviteBtn);
-                resultsContainer.appendChild(item);
-            }
-        });
-        if(!found) {
-            resultsContainer.innerHTML = queryName
-                ? 'අදාළ නමින් ක්‍රීඩකයන් හමු නොවීය.'
-                : 'යහළුවාගේ නම ලියා Search කරන්න.';
-        }
-    } catch(err) {
-        console.error('Search error:', err);
-        resultsContainer.innerHTML = 'දෝෂයක් සිදු විය. Database Rules පරීක්ෂා කරන්න.';
-    }
-}
-
-$('searchBtn').onclick = () => loadFriendResults($('search').value);
-$('search').addEventListener('input', () => loadFriendResults($('search').value));
-
-async function sendGameInvite(friendUid, friendName) {
-    const bet = Number(window.currentBetPoints) || 50;
-    if(bet > user.points) return toast('ඔබ සතුව ප්‍රමාණවත් Points නොමැත.');
-
-    if(activeInviteWatcher) {
-        activeInviteWatcher.ref.off('value', activeInviteWatcher.handler);
-        activeInviteWatcher = null;
-    }
-
-    const newInviteRef = db.ref('invites_v6/' + friendUid).push();
-    const inviteId = newInviteRef.key;
-    const initialBoard = createFreshBoard();
-    const targetRoomRef = db.ref('rooms_v6/' + inviteId);
-
-    try {
-        await targetRoomRef.set({
-            board: initialBoard,
-            turn: 1,
-            forcedContinuation: null,
-            hostUid: fbUser.uid,
-            guestUid: friendUid,
-            hostName: user.name,
-            guestName: friendName,
-            bet: bet,
-            status: 'waiting',
-            updatedAt: firebase.database.ServerValue.TIMESTAMP
-        });
-
-        await newInviteRef.set({
-            fromUid: fbUser.uid,
-            hostName: user.name,
-            bet: bet,
-            status: 'pending',
-            timestamp: Date.now()
-        });
-
-        modal('multiModal', false);
-        $('waitingHostText').textContent = `${friendName} ආරාධනය පිළිගන්නා තෙක් රැඳී සිටින්න...`;
-        modal('waitingHostModal', true);
-
-        const handler = snap => {
-            const roomData = snap.val();
-            if(!roomData) return;
-
-            if(roomData.status === 'playing') {
-                targetRoomRef.off('value', handler);
-                activeInviteWatcher = null;
-                modal('waitingHostModal', false);
-                roomId = inviteId;
-                setupMultiplayerGame(roomId, 'host', friendName, bet);
-            } else if(roomData.status === 'rejected') {
-                targetRoomRef.off('value', handler);
-                activeInviteWatcher = null;
-                modal('waitingHostModal', false);
-                targetRoomRef.remove().catch(()=>{});
-                toast(`${friendName} ආරාධනය ප්‍රතික්ෂේප කළා.`);
-            }
-        };
-
-        targetRoomRef.on('value', handler);
-        activeInviteWatcher = { ref: targetRoomRef, handler: handler, inviteRef: newInviteRef };
-
-    } catch(err) {
-        console.error('Invite/Room setup error:', err);
-        modal('waitingHostModal', false);
-        toast('ආරාධනය යැවීමට නොහැකි විය. අන්තර්ජාල සම්බන්ධතාවය පරීක්ෂා කරන්න.');
-    }
-}
-
-$('cancelInviteBtn').onclick = () => {
-    modal('waitingHostModal', false);
-    if(activeInviteWatcher) {
-        activeInviteWatcher.ref.off('value', activeInviteWatcher.handler);
-        activeInviteWatcher.ref.remove().catch(()=>{});
-        activeInviteWatcher.inviteRef.remove().catch(()=>{});
-        activeInviteWatcher = null;
-    }
-    toast('ආරාධනය අවලංගු කරන ලදී.');
-};
-
-function listenForIncomingInvites() {
-    if(!db || !fbUser) return;
-    if(invitesListenerRef) invitesListenerRef.off();
-    invitesListenerRef = db.ref('invites_v6/' + fbUser.uid);
-    invitesListenerRef.on('child_added', snap => {
-        const invite = snap.val();
-        if(invite && invite.status === 'pending' && (Date.now() - Number(invite.timestamp || 0) < 300000)) {
-            incomingInviteData = { id: snap.key, fromUid: invite.fromUid, ...invite };
-            $('invitePopupText').textContent = `${invite.hostName} විසින් ඔට්ටුව ${invite.bet} ක් සමඟ ඔබට ආරාධනා කරයි!`;
-            modal('invitePopupModal', true);
-        }
-    });
-}
-
-$('acceptInviteBtn').onclick = async () => {
-    if(!incomingInviteData) return;
-    const invite = incomingInviteData;
-    const bet = Number(invite.bet) || 0;
-
-    if(bet > user.points) {
-        toast('මෙම ඔට්ටුව සඳහා ඔබ සතුව ප්‍රමාණවත් Points නොමැත.');
-        return;
-    }
-
-    incomingInviteData = null;
-    modal('invitePopupModal', false);
-
-    try {
-        await db.ref('rooms_v6/' + invite.id).update({
-            status: 'playing',
-            updatedAt: firebase.database.ServerValue.TIMESTAMP
-        });
-
-        await db.ref('invites_v6/' + fbUser.uid + '/' + invite.id).remove().catch(()=>{});
-
-        roomId = invite.id;
-        setupMultiplayerGame(roomId, 'guest', invite.hostName, bet);
-    } catch(err) {
-        console.error('Accept invite error:', err);
-        toast('ආරාධනය පිළිගැනීමට නොහැකි විය. කාමරය කල් ඉකුත් වී ඇත.');
-    }
-};
-
-$('rejectInviteBtn').onclick = () => {
-    if(!incomingInviteData) return;
-    const invite = incomingInviteData;
-    incomingInviteData = null;
-    modal('invitePopupModal', false);
-    db.ref('rooms_v6/' + invite.id).update({ status: 'rejected' }).catch(()=>{});
-    db.ref('invites_v6/' + fbUser.uid + '/' + invite.id).remove().catch(()=>{});
-};
-
-function setupMultiplayerGame(id, assignedRole, opponentName, bet) {
-    if (!fbUser || !db) return toast('Firebase සම්බන්ධතාවය නොමැත.');
-    if (roomRef) {
-        if(roomValueHandler) roomRef.off('value', roomValueHandler);
-        if(chatAddedHandler) roomRef.child('chats').off('child_added', chatAddedHandler);
-        roomRef = null;
-    }
-    
-    gameMode = 'multi';
-    single = false;
-    role = assignedRole;
-    roomId = id;
-    window.currentBetPoints = Number(bet) || 0;
-    userSide = role === 'host' ? 1 : -1;
-    selected = null; moves = []; forcedContinuation = null;
-    gameOver = false;
-    board = createFreshBoard();
-    turn = 1;
-    
-    enterFullScreenArena();
-    $('arenaBetDisplay').textContent = String(window.currentBetPoints);
-    $('chatMessages').innerHTML = '<div class="chat-msg them">ප්‍රතිවාදියා සමඟ කතා කරන්න...</div>';
-
-    if (role === 'host') {
-        $('p1name').textContent = user.name;
-        $('p1sub').textContent = 'Host';
-        $('p2name').textContent = opponentName;
-        $('p2sub').textContent = 'Guest';
-        applyAvatarToBox('p1AvatarBox', user.pieceIndex || 0);
-        applyAvatarToBox('p2AvatarBox', 2);
-    } else {
-        $('p1name').textContent = opponentName;
-        $('p1sub').textContent = 'Host';
-        $('p2name').textContent = user.name;
-        $('p2sub').textContent = 'Guest';
-        applyAvatarToBox('p1AvatarBox', 0);
-        applyAvatarToBox('p2AvatarBox', user.pieceIndex || 0);
-    }
-
-    render();
-    setTurnUI();
-
-    roomRef = db.ref('rooms_v6/' + roomId);
-
-    roomValueHandler = snap => {
-        const data = snap.val();
-        if (!data) return;
-        if (Array.isArray(data.board)) {
-            board = data.board.map(row => Array.isArray(row) ? row.slice() : Array(8).fill(0));
-        }
-        turn = Number(data.turn) === -1 ? -1 : 1;
-        forcedContinuation = data.forcedContinuation &&
-            Number.isInteger(data.forcedContinuation.r) &&
-            Number.isInteger(data.forcedContinuation.c) ? data.forcedContinuation : null;
-        selected = null; moves = [];
-        render();
-
-        if (data.status === 'finished') {
-            if (!gameOver) finish(Number(data.winner), 'තරඟය අවසන් විය.');
-            return;
-        }
-        if (data.status === 'playing' && !gameOver) setTurnUI();
-    };
-    
-    roomRef.on('value', roomValueHandler, err => {
-        console.error('Room listener failed:', err);
-        if(!gameOver) toast('ක්‍රීඩා සම්බන්ධතාවය බිඳ වැටුණා.');
-    });
-
-    chatAddedHandler = snap => {
-        const c = snap.val();
-        if (c && c.sender !== user.name) {
-            const d = document.createElement('div');
-            d.className = 'chat-msg them';
-            d.textContent = `${String(c.sender || 'Player')}: ${String(c.message || '')}`;
-            $('chatMessages').appendChild(d);
-            $('chatMessages').scrollTop = $('chatMessages').scrollHeight;
-        }
-    };
-    roomRef.child('chats').on('child_added', chatAddedHandler);
-
-    toast('ක්‍රීඩාව සාර්ථකව ආරම්භ විය!', 'fa-circle-check');
-}
-
-function syncMultiplayerState() {
-    if(roomRef) {
-        roomRef.update({
-            board: board,
-            turn: turn,
-            forcedContinuation: forcedContinuation || null,
-            updatedAt: firebase.database.ServerValue.TIMESTAMP
-        }).catch(err => {
-            console.error('Room sync failed:', err);
-            toast('Move එක සම්බන්ධ කිරීමට නොහැකි විය.');
-        });
-    }
-}
-
-function leaveRoom(){
- clearInterval(turnClockTimer);clearTimeout(aiTimer);
- if(roomRef){
-  if(!gameOver && gameMode==='multi'){
-   roomRef.update({status:'finished',winner:-userSide,updatedAt:firebase.database.ServerValue.TIMESTAMP}).catch(()=>{});
-  }
-  if(roomValueHandler) roomRef.off('value', roomValueHandler);
-  if(chatAddedHandler) roomRef.child('chats').off('child_added', chatAddedHandler);
- }
- roomRef = null; roomValueHandler = null; chatAddedHandler = null;
- gameOver = false; selected = null; moves = []; forcedContinuation = null;
- exitFullScreenArena();
- modal('overModal',false);
-}
-
-$('arenaMenuBtn').onclick=()=>leaveRoom();
-$('rematch').onclick=()=>{
- modal('overModal',false);
- if(gameMode==='multi'){toast('Multiplayer නැවත තරඟයක් සඳහා නව ආරාධනයක් යවන්න.');leaveRoom();return;}
- if(gameMode==='single'&&Number(window.currentBetPoints)>user.points){toast('ප්‍රමාණවත් Points නැත.');leaveRoom();return;}
- initBoard();
-};
-$('exit').onclick=leaveRoom;
-$('collectRewards').onclick=()=>location.href='shopandreward.html';
-$('coinShop').onclick=()=>location.href='shopandreward.html';
-$('navHome').onclick=leaveRoom;
-$('navProfile').onclick=()=>$('openProfile').click();
-</script>
+  <script type="module" src="./main.js"></script>
 </body>
 </html>
