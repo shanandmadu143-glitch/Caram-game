@@ -38,7 +38,7 @@ const LobbyView = {
           <button type="button" onclick="App.openModal('leaderboard')" class="wood-mini-card rounded-xl p-2 flex flex-col items-center justify-center active:scale-95 transition">
             <div class="text-sm leading-none mb-0.5">📊</div>
             <span class="text-[11px] font-bold text-[#ffeaa7] leading-tight text-center">Leaderboards</span>
-            <span class="text-[10px] text-white/90">Ends in: 2d 17h</span>
+            <span class="text-[10px] text-white/90">Ends in: 2d 17h 12m</span>
           </button>
         </div>
 
@@ -164,7 +164,7 @@ const LobbyView = {
               </div>
               <div class="py-2 flex items-center justify-center">
                 <div class="w-11 h-8 rounded bg-gradient-to-b ${chest.color} border-2 border-[#f6b93b] shadow-md flex items-center justify-center">
-                  <div class="w-2.5 h-3 bg-[#2f3640] rounded-xs border border-amber-300"></div>
+                  <div class="w-2.5 h-3 bg-[#2f3640] rounded-[2px] border border-amber-300"></div>
                 </div>
               </div>
               <div class="pb-1.5 text-[10px] font-bold text-gray-200">${chest.time}</div>
@@ -226,7 +226,7 @@ const LobbyView = {
               <div class="grid grid-cols-4 gap-2 w-full px-3 py-2.5 text-center">
                 <div class="flex flex-col items-center">
                   <span class="text-base">🪙</span>
-                  <span class="text-[11px] font-extrabold text-white">${Number(arena.prizeCoins || 0).toLocaleString()}</span>
+                  <span class="text-[11px] font-extrabold text-white">${App.formatSpacedNumber(arena.prizeCoins)}</span>
                 </div>
                 <div class="flex flex-col items-center">
                   <span class="text-base">🛡️</span>
@@ -248,7 +248,7 @@ const LobbyView = {
               </div>
 
               <div class="w-full py-2.5 px-3 text-center">
-                <div class="text-sm font-extrabold text-white">Entry fee: <span class="text-amber-300">${Number(arena.entryFee || 0).toLocaleString()}</span> 🪙</div>
+                <div class="text-sm font-extrabold text-white">Entry fee: <span class="text-amber-300">${App.formatSpacedNumber(arena.entryFee)}</span> 🪙</div>
                 <div class="text-[11px] text-gray-200 mt-0.5">Rules: ${arena.puckCount} pieces ${this.selectedMode}</div>
               </div>
 
