@@ -58,7 +58,7 @@
         <div class="flex flex-col items-center opacity-95">
           <span class="font-lilita text-2xl tracking-widest text-white">MINICLIP</span>
           <div class="flex items-center space-x-1 text-[10px] font-bold tracking-widest text-gray-200 -mt-1">
-            <span class="bg-white text-[#2b0805] px-1 rounded-xs text-[8px]">▶</span>
+            <span class="bg-white text-[#2b0805] px-1 rounded text-[8px]">▶</span>
             <span>PLAY GAMES</span>
           </div>
         </div>
@@ -68,11 +68,11 @@
     <!-- TOP WOODEN HEADER BAR -->
     <header id="global-topbar" class="hidden relative z-30 h-14 px-3 wood-header border-b-[3px] border-[#3d1f0d] flex items-center justify-between shadow-md shrink-0">
       <div class="flex items-center space-x-2">
-        <button onclick="App.navigate('profile')" class="relative w-11 h-11 rounded-lg bg-gradient-to-b from-[#f9ca24] to-[#b33939] p-[2px] shadow-md active:scale-95 transition">
+        <button type="button" onclick="App.navigate('profile')" class="relative w-11 h-11 rounded-lg bg-gradient-to-b from-[#f9ca24] to-[#b33939] p-[2px] shadow-md active:scale-95 transition">
           <div class="w-full h-full rounded-md bg-[#1e272e] overflow-hidden relative flex items-center justify-center">
             <img id="topbar-avatar-img" src="" alt="Avatar" class="w-full h-full object-cover" />
           </div>
-          <div class="absolute -top-1 -right-2 bg-gradient-to-b from-[#fff200] to-[#e67e22] text-[#3d1f0d] font-extrabold text-[10px] px-1.5 py-0.2 rounded-full border border-[#5c2c0c] shadow">
+          <div class="absolute -top-1 -right-2 bg-gradient-to-b from-[#fff200] to-[#e67e22] text-[#3d1f0d] font-extrabold text-[10px] px-1.5 py-0.5 rounded-full border border-[#5c2c0c] shadow leading-none">
             23
           </div>
           <div class="absolute -bottom-1 -left-1 w-4 h-4 rounded-full bg-orange-500 border border-yellow-200 flex items-center justify-center text-[9px] shadow">
@@ -80,15 +80,15 @@
           </div>
         </button>
 
-        <button onclick="FirebaseGameAuth.openProfileEditorModal()" title="Edit Profile" class="w-9 h-9 rounded-full wood-circle-btn flex items-center justify-center shadow active:scale-95 text-xs font-bold text-[#f5d6ba]">
+        <button type="button" onclick="if(window.FirebaseGameAuth) FirebaseGameAuth.openProfileEditorModal();" title="Edit Profile" class="w-9 h-9 rounded-full wood-circle-btn flex items-center justify-center shadow active:scale-95 text-xs font-bold text-[#f5d6ba]">
           👤
         </button>
 
-        <button onclick="App.openModal('settings')" class="w-9 h-9 rounded-full wood-circle-btn flex items-center justify-center shadow active:scale-95">
+        <button type="button" onclick="App.openModal('settings')" title="Settings" class="w-9 h-9 rounded-full wood-circle-btn flex items-center justify-center shadow active:scale-95">
           <svg class="w-5 h-5 text-[#f5d6ba]" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M11.49 3.17c-.38-1.56-2.6-1.56-2.98 0a1.532 1.532 0 01-2.286.948c-1.372-.836-2.942.734-2.106 2.106.54.886.061 2.042-.947 2.287-1.561.379-1.561 2.6 0 2.978a1.532 1.532 0 01.947 2.287c-.836 1.372.734 2.942 2.106 2.106a1.532 1.532 0 012.287.947c.379 1.561 2.6 1.561 2.978 0a1.533 1.533 0 012.287-.947c1.372.836 2.942-.734 2.106-2.106a1.533 1.533 0 01.947-2.287c1.561-.379 1.561-2.6 0-2.978a1.532 1.532 0 01-.947-2.287c.836-1.372-.734-2.942-2.106-2.106a1.532 1.532 0 01-2.287-.947zM10 13a3 3 0 100-6 3 3 0 000 6z" clip-rule="evenodd"/></svg>
         </button>
 
-        <button onclick="App.navigate('friends')" class="w-9 h-9 rounded-full wood-circle-btn flex items-center justify-center shadow active:scale-95">
+        <button type="button" onclick="App.navigate('friends')" title="Friends" class="w-9 h-9 rounded-full wood-circle-btn flex items-center justify-center shadow active:scale-95">
           <svg class="w-5 h-5 text-[#f5d6ba]" fill="currentColor" viewBox="0 0 20 20"><path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z"/><path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z"/></svg>
         </button>
       </div>
@@ -97,13 +97,13 @@
         <div class="flex items-center bg-[#3b1c0b]/90 border border-[#7c4829] rounded-full pl-1.5 pr-1 py-0.5 shadow-inner">
           <span class="text-sm mr-1 drop-shadow">💎</span>
           <span id="ui-gems" class="text-xs sm:text-sm font-bold text-white mr-1.5">2 639</span>
-          <button onclick="App.addCurrency('gems', 100); FirebaseGameAuth.updateProfile({ gems: GameData.player.gems });" class="w-5 h-5 rounded-full bg-gradient-to-b from-[#6ab04c] to-[#44bd32] border border-[#b8e994] text-white font-black text-xs flex items-center justify-center leading-none active:scale-90">+</button>
+          <button type="button" onclick="App.addCurrency('gems', 100); if (window.FirebaseGameAuth && window.GameData?.player) FirebaseGameAuth.updateProfile({ gems: GameData.player.gems });" class="w-5 h-5 rounded-full bg-gradient-to-b from-[#6ab04c] to-[#44bd32] border border-[#b8e994] text-white font-black text-xs flex items-center justify-center leading-none active:scale-90">+</button>
         </div>
 
         <div class="flex items-center bg-[#3b1c0b]/90 border border-[#7c4829] rounded-full pl-1.5 pr-1 py-0.5 shadow-inner">
           <span class="w-4 h-4 rounded-full bg-gradient-to-b from-[#ffeaa7] to-[#f39c12] border border-[#d35400] text-[9px] font-black text-[#7f4f00] flex items-center justify-center mr-1">C</span>
           <span id="ui-coins" class="text-xs sm:text-sm font-bold text-white mr-1.5">2 628 279</span>
-          <button onclick="App.addCurrency('coins', 5000); FirebaseGameAuth.updateProfile({ coins: GameData.player.coins });" class="w-5 h-5 rounded-full bg-gradient-to-b from-[#6ab04c] to-[#44bd32] border border-[#b8e994] text-white font-black text-xs flex items-center justify-center leading-none active:scale-90">+</button>
+          <button type="button" onclick="App.addCurrency('coins', 5000); if (window.FirebaseGameAuth && window.GameData?.player) FirebaseGameAuth.updateProfile({ coins: GameData.player.coins });" class="w-5 h-5 rounded-full bg-gradient-to-b from-[#6ab04c] to-[#44bd32] border border-[#b8e994] text-white font-black text-xs flex items-center justify-center leading-none active:scale-90">+</button>
         </div>
       </div>
     </header>
@@ -113,37 +113,37 @@
 
     <!-- BOTTOM WOODEN NAVIGATION BAR -->
     <nav id="global-bottombar" class="hidden relative z-30 h-16 w-full wood-footer border-t-[3px] border-[#3d1f0d] grid grid-cols-5 items-stretch shadow-[0_-4px_12px_rgba(0,0,0,0.6)] shrink-0">
-      <button onclick="App.navigate('lobby')" data-tab="lobby" class="nav-tab flex flex-col items-center justify-center relative border-r border-[#4a2611]">
+      <button type="button" onclick="App.navigate('lobby')" data-tab="lobby" class="nav-tab flex flex-col items-center justify-center relative border-r border-[#4a2611]">
         <span class="text-xl">🏠</span>
         <span class="text-[11px] font-bold mt-0.5">Home</span>
       </button>
 
-      <button onclick="App.navigate('friends')" data-tab="friends" class="nav-tab flex flex-col items-center justify-center relative border-r border-[#4a2611]">
-        <span class="absolute top-1.5 right-3 sm:right-8 bg-[#44bd32] text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center border border-white">2</span>
+      <button type="button" onclick="App.navigate('friends')" data-tab="friends" class="nav-tab flex flex-col items-center justify-center relative border-r border-[#4a2611]">
+        <span id="friends-badge-count" class="absolute top-1.5 right-3 sm:right-8 bg-[#44bd32] text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center border border-white">2</span>
         <span class="text-xl">👥</span>
         <span class="text-[11px] font-bold mt-0.5">Friends</span>
       </button>
 
-      <button onclick="App.navigate('equipment')" data-tab="equipment" class="nav-tab flex flex-col items-center justify-center relative border-r border-[#4a2611]">
+      <button type="button" onclick="App.navigate('equipment')" data-tab="equipment" class="nav-tab flex flex-col items-center justify-center relative border-r border-[#4a2611]">
         <span class="absolute top-1.5 right-2 sm:right-7 bg-[#44bd32] text-white text-[10px] font-bold px-1 h-4 rounded-full flex items-center justify-center border border-white">27</span>
         <span class="text-xl">🎯</span>
         <span class="text-[11px] font-bold mt-0.5">Equipment</span>
       </button>
 
-      <button onclick="App.navigate('events')" data-tab="events" class="nav-tab active-tab flex flex-col items-center justify-center relative border-r border-[#4a2611]">
+      <button type="button" onclick="App.navigate('events')" data-tab="events" class="nav-tab active-tab flex flex-col items-center justify-center relative border-r border-[#4a2611]">
         <span class="absolute top-1.5 right-3 sm:right-8 bg-[#e84118] text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center border border-white">8</span>
         <span class="text-xl">🏆</span>
         <span class="text-[11px] font-bold mt-0.5">Events</span>
       </button>
 
-      <button onclick="App.navigate('shop')" data-tab="shop" class="nav-tab flex flex-col items-center justify-center relative">
+      <button type="button" onclick="App.navigate('shop')" data-tab="shop" class="nav-tab flex flex-col items-center justify-center relative">
         <span class="text-xl">🛒</span>
         <span class="text-[11px] font-bold mt-0.5">Shop</span>
       </button>
     </nav>
 
     <!-- MODAL OVERLAY -->
-    <div id="modal-overlay" class="hidden absolute inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+    <div id="modal-overlay" class="hidden absolute inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
       <div id="modal-content" class="w-full max-w-[400px] relative"></div>
     </div>
 
@@ -161,6 +161,7 @@
   <!-- Game Scripts -->
   <script src="data.js"></script>
   <script src="firebase-auth-profile.js"></script>
+  <script src="firebase-friends-multiplayer.js"></script>
   <script src="lobby.js"></script>
   <script src="game.js"></script>
   <script src="profile.js"></script>
