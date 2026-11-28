@@ -1,17 +1,13 @@
 const ProfileViews = {
-  // 1. PROFILE SCREEN (Image 9)
   renderProfile(container) {
     const p = GameData.player;
     container.innerHTML = `
-      <div class="relative flex-1 bg-[#421c10] flex flex-col justify-between overflow-y-auto no-scrollbar">
-        
-        <!-- Wood Top Header -->
+      <div class="relative flex-1 w-full bg-[#421c10] flex flex-col justify-between overflow-y-auto no-scrollbar">
         <div class="wood-header px-4 py-3 border-b-2 border-[#2b1106] shrink-0">
-          <h2 class="text-xl font-extrabold text-white drop-shadow">Profile</h2>
+          <h2 class="text-xl font-extrabold text-white drop-shadow max-w-xl mx-auto">Profile</h2>
         </div>
 
-        <div class="p-3 space-y-2.5 flex-1">
-          <!-- Player Card -->
+        <div class="p-3 space-y-2.5 flex-1 w-full max-w-xl mx-auto">
           <div class="rounded-2xl bg-[#5c2818] border border-[#8f4932] p-3 flex items-center space-x-3 shadow-md">
             <div class="relative w-16 h-16 rounded-xl bg-gradient-to-b from-amber-300 to-red-700 p-0.5 shrink-0">
               <img src="${p.avatarSvg}" class="w-full h-full rounded-lg object-cover" />
@@ -27,7 +23,6 @@ const ProfileViews = {
               </div>
               <div class="text-xs text-gray-300">ID: ${p.id}</div>
               <div class="text-xs font-bold text-amber-300">Rank: ${p.rank}</div>
-              <!-- XP Bar -->
               <div class="mt-1.5 flex items-center space-x-2">
                 <div class="flex-1 h-3 bg-black/50 rounded-full overflow-hidden p-0.5">
                   <div class="h-full w-[87%] bg-gradient-to-r from-amber-300 to-orange-500 rounded-full"></div>
@@ -38,22 +33,18 @@ const ProfileViews = {
             </div>
           </div>
 
-          <!-- Sub Tabs: Info / Avatars / Frames -->
           <div class="grid grid-cols-3 gap-1.5">
             <div class="bg-[#784227] border-t-2 border-amber-300 text-white font-bold text-xs py-2 rounded-t-xl text-center">Info</div>
             <div onclick="App.showToast('14 Avatars Unlocked')" class="bg-[#3b1c0e] text-gray-300 font-bold text-xs py-2 rounded-t-xl text-center cursor-pointer">Avatars</div>
             <div onclick="App.showToast('6 Frames Unlocked')" class="bg-[#3b1c0e] text-gray-300 font-bold text-xs py-2 rounded-t-xl text-center cursor-pointer">Frames</div>
           </div>
 
-          <!-- No Club -->
           <div class="bg-[#38190d] border border-[#6b3620] rounded-xl px-3 py-2 flex items-center space-x-3">
             <div class="w-8 h-8 rounded-full border-2 border-dashed border-gray-500"></div>
             <span class="text-xs font-bold text-gray-200">${p.club}</span>
           </div>
 
-          <!-- Equipped Striker & Pucks -->
           <div class="grid grid-cols-2 gap-2">
-            <!-- Redline Striker -->
             <div class="bg-[#38190d] border border-[#6b3620] rounded-xl p-2.5">
               <div class="text-center">
                 <div class="text-xs font-extrabold text-white">Redline</div>
@@ -71,7 +62,6 @@ const ProfileViews = {
               </div>
             </div>
 
-            <!-- Candy Pucks -->
             <div class="bg-[#38190d] border border-[#6b3620] rounded-xl p-2.5 flex flex-col items-center justify-between">
               <div class="text-center">
                 <div class="text-xs font-extrabold text-white">Candy</div>
@@ -83,7 +73,6 @@ const ProfileViews = {
             </div>
           </div>
 
-          <!-- Medals & Album Tokens -->
           <div class="grid grid-cols-2 gap-2">
             <div class="bg-[#38190d] border border-[#6b3620] rounded-xl p-2.5 flex flex-col items-center">
               <span class="text-xs font-bold text-gray-200 mb-2">Medals</span>
@@ -95,7 +84,6 @@ const ProfileViews = {
             </div>
           </div>
 
-          <!-- Stats Rows -->
           <div class="bg-[#38190d] border border-[#6b3620] rounded-xl py-2 text-center text-xs font-extrabold text-white">
             Total Winnings: <span class="text-amber-300">${p.totalWinnings}</span> 🪙
           </div>
@@ -113,73 +101,65 @@ const ProfileViews = {
           </div>
         </div>
 
-        <!-- Bottom Left Back Button -->
-        <div class="p-3 pt-1">
+        <div class="p-3 pt-1 w-full max-w-xl mx-auto">
           <button onclick="App.navigate('lobby')" class="w-12 h-10 rounded-xl wood-circle-btn flex items-center justify-center text-white text-xl font-black shadow-lg active:scale-90">
             ⬅
           </button>
         </div>
-
       </div>
     `;
   },
 
-  // 2. FRIENDS SCREEN & OPPONENT MODAL (Image 10)
   renderFriends(container) {
     container.innerHTML = `
-      <div class="relative flex-1 bg-[#3d1c0e] flex flex-col p-3 space-y-3 overflow-y-auto no-scrollbar">
-        
-        <!-- Top Tabs: Challenge / Gifts / Inbox -->
-        <div class="grid grid-cols-3 gap-1.5 bg-[#291107] p-1 rounded-xl border border-[#6b3620]">
-          <button class="bg-[#784227] text-white font-extrabold text-xs py-2 rounded-lg shadow">Challenge</button>
-          <button onclick="App.showToast('2 Free Friend Gifts Collected!')" class="text-gray-300 font-bold text-xs py-2 rounded-lg">Gifts</button>
-          <button onclick="App.showToast('1 Challenge Request in Inbox')" class="relative text-gray-300 font-bold text-xs py-2 rounded-lg">
-            Inbox
-            <span class="absolute top-1 right-3 w-2 h-2 rounded-full bg-red-500"></span>
-          </button>
-        </div>
+      <div class="relative flex-1 w-full bg-[#3d1c0e] flex flex-col p-3 space-y-3 overflow-y-auto no-scrollbar">
+        <div class="w-full max-w-xl mx-auto space-y-3">
+          <div class="grid grid-cols-3 gap-1.5 bg-[#291107] p-1 rounded-xl border border-[#6b3620]">
+            <button class="bg-[#784227] text-white font-extrabold text-xs py-2 rounded-lg shadow">Challenge</button>
+            <button onclick="App.showToast('2 Free Friend Gifts Collected!')" class="text-gray-300 font-bold text-xs py-2 rounded-lg">Gifts</button>
+            <button onclick="App.showToast('1 Challenge Request in Inbox')" class="relative text-gray-300 font-bold text-xs py-2 rounded-lg">
+              Inbox
+              <span class="absolute top-1 right-3 w-2 h-2 rounded-full bg-red-500"></span>
+            </button>
+          </div>
 
-        <!-- Private Room Bar -->
-        <div class="bg-[#2e1409] border border-[#6b3620] rounded-xl p-2.5 flex items-center justify-between space-x-2">
-          <span class="text-[11px] font-bold text-gray-200 leading-tight">Private room with<br>up to 4 friends</span>
-          <button onclick="App.showToast('Room Code: #88412 Created!')" class="bg-gradient-to-b from-[#6ab04c] to-[#44bd32] border border-lime-200 text-white font-extrabold text-xs px-3 py-2 rounded-xl shadow active:scale-95">Create Room</button>
-          <button onclick="App.showToast('Enter 5-digit Room Code')" class="bg-gradient-to-b from-[#f9ca24] to-[#e67e22] border border-yellow-200 text-[#4a2305] font-extrabold text-xs px-3 py-2 rounded-xl shadow active:scale-95">Join Room</button>
-        </div>
+          <div class="bg-[#2e1409] border border-[#6b3620] rounded-xl p-2.5 flex items-center justify-between space-x-2">
+            <span class="text-[11px] font-bold text-gray-200 leading-tight">Private room with<br>up to 4 friends</span>
+            <button onclick="App.showToast('Room Code: #88412 Created!')" class="bg-gradient-to-b from-[#6ab04c] to-[#44bd32] border border-lime-200 text-white font-extrabold text-xs px-3 py-2 rounded-xl shadow active:scale-95">Create Room</button>
+            <button onclick="App.showToast('Enter 5-digit Room Code')" class="bg-gradient-to-b from-[#f9ca24] to-[#e67e22] border border-yellow-200 text-[#4a2305] font-extrabold text-xs px-3 py-2 rounded-xl shadow active:scale-95">Join Room</button>
+          </div>
 
-        <!-- Search & Invite -->
-        <div class="flex items-center space-x-2">
-          <input type="text" placeholder="🔍 Search list..." class="flex-1 bg-[#240e05] border border-[#6b3620] rounded-xl px-3 py-2 text-xs text-white placeholder-gray-400 focus:outline-none" />
-          <button onclick="App.showToast('Invite Link Copied!')" class="bg-[#2980b9] text-white text-[10px] font-bold px-2.5 py-2 rounded-xl">👥 Invite</button>
-        </div>
+          <div class="flex items-center space-x-2">
+            <input type="text" placeholder="🔍 Search list..." class="flex-1 bg-[#240e05] border border-[#6b3620] rounded-xl px-3 py-2 text-xs text-white placeholder-gray-400 focus:outline-none" />
+            <button onclick="App.showToast('Invite Link Copied!')" class="bg-[#2980b9] text-white text-[10px] font-bold px-2.5 py-2 rounded-xl">👥 Invite</button>
+          </div>
 
-        <!-- Friends List -->
-        <div class="space-y-2">
-          ${GameData.friends.map((f, idx) => `
-            <div class="bg-[#542715] border border-[#8c4b2e] rounded-xl p-2.5 flex items-center justify-between shadow">
-              <div onclick="ProfileViews.openFriendPopup(${idx})" class="flex items-center space-x-2.5 cursor-pointer">
-                <div class="relative w-11 h-11 rounded-lg bg-gradient-to-b from-amber-300 to-purple-700 p-0.5">
-                  <div class="w-full h-full rounded-md bg-[#1e272e] flex items-center justify-center text-xl">🏆</div>
-                  <span class="absolute -bottom-1 -right-1 bg-blue-600 text-white text-[9px] font-black px-1 rounded">${f.level}</span>
+          <div class="space-y-2">
+            ${GameData.friends.map((f, idx) => `
+              <div class="bg-[#542715] border border-[#8c4b2e] rounded-xl p-2.5 flex items-center justify-between shadow">
+                <div onclick="ProfileViews.openFriendPopup(${idx})" class="flex items-center space-x-2.5 cursor-pointer">
+                  <div class="relative w-11 h-11 rounded-lg bg-gradient-to-b from-amber-300 to-purple-700 p-0.5">
+                    <div class="w-full h-full rounded-md bg-[#1e272e] flex items-center justify-center text-xl">🏆</div>
+                    <span class="absolute -bottom-1 -right-1 bg-blue-600 text-white text-[9px] font-black px-1 rounded">${f.level}</span>
+                  </div>
+                  <div>
+                    <div class="text-sm font-extrabold text-white underline decoration-amber-400/50">${f.name}</div>
+                    <div class="text-[10px] text-green-400 font-bold">${f.online ? "● Online" : "○ Offline"} • Tap to view</div>
+                  </div>
                 </div>
-                <div>
-                  <div class="text-sm font-extrabold text-white underline decoration-amber-400/50">${f.name}</div>
-                  <div class="text-[10px] text-green-400 font-bold">${f.online ? "● Online" : "○ Offline"} • Tap to view</div>
+
+                <div class="flex items-center space-x-1.5">
+                  <button onclick="App.showToast('Sent 100 Coins Gift to ${f.name}!')" class="w-9 h-9 rounded-lg bg-[#3b1a0c] border border-amber-500/40 flex items-center justify-center text-sm active:scale-90">🎁</button>
+                  <button onclick="App.startMatch('paris', 'Disc Pool')" class="bg-gradient-to-b from-[#6ab04c] to-[#44bd32] border border-lime-200 text-white font-extrabold text-xs px-3.5 py-2 rounded-xl shadow active:scale-95">Challenge</button>
                 </div>
               </div>
-
-              <div class="flex items-center space-x-1.5">
-                <button onclick="App.showToast('Sent 100 Coins Gift to ${f.name}!')" class="w-9 h-9 rounded-lg bg-[#3b1a0c] border border-amber-500/40 flex items-center justify-center text-sm active:scale-90">🎁</button>
-                <button onclick="App.startMatch('paris', 'Disc Pool')" class="bg-gradient-to-b from-[#6ab04c] to-[#44bd32] border border-lime-200 text-white font-extrabold text-xs px-3.5 py-2 rounded-xl shadow active:scale-95">Challenge</button>
-              </div>
-            </div>
-          `).join('')}
+            `).join('')}
+          </div>
         </div>
-
       </div>
     `;
   },
 
-  // Opponent Profile Modal (Ramesh Popup in Image 10)
   openFriendPopup(index) {
     const f = GameData.friends[index];
     App.openModalHtml(`
@@ -243,45 +223,47 @@ const ProfileViews = {
     `);
   },
 
-  // 3. EQUIPMENT SCREEN
   renderEquipment(container) {
     container.innerHTML = `
-      <div class="flex-1 bg-[#3d1c0e] p-3 space-y-3 overflow-y-auto no-scrollbar">
-        <h2 class="text-lg font-extrabold text-amber-300">Strikers & Pucks</h2>
-        <div class="space-y-2">
-          ${GameData.strikers.map(s => `
-            <div class="bg-[#542715] border border-amber-400/50 rounded-2xl p-3 flex items-center justify-between">
-              <div class="flex items-center space-x-3">
-                <div class="w-12 h-12 rounded-full border-2 border-white shadow-lg" style="background: radial-gradient(${s.color2}, ${s.color1});"></div>
-                <div>
-                  <div class="font-extrabold text-sm text-white">${s.name}</div>
-                  <div class="text-[10px] font-black text-amber-300">${s.rarity}</div>
-                  <div class="text-[10px] text-gray-300">Force ${s.force}/10 • Aim ${s.aim}/10</div>
+      <div class="flex-1 w-full bg-[#3d1c0e] p-3 space-y-3 overflow-y-auto no-scrollbar">
+        <div class="w-full max-w-xl mx-auto space-y-3">
+          <h2 class="text-lg font-extrabold text-amber-300">Strikers & Pucks</h2>
+          <div class="space-y-2">
+            ${GameData.strikers.map(s => `
+              <div class="bg-[#542715] border border-amber-400/50 rounded-2xl p-3 flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                  <div class="w-12 h-12 rounded-full border-2 border-white shadow-lg" style="background: radial-gradient(${s.color2}, ${s.color1});"></div>
+                  <div>
+                    <div class="font-extrabold text-sm text-white">${s.name}</div>
+                    <div class="text-[10px] font-black text-amber-300">${s.rarity}</div>
+                    <div class="text-[10px] text-gray-300">Force ${s.force}/10 • Aim ${s.aim}/10</div>
+                  </div>
                 </div>
+                <button onclick="App.showToast('${s.name} Striker Equipped!')" class="bg-green-600 text-white text-xs font-extrabold px-3.5 py-2 rounded-xl border border-lime-300">Equipped</button>
               </div>
-              <button onclick="App.showToast('${s.name} Striker Equipped!')" class="bg-green-600 text-white text-xs font-extrabold px-3.5 py-2 rounded-xl border border-lime-300">Equipped</button>
-            </div>
-          `).join('')}
+            `).join('')}
+          </div>
         </div>
       </div>
     `;
   },
 
-  // 4. SHOP SCREEN
   renderShop(container) {
     container.innerHTML = `
-      <div class="flex-1 bg-[#3d1c0e] p-3 space-y-3 overflow-y-auto no-scrollbar">
-        <h2 class="text-lg font-extrabold text-amber-300">Carrom Shop</h2>
-        <div class="grid grid-cols-2 gap-2.5">
-          <div class="bg-[#542715] border border-amber-400 rounded-2xl p-3 text-center space-y-2">
-            <div class="text-3xl">👑</div>
-            <div class="text-xs font-extrabold">Supreme Chest</div>
-            <button onclick="App.buyItem(50, 'Supreme Chest')" class="w-full py-1.5 rounded-xl bg-green-600 text-xs font-extrabold">50 💎</button>
-          </div>
-          <div class="bg-[#542715] border border-amber-400 rounded-2xl p-3 text-center space-y-2">
-            <div class="text-3xl">💰</div>
-            <div class="text-xs font-extrabold">50,000 Coins</div>
-            <button onclick="App.buyItem(120, '50,000 Coins', 50000)" class="w-full py-1.5 rounded-xl bg-green-600 text-xs font-extrabold">120 💎</button>
+      <div class="flex-1 w-full bg-[#3d1c0e] p-3 space-y-3 overflow-y-auto no-scrollbar">
+        <div class="w-full max-w-xl mx-auto space-y-3">
+          <h2 class="text-lg font-extrabold text-amber-300">Carrom Shop</h2>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="bg-[#542715] border border-amber-400 rounded-2xl p-3 text-center space-y-2">
+              <div class="text-3xl">👑</div>
+              <div class="text-xs font-extrabold">Supreme Chest</div>
+              <button onclick="App.buyItem(50, 'Supreme Chest')" class="w-full py-1.5 rounded-xl bg-green-600 text-xs font-extrabold">50 💎</button>
+            </div>
+            <div class="bg-[#542715] border border-amber-400 rounded-2xl p-3 text-center space-y-2">
+              <div class="text-3xl">💰</div>
+              <div class="text-xs font-extrabold">50,000 Coins</div>
+              <button onclick="App.buyItem(120, '50,000 Coins', 50000)" class="w-full py-1.5 rounded-xl bg-green-600 text-xs font-extrabold">120 💎</button>
+            </div>
           </div>
         </div>
       </div>
