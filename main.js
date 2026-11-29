@@ -4,12 +4,43 @@ import { AuthService, buildDefaultAvatarSvg } from "./auth.js";
 import { MatchmakingService } from "./matchmaking.js";
 import {
   BOARD_CONFIG,
+  createInitialDiscs,
   findValidStrikerX,
   stepPhysicsFrame,
   resolveTurnOutcome
 } from "./physics.js";
 import { BoardRenderer } from "./renderer.js";
 import { ARENAS, UI, SFX, escapeHtml, formatSpacedNumber } from "./ui.js";
+
+function toFiniteNumber(val, fallback = 0) {
+  const n = Number(val);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+function normalizeRoomDiscs(rawDiscs, mode = "Disc Pool", puckCount = 6) {
+  const list = Array.isArray(rawDiscs)
+    ? rawDiscs
+    : rawDiscs && typeof rawDiscs === "object"
+      ? Object.values(rawDiscs)
+      : [];
+
+  const normalized = list
+    .filter((d) => d && typeof d === "object" && d.owner)
+    .map((d, idx) => ({
+      id: String(d.id || `disc_${idx}`),
+      owner: String(d.owner),
+      x: toFiniteNumber(d.x, BOARD_CONFIG.size / 2),
+      y: toFiniteNumber(d.y, BOARD_CONFIG.size / 2),
+      vx: 0,
+      vy: 0,
+      spin: toFiniteNumber(d.spin, 0),
+      r: toFiniteNumber(d.r, BOARD_CONFIG.puckRadius),
+      active: d.active !== false
+    }));
+
+  if (normalized.length > 0) return normalized;
+  return createInitialDiscs(mode, puckCount);
+}
 
 class CarromApp {
   constructor() {
@@ -75,10 +106,12 @@ class CarromApp {
           this.subscribedInvitesUid = p.uid;
           try {
             MatchmakingService.subscribeInvites(p.uid, (list) => {
-              this.invites = list;
+              this.invites = Array.isArray(list) ? list : [];
               this.updateInviteBadges();
 
-              const freshInvite = list.find((inv) => inv && inv.inviteId && !this.seenInviteIds.has(inv.inviteId));
+              const freshInvite = this.invites.find(
+                (inv) => inv && inv.inviteId && !this.seenInviteIds.has(inv.inviteId)
+              );
               if (freshInvite && !this.m) {
                 this.seenInviteIds.add(freshInvite.inviteId);
                 SFX.play("pocket");
@@ -95,6 +128,7 @@ class CarromApp {
             });
           } catch (_) {}
         }
+
         if (this.splashDismissed && !this.m) {
           const authWrapper = document.getElementById("auth-screen-root");
           if (authWrapper) {
@@ -232,7 +266,7 @@ class CarromApp {
   async claimFreeCoins(amount = 1000) {
     const p = AuthService.profile;
     if (!p) return;
-    await AuthService.updateProfile({ coins: Number(p.coins || 0) + amount });
+    await AuthService.updateProfile({ coins: toFiniteNumber(p.coins, 0) + amount });
     UI.showToast(`+${formatSpacedNumber(amount)} Coins Claimed! 🪙`);
   }
 
@@ -283,7 +317,7 @@ class CarromApp {
             onlinePlayers.push({
               uid,
               name: u.name,
-              level: Number(u.level || 1),
+              level: toFiniteNumber(u.level, 1),
               avatarSvg: u.avatarSvg || "",
               avatarFrame: u.avatarFrame || "frame-default",
               online: Boolean(u.online)
@@ -358,7 +392,7 @@ class CarromApp {
     if (tab === "shop") {
       UI.renderShopScreen(viewport, {
         onAddCoins: async (amt) => {
-          await AuthService.updateProfile({ coins: Number(profile.coins || 0) + amt });
+          await AuthService.updateProfile({ coins: toFiniteNumber(profile.coins, 0) + amt });
           UI.showToast(`+${formatSpacedNumber(amt)} Coins added!`);
         }
       });
@@ -395,7 +429,7 @@ class CarromApp {
   verifyStageCoins(stage, onSufficient) {
     const profile = AuthService.profile;
     if (!profile) return;
-    if (Number(profile.coins || 0) < Number(stage.entry || 0)) {
+    if (toFiniteNumber(profile.coins, 0) < toFiniteNumber(stage.entry, 0)) {
       UI.showInsufficientCoinsModal({
         stage,
         currentCoins: profile.coins,
@@ -442,7 +476,7 @@ class CarromApp {
             this.clearChallengeWatcher();
             UI.closeModal();
             await AuthService.updateProfile({
-              coins: Math.max(0, Number(profile.coins || 0) - Number(roomData.entryFee ?? stage.entry ?? 200))
+              coins: Math.max(0, toFiniteNumber(profile.coins, 0) - toFiniteNumber(roomData.entryFee ?? stage.entry, 200))
             });
             await this.enterMultiplayerRoom(roomId, "p1", roomData);
           }
@@ -467,13 +501,13 @@ class CarromApp {
     const profile = AuthService.profile;
     try {
       const res = await MatchmakingService.joinPrivateRoom({ roomCode: clean, myProfile: profile });
-      const fee = Number(res.roomData?.entryFee ?? 200);
-      if (Number(profile.coins || 0) < fee) {
+      const fee = toFiniteNumber(res.roomData?.entryFee, 200);
+      if (toFiniteNumber(profile.coins, 0) < fee) {
         UI.showToast(`Need ${formatSpacedNumber(fee)} Coins to join!`);
         return;
       }
       await AuthService.updateProfile({
-        coins: Math.max(0, Number(profile.coins || 0) - fee)
+        coins: Math.max(0, toFiniteNumber(profile.coins, 0) - fee)
       });
       await this.enterMultiplayerRoom(res.roomId, res.role, res.roomData);
     } catch (err) {
@@ -509,7 +543,7 @@ class CarromApp {
 
         UI.closeModal();
         await AuthService.updateProfile({
-          coins: Math.max(0, Number(profile.coins || 0) - Number(stage.entry || 0))
+          coins: Math.max(0, toFiniteNumber(profile.coins, 0) - toFiniteNumber(stage.entry, 0))
         });
         await this.enterMultiplayerRoom(match.roomId, match.role, match.roomData);
       } catch (err) {
@@ -555,7 +589,7 @@ class CarromApp {
           this.clearChallengeWatcher();
           UI.closeModal();
           await AuthService.updateProfile({
-            coins: Math.max(0, Number(profile.coins || 0) - Number(updatedRoom.entryFee ?? stage.entry ?? 200))
+            coins: Math.max(0, toFiniteNumber(profile.coins, 0) - toFiniteNumber(updatedRoom.entryFee ?? stage.entry, 200))
           });
           await this.enterMultiplayerRoom(roomId, "p1", updatedRoom);
           return;
@@ -579,8 +613,8 @@ class CarromApp {
     if (!profile || !invite) return;
     UI.hideChallengeNotification();
 
-    const requiredCoins = Number(invite.entryFee ?? 200);
-    if (Number(profile.coins || 0) < requiredCoins) {
+    const requiredCoins = toFiniteNumber(invite.entryFee, 200);
+    if (toFiniteNumber(profile.coins, 0) < requiredCoins) {
       UI.showToast(`Need ${formatSpacedNumber(requiredCoins)} Coins to accept this challenge!`);
       return;
     }
@@ -591,7 +625,7 @@ class CarromApp {
         invite
       });
       await AuthService.updateProfile({
-        coins: Math.max(0, Number(profile.coins || 0) - requiredCoins)
+        coins: Math.max(0, toFiniteNumber(profile.coins, 0) - requiredCoins)
       });
       await this.enterMultiplayerRoom(roomId, role, roomData);
     } catch (err) {
@@ -615,7 +649,7 @@ class CarromApp {
     this.m = null;
   }
 
-  async enterMultiplayerRoom(roomId, role, initialRoomData) {
+  async enterMultiplayerRoom(roomId, role, initialRoomData = {}) {
     this.teardownMatch();
     UI.hideChallengeNotification();
     UI.closeModal();
@@ -641,11 +675,15 @@ class CarromApp {
       equippedPuck: myProfile.equippedPuck || "candy"
     };
 
+    const roomMode = initialRoomData.mode || "Disc Pool";
+    const roomPuckCount = toFiniteNumber(initialRoomData.puckCount, 6);
+    const prizeCoins = toFiniteNumber(initialRoomData.prizeCoins, 400);
+
     UI.renderGameHud(viewport, {
       myMeta,
       oppMeta,
-      mode: initialRoomData.mode || "Disc Pool",
-      prizeCoins: initialRoomData.prizeCoins || 400
+      mode: roomMode,
+      prizeCoins
     });
 
     const oppFrameEl = document.getElementById("hud-p2-frame");
@@ -662,27 +700,30 @@ class CarromApp {
     this.cleanupMatchListeners.push(() => window.removeEventListener("resize", onResize));
 
     const startTurn = initialRoomData.turn || "p1";
+    const initialDiscs = normalizeRoomDiscs(initialRoomData.discs, roomMode, roomPuckCount);
+
     this.m = {
       roomId,
       role,
       flipBoard: role === "p2",
-      mode: initialRoomData.mode || "Disc Pool",
-      puckCount: Number(initialRoomData.puckCount || 6),
-      prizeCoins: Number(initialRoomData.prizeCoins || 400),
-      p1Uid: initialRoomData.p1Uid,
-      p2Uid: initialRoomData.p2Uid,
+      mode: roomMode,
+      puckCount: roomPuckCount,
+      prizeCoins,
+      p1Uid: initialRoomData.p1Uid || null,
+      p2Uid: initialRoomData.p2Uid || null,
       myMeta,
       oppMeta,
       turn: startTurn,
-      p1Score: Number(initialRoomData.p1Score || 0),
-      p2Score: Number(initialRoomData.p2Score || 0),
+      p1Score: toFiniteNumber(initialRoomData.p1Score, 0),
+      p2Score: toFiniteNumber(initialRoomData.p2Score, 0),
       queenState: initialRoomData.queenState || { pocketedBy: null, needsCover: false, covered: false },
-      discs: (initialRoomData.discs || []).map((d) => ({ ...d, vx: 0, vy: 0, spin: d.spin || 0 })),
+      discs: initialDiscs,
       striker: {
         x: BOARD_CONFIG.size / 2,
         y: startTurn === "p2" ? BOARD_CONFIG.p2BaselineY : BOARD_CONFIG.p1BaselineY,
         vx: 0,
         vy: 0,
+        r: BOARD_CONFIG.strikerRadius,
         active: true
       },
       isMoving: false,
@@ -697,7 +738,7 @@ class CarromApp {
         strikerFouled: false
       },
       lastShotTs: 0,
-      lastResolvedTs: Number(initialRoomData.ts || 0),
+      lastResolvedTs: toFiniteNumber(initialRoomData.ts, 0),
       settled: false,
       renderer
     };
@@ -707,7 +748,7 @@ class CarromApp {
     this.bindGameControls();
 
     MatchmakingService.subscribeRoom(roomId, async (room) => {
-      if (!this.m || this.m.settled) return;
+      if (!this.m || this.m.settled || !room) return;
 
       if (this.m.role === "p1" && room.p2Uid && !this.m.p2Uid) {
         this.m.p2Uid = room.p2Uid;
@@ -719,31 +760,39 @@ class CarromApp {
       }
 
       if (room.shot && room.shot.by !== this.m.role && room.shot.ts !== this.m.lastShotTs) {
-        this.m.lastShotTs = room.shot.ts;
+        this.m.lastShotTs = toFiniteNumber(room.shot.ts, Date.now());
         this.m.isMoving = true;
         this.m.isAiming = false;
         this.m.draggingSlider = false;
+        this.m.turnTracker = {
+          turnPottedOwn: 0,
+          turnPottedOpponent: 0,
+          turnPottedQueen: false,
+          strikerFouled: false
+        };
         this.m.striker = {
-          x: Number(room.shot.sx),
-          y: Number(room.shot.sy),
-          vx: Number(room.shot.svx),
-          vy: Number(room.shot.svy),
+          x: toFiniteNumber(room.shot.sx, BOARD_CONFIG.size / 2),
+          y: toFiniteNumber(room.shot.sy, BOARD_CONFIG.p1BaselineY),
+          vx: toFiniteNumber(room.shot.svx, 0),
+          vy: toFiniteNumber(room.shot.svy, 0),
+          r: BOARD_CONFIG.strikerRadius,
           active: true
         };
         this.m.renderer.spawnEffect(this.m.striker.x, this.m.striker.y, "#ff4757", 8);
         SFX.play("strike");
+        this.syncSliderUI();
         return;
       }
 
-      if (!room.shot && room.ts && Number(room.ts) > Number(this.m.lastResolvedTs) && room.lastResolvedBy) {
-        this.m.lastResolvedTs = Number(room.ts);
+      if (!room.shot && room.ts && toFiniteNumber(room.ts, 0) > toFiniteNumber(this.m.lastResolvedTs, 0) && room.lastResolvedBy) {
+        this.m.lastResolvedTs = toFiniteNumber(room.ts, Date.now());
         this.m.isMoving = false;
-        this.m.discs = (room.discs || []).map((d) => ({ ...d, vx: 0, vy: 0, spin: d.spin || 0 }));
-        this.m.p1Score = Number(room.p1Score || 0);
-        this.m.p2Score = Number(room.p2Score || 0);
+        this.m.discs = normalizeRoomDiscs(room.discs, this.m.mode, this.m.puckCount);
+        this.m.p1Score = toFiniteNumber(room.p1Score, 0);
+        this.m.p2Score = toFiniteNumber(room.p2Score, 0);
         this.m.queenState = room.queenState || { pocketedBy: null, needsCover: false, covered: false };
-        this.m.turn = room.turn;
-        this.prepareTurnStriker(room.turn);
+        this.m.turn = room.turn || "p1";
+        this.prepareTurnStriker(this.m.turn);
         this.updateMatchHud();
       }
 
@@ -782,6 +831,7 @@ class CarromApp {
       y: baseY,
       vx: 0,
       vy: 0,
+      r: BOARD_CONFIG.strikerRadius,
       active: true
     };
     this.syncSliderUI();
@@ -789,9 +839,12 @@ class CarromApp {
 
   pointerToLogical(e) {
     const canvas = document.getElementById("carrom-canvas");
+    if (!canvas) return { x: BOARD_CONFIG.size / 2, y: BOARD_CONFIG.p1BaselineY };
     const rect = canvas.getBoundingClientRect();
-    let lx = ((e.clientX - rect.left) / rect.width) * BOARD_CONFIG.size;
-    let ly = ((e.clientY - rect.top) / rect.height) * BOARD_CONFIG.size;
+    const safeW = Math.max(1, rect.width);
+    const safeH = Math.max(1, rect.height);
+    let lx = ((e.clientX - rect.left) / safeW) * BOARD_CONFIG.size;
+    let ly = ((e.clientY - rect.top) / safeH) * BOARD_CONFIG.size;
 
     if (this.m?.flipBoard) {
       lx = BOARD_CONFIG.size - lx;
@@ -880,16 +933,23 @@ class CarromApp {
         const speed = Math.min(clampedPull * BOARD_CONFIG.powerMultiplier, BOARD_CONFIG.maxStrikerSpeed);
         const angle = Math.atan2(dy, dx);
 
-        const svx = Number((Math.cos(angle) * speed).toFixed(4));
-        const svy = Number((Math.sin(angle) * speed).toFixed(4));
-        const sx = Number(m.striker.x.toFixed(2));
-        const sy = Number(m.striker.y.toFixed(2));
+        const svx = toFiniteNumber(Number((Math.cos(angle) * speed).toFixed(4)), 0);
+        const svy = toFiniteNumber(Number((Math.sin(angle) * speed).toFixed(4)), 0);
+        const sx = toFiniteNumber(Number(m.striker.x.toFixed(2)), BOARD_CONFIG.size / 2);
+        const sy = toFiniteNumber(Number(m.striker.y.toFixed(2)), BOARD_CONFIG.p1BaselineY);
         const ts = Date.now();
 
         m.striker.vx = svx;
         m.striker.vy = svy;
+        m.striker.active = true;
         m.isMoving = true;
         m.lastShotTs = ts;
+        m.turnTracker = {
+          turnPottedOwn: 0,
+          turnPottedOpponent: 0,
+          turnPottedQueen: false,
+          strikerFouled: false
+        };
         m.renderer.spawnEffect(sx, sy, "#ffa502", 8);
         SFX.play("strike");
         this.syncSliderUI();
@@ -1004,9 +1064,9 @@ class CarromApp {
 
           if (outcome.toastMessage) UI.showToast(outcome.toastMessage);
 
-          m.discs = outcome.discs.map((d) => ({ ...d }));
-          m.p1Score = outcome.p1Score;
-          m.p2Score = outcome.p2Score;
+          m.discs = normalizeRoomDiscs(outcome.discs, m.mode, m.puckCount);
+          m.p1Score = toFiniteNumber(outcome.p1Score, 0);
+          m.p2Score = toFiniteNumber(outcome.p2Score, 0);
           m.queenState = outcome.queenState;
           m.turn = outcome.turn;
           const resolvedTs = Date.now();
@@ -1015,18 +1075,18 @@ class CarromApp {
           this.updateMatchHud();
 
           await update(ref(db, `rooms/${m.roomId}`), {
-            discs: outcome.discs,
-            p1Score: outcome.p1Score,
-            p2Score: outcome.p2Score,
-            turn: outcome.turn,
-            queenState: outcome.queenState,
+            discs: m.discs,
+            p1Score: m.p1Score,
+            p2Score: m.p2Score,
+            turn: m.turn,
+            queenState: m.queenState,
             status: outcome.status,
             winnerRole: outcome.winnerRole,
             winnerUid: outcome.winnerUid,
             lastResolvedBy: m.role,
             shot: null,
             ts: resolvedTs
-          });
+          }).catch(() => {});
         }
       }
     }
