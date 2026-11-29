@@ -31,6 +31,11 @@ export const POCKETS = [
   { x: BOARD_CONFIG.wallRight - 24, y: BOARD_CONFIG.wallBottom - 24 }
 ];
 
+function safeNum(val, fallback = 0) {
+  const n = Number(val);
+  return Number.isFinite(n) ? n : fallback;
+}
+
 export function createInitialDiscs(mode = "Disc Pool", puckCount = 6) {
   const cx = BOARD_CONFIG.size / 2;
   const cy = BOARD_CONFIG.size / 2;
@@ -47,8 +52,8 @@ export function createInitialDiscs(mode = "Disc Pool", puckCount = 6) {
       discs.push({
         id: `f_${i}`,
         owner: i % 2 === 0 ? "p1" : "p2",
-        x: cx + Math.cos(a) * spacing,
-        y: cy + Math.sin(a) * spacing,
+        x: Number((cx + Math.cos(a) * spacing).toFixed(2)),
+        y: Number((cy + Math.sin(a) * spacing).toFixed(2)),
         vx: 0,
         vy: 0,
         spin: 0,
@@ -62,8 +67,8 @@ export function createInitialDiscs(mode = "Disc Pool", puckCount = 6) {
       discs.push({
         id: `f2_${i}`,
         owner: i % 2 === 0 ? "p2" : "p1",
-        x: cx + Math.cos(a) * spacing * 1.95,
-        y: cy + Math.sin(a) * spacing * 1.95,
+        x: Number((cx + Math.cos(a) * spacing * 1.95).toFixed(2)),
+        y: Number((cy + Math.sin(a) * spacing * 1.95).toFixed(2)),
         vx: 0,
         vy: 0,
         spin: 0,
@@ -84,8 +89,8 @@ export function createInitialDiscs(mode = "Disc Pool", puckCount = 6) {
     discs.push({
       id: `p1_${i}`,
       owner: "p1",
-      x: cx + Math.cos(angle) * spacing,
-      y: cy + Math.sin(angle) * spacing,
+      x: Number((cx + Math.cos(angle) * spacing).toFixed(2)),
+      y: Number((cy + Math.sin(angle) * spacing).toFixed(2)),
       vx: 0,
       vy: 0,
       spin: 0,
@@ -99,8 +104,8 @@ export function createInitialDiscs(mode = "Disc Pool", puckCount = 6) {
     discs.push({
       id: `p2_${i}`,
       owner: "p2",
-      x: cx + Math.cos(angle) * spacing * 1.85,
-      y: cy + Math.sin(angle) * spacing * 1.85,
+      x: Number((cx + Math.cos(angle) * spacing * 1.85).toFixed(2)),
+      y: Number((cy + Math.sin(angle) * spacing * 1.85).toFixed(2)),
       vx: 0,
       vy: 0,
       spin: 0,
@@ -112,14 +117,19 @@ export function createInitialDiscs(mode = "Disc Pool", puckCount = 6) {
   return discs;
 }
 
-export function findValidStrikerX(desiredX, baselineY, discs) {
+export function findValidStrikerX(desiredX, baselineY, discs = []) {
   const minX = BOARD_CONFIG.minBaselineX;
   const maxX = BOARD_CONFIG.maxBaselineX;
-  const clamped = Math.max(minX, Math.min(maxX, desiredX));
+  const clamped = Math.max(minX, Math.min(maxX, safeNum(desiredX, BOARD_CONFIG.size / 2)));
+  const by = safeNum(baselineY, BOARD_CONFIG.p1BaselineY);
 
   const overlapsAt = (x) =>
-    discs.some(
-      (d) => d.active && Math.hypot(x - d.x, baselineY - d.y) < BOARD_CONFIG.strikerRadius + d.r + 2
+    (discs || []).some(
+      (d) =>
+        d &&
+        d.active &&
+        Math.hypot(x - safeNum(d.x), by - safeNum(d.y)) <
+          BOARD_CONFIG.strikerRadius + safeNum(d.r, BOARD_CONFIG.puckRadius) + 2
     );
 
   if (!overlapsAt(clamped)) return clamped;
@@ -134,11 +144,23 @@ export function findValidStrikerX(desiredX, baselineY, discs) {
 }
 
 function resolveCircleCollision(a, massA, b, massB, hitScale = 1.0) {
+  a.x = safeNum(a.x, BOARD_CONFIG.size / 2);
+  a.y = safeNum(a.y, BOARD_CONFIG.size / 2);
+  a.vx = safeNum(a.vx, 0);
+  a.vy = safeNum(a.vy, 0);
+  a.r = safeNum(a.r, BOARD_CONFIG.puckRadius);
+
+  b.x = safeNum(b.x, BOARD_CONFIG.size / 2);
+  b.y = safeNum(b.y, BOARD_CONFIG.size / 2);
+  b.vx = safeNum(b.vx, 0);
+  b.vy = safeNum(b.vy, 0);
+  b.r = safeNum(b.r, BOARD_CONFIG.puckRadius);
+
   const dx = b.x - a.x;
   const dy = b.y - a.y;
   const dist = Math.hypot(dx, dy);
   const minDist = a.r + b.r;
-  if (dist === 0 || dist >= minDist) return null;
+  if (!Number.isFinite(dist) || dist <= 0.0001 || dist >= minDist) return null;
 
   const nx = dx / dist;
   const ny = dy / dist;
@@ -159,17 +181,17 @@ function resolveCircleCollision(a, massA, b, massB, hitScale = 1.0) {
   const ix = impulse * nx;
   const iy = impulse * ny;
 
-  a.vx -= (ix / massA) * 0.9;
-  a.vy -= (iy / massA) * 0.9;
-  b.vx += (ix / massB) * hitScale;
-  b.vy += (iy / massB) * hitScale;
+  a.vx = safeNum(a.vx - (ix / massA) * 0.9, 0);
+  a.vy = safeNum(a.vy - (iy / massA) * 0.9, 0);
+  b.vx = safeNum(b.vx + (ix / massB) * hitScale, 0);
+  b.vy = safeNum(b.vy + (iy / massB) * hitScale, 0);
 
   return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, impact: Math.abs(velAlongNormal) };
 }
 
 function checkPocketed(obj) {
   for (const p of POCKETS) {
-    if (Math.hypot(obj.x - p.x, obj.y - p.y) < BOARD_CONFIG.pocketRadius - obj.r * 0.25) {
+    if (Math.hypot(safeNum(obj.x) - p.x, safeNum(obj.y) - p.y) < BOARD_CONFIG.pocketRadius - safeNum(obj.r, 14) * 0.25) {
       return p;
     }
   }
@@ -179,6 +201,22 @@ function checkPocketed(obj) {
 export function stepPhysicsFrame({ striker, discs, turnRole, turnTracker, callbacks = {} }) {
   let anyMoving = false;
   const subSteps = 4;
+
+  striker.x = safeNum(striker.x, BOARD_CONFIG.size / 2);
+  striker.y = safeNum(striker.y, BOARD_CONFIG.p1BaselineY);
+  striker.vx = safeNum(striker.vx, 0);
+  striker.vy = safeNum(striker.vy, 0);
+  striker.r = safeNum(striker.r, BOARD_CONFIG.strikerRadius);
+
+  for (const d of discs) {
+    if (!d) continue;
+    d.x = safeNum(d.x, BOARD_CONFIG.size / 2);
+    d.y = safeNum(d.y, BOARD_CONFIG.size / 2);
+    d.vx = safeNum(d.vx, 0);
+    d.vy = safeNum(d.vy, 0);
+    d.r = safeNum(d.r, BOARD_CONFIG.puckRadius);
+    d.spin = safeNum(d.spin, 0);
+  }
 
   for (let step = 0; step < subSteps; step++) {
     if (striker.active) {
@@ -212,10 +250,10 @@ export function stepPhysicsFrame({ striker, discs, turnRole, turnTracker, callba
     }
 
     for (const d of discs) {
-      if (!d.active) continue;
+      if (!d || !d.active) continue;
       d.x += d.vx / subSteps;
       d.y += d.vy / subSteps;
-      d.spin = ((d.spin || 0) + (Math.hypot(d.vx, d.vy) * 0.015) / subSteps) % (Math.PI * 2);
+      d.spin = (d.spin + (Math.hypot(d.vx, d.vy) * 0.015) / subSteps) % (Math.PI * 2);
 
       if (d.x - d.r < BOARD_CONFIG.wallLeft) {
         d.x = BOARD_CONFIG.wallLeft + d.r;
@@ -253,7 +291,7 @@ export function stepPhysicsFrame({ striker, discs, turnRole, turnTracker, callba
 
     for (let i = 0; i < discs.length; i++) {
       const a = discs[i];
-      if (!a.active) continue;
+      if (!a || !a.active) continue;
 
       if (striker.active) {
         const hit = resolveCircleCollision(
@@ -270,7 +308,7 @@ export function stepPhysicsFrame({ striker, discs, turnRole, turnTracker, callba
 
       for (let j = i + 1; j < discs.length; j++) {
         const b = discs[j];
-        if (!b.active) continue;
+        if (!b || !b.active) continue;
         const hit = resolveCircleCollision(
           a,
           BOARD_CONFIG.puckMass,
@@ -289,7 +327,7 @@ export function stepPhysicsFrame({ striker, discs, turnRole, turnTracker, callba
   if (striker.active) {
     striker.vx *= frictionStep;
     striker.vy *= frictionStep;
-    if (Math.hypot(striker.vx, striker.vy) < BOARD_CONFIG.minSpeed) {
+    if (!Number.isFinite(striker.vx) || !Number.isFinite(striker.vy) || Math.hypot(striker.vx, striker.vy) < BOARD_CONFIG.minSpeed) {
       striker.vx = 0;
       striker.vy = 0;
     } else {
@@ -298,10 +336,10 @@ export function stepPhysicsFrame({ striker, discs, turnRole, turnTracker, callba
   }
 
   for (const d of discs) {
-    if (!d.active) continue;
+    if (!d || !d.active) continue;
     d.vx *= frictionStep;
     d.vy *= frictionStep;
-    if (Math.hypot(d.vx, d.vy) < BOARD_CONFIG.minSpeed) {
+    if (!Number.isFinite(d.vx) || !Number.isFinite(d.vy) || Math.hypot(d.vx, d.vy) < BOARD_CONFIG.minSpeed) {
       d.vx = 0;
       d.vy = 0;
     } else {
@@ -316,7 +354,7 @@ function findSafeCenterSpot(discs, radius = BOARD_CONFIG.puckRadius) {
   const cx = BOARD_CONFIG.size / 2;
   const cy = BOARD_CONFIG.size / 2;
   const isFree = (x, y) =>
-    !discs.some((d) => d.active && Math.hypot(x - d.x, y - d.y) < radius + d.r + 3);
+    !(discs || []).some((d) => d && d.active && Math.hypot(x - safeNum(d.x), y - safeNum(d.y)) < radius + safeNum(d.r, 14) + 3);
 
   if (isFree(cx, cy)) return { x: cx, y: cy };
 
@@ -341,9 +379,26 @@ export function resolveTurnOutcome({
   p1Uid,
   p2Uid
 }) {
-  const nextDiscs = discs.map((d) => ({ ...d }));
+  const nextDiscs = (discs || [])
+    .filter((d) => d && d.id && d.owner)
+    .map((d) => ({
+      id: String(d.id),
+      owner: String(d.owner),
+      x: safeNum(d.x, BOARD_CONFIG.size / 2),
+      y: safeNum(d.y, BOARD_CONFIG.size / 2),
+      vx: 0,
+      vy: 0,
+      spin: safeNum(d.spin, 0),
+      r: safeNum(d.r, BOARD_CONFIG.puckRadius),
+      active: Boolean(d.active)
+    }));
+
   const otherRole = turnRole === "p1" ? "p2" : "p1";
-  let nextQueen = { ...(queenState || { pocketedBy: null, needsCover: false, covered: false }) };
+  let nextQueen = {
+    pocketedBy: queenState?.pocketedBy || null,
+    needsCover: Boolean(queenState?.needsCover),
+    covered: Boolean(queenState?.covered)
+  };
   let toastMessage = null;
 
   const returnQueenToCenter = () => {
@@ -426,7 +481,7 @@ export function resolveTurnOutcome({
 
   if (mode === "Freestyle") {
     const remaining = nextDiscs.filter((d) => d.active).length;
-    if (remaining === 0) {
+    if (nextDiscs.length > 0 && remaining === 0) {
       status = "finished";
       winnerRole = p1Score >= p2Score ? "p1" : "p2";
       winnerUid = winnerRole === "p1" ? p1Uid : p2Uid;
