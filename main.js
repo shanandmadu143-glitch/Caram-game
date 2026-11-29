@@ -16,6 +16,7 @@ class CarromApp {
     this.currentTab = "lobby";
     this.selectedMode = "Disc Pool";
     this.invites = [];
+    this.seenInviteIds = new Set();
     this.chests = [
       { id: 0, type: "Wooden", coins: 750, color: "from-[#c58940] to-[#7a491d]", opened: false },
       { id: 1, type: "Silver", coins: 1500, color: "from-[#dcdde1] to-[#7f8fa6]", opened: false },
@@ -59,9 +60,26 @@ class CarromApp {
           MatchmakingService.subscribeInvites(p.uid, (list) => {
             this.invites = list;
             this.updateInviteBadges();
+
+            const freshInvite = list.find((inv) => inv && inv.inviteId && !this.seenInviteIds.has(inv.inviteId));
+            if (freshInvite && !this.m) {
+              this.seenInviteIds.add(freshInvite.inviteId);
+              SFX.play("pocket");
+              UI.showChallengeNotification(freshInvite, {
+                onAccept: (inv) => this.handleAcceptInvite(inv),
+                onDecline: async (inv) => {
+                  await MatchmakingService.declineFriendInvite(p.uid, inv.inviteId, inv.roomId);
+                  UI.showToast("Challenge declined.");
+                  if (this.currentTab === "friends") this.navigate("friends");
+                },
+                onViewAll: () => this.navigate("friends")
+              });
+            }
           });
         } catch (_) {}
       } else {
+        this.seenInviteIds.clear();
+        UI.hideChallengeNotification();
         MatchmakingService.detachInvitesListener();
       }
     });
@@ -263,7 +281,12 @@ class CarromApp {
         onJoinRoom: (code) => this.handleJoinPrivateRoom(code),
         onChallengeUser: (targetUid) => this.handleChallengeFriend(targetUid),
         onAcceptInvite: (inv) => this.handleAcceptInvite(inv),
-        onDeclineInvite: (invId) => MatchmakingService.declineFriendInvite(profile.uid, invId)
+        onDeclineInvite: async (invId) => {
+          const invObj = this.invites.find((i) => i.inviteId === invId);
+          await MatchmakingService.declineFriendInvite(profile.uid, invId, invObj?.roomId || null);
+          UI.showToast("Challenge declined.");
+          this.navigate("friends");
+        }
       });
       return;
     }
@@ -461,9 +484,11 @@ class CarromApp {
 
   async handleChallengeFriend(targetUid) {
     const stage = ARENAS[0];
-    const mode = "Disc Pool";
+    const mode = this.selectedMode || "Disc Pool";
     this.verifyStageCoins(stage, async () => {
       const profile = AuthService.profile;
+      let enteringMatch = false;
+
       const { roomId } = await MatchmakingService.sendFriendChallenge({
         fromProfile: profile,
         targetUid,
@@ -474,21 +499,32 @@ class CarromApp {
       UI.renderMatchmakingOverlay({
         stage,
         mode,
-        statusText: "Challenge sent! Waiting for opponent to accept...",
-        onCancel: () => {
+        statusText: "Challenge sent! Waiting for friend to accept...",
+        onCancel: async () => {
           MatchmakingService.detachRoomListener();
           UI.closeModal();
+          await update(ref(db, `rooms/${roomId}`), { status: "cancelled", ts: Date.now() }).catch(() => {});
         }
       });
 
       MatchmakingService.subscribeRoom(roomId, async (updatedRoom) => {
+        if (enteringMatch) return;
+
         if (updatedRoom.status === "playing" && updatedRoom.p2Uid) {
+          enteringMatch = true;
           MatchmakingService.detachRoomListener();
           UI.closeModal();
           await AuthService.updateProfile({
-            coins: Math.max(0, Number(profile.coins || 0) - Number(stage.entry || 0))
+            coins: Math.max(0, Number(profile.coins || 0) - Number(updatedRoom.entryFee ?? stage.entry ?? 200))
           });
           await this.enterMultiplayerRoom(roomId, "p1", updatedRoom);
+          return;
+        }
+
+        if (updatedRoom.status === "declined") {
+          MatchmakingService.detachRoomListener();
+          UI.closeModal();
+          UI.showToast("Friend declined your challenge.");
         }
       });
     });
@@ -496,17 +532,22 @@ class CarromApp {
 
   async handleAcceptInvite(invite) {
     const profile = AuthService.profile;
-    if (Number(profile.coins || 0) < Number(invite.entryFee || 0)) {
-      UI.showToast("Not enough coins to accept this challenge!");
+    if (!profile || !invite) return;
+    UI.hideChallengeNotification();
+
+    const requiredCoins = Number(invite.entryFee ?? 200);
+    if (Number(profile.coins || 0) < requiredCoins) {
+      UI.showToast(`Need ${formatSpacedNumber(requiredCoins)} Coins to accept this challenge!`);
       return;
     }
+
     try {
       const { roomId, role, roomData } = await MatchmakingService.acceptFriendInvite({
         myProfile: profile,
         invite
       });
       await AuthService.updateProfile({
-        coins: Math.max(0, Number(profile.coins || 0) - Number(invite.entryFee || 0))
+        coins: Math.max(0, Number(profile.coins || 0) - requiredCoins)
       });
       await this.enterMultiplayerRoom(roomId, role, roomData);
     } catch (err) {
@@ -531,6 +572,7 @@ class CarromApp {
 
   async enterMultiplayerRoom(roomId, role, initialRoomData) {
     this.teardownMatch();
+    UI.hideChallengeNotification();
     this.showChrome(false);
 
     const viewport = document.getElementById("main-viewport");
