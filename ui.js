@@ -76,21 +76,21 @@ export class SoundEffects {
 
       if (kind === "strike") {
         osc.type = "triangle";
-        osc.frequency.setValueAtTime(230, now);
-        osc.frequency.exponentialRampToValueAtTime(75, now + 0.08);
-        gain.gain.setValueAtTime(0.18, now);
+        osc.frequency.setValueAtTime(210, now);
+        osc.frequency.exponentialRampToValueAtTime(72, now + 0.08);
+        gain.gain.setValueAtTime(0.16, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
       } else if (kind === "pocket") {
         osc.type = "sine";
-        osc.frequency.setValueAtTime(540, now);
-        osc.frequency.exponentialRampToValueAtTime(220, now + 0.16);
-        gain.gain.setValueAtTime(0.22, now);
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(210, now + 0.16);
+        gain.gain.setValueAtTime(0.2, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
       } else {
         osc.type = "sine";
-        osc.frequency.setValueAtTime(340 + Math.random() * 60, now);
-        osc.frequency.exponentialRampToValueAtTime(135, now + 0.05);
-        gain.gain.setValueAtTime(0.12, now);
+        osc.frequency.setValueAtTime(320 + Math.random() * 50, now);
+        osc.frequency.exponentialRampToValueAtTime(130, now + 0.05);
+        gain.gain.setValueAtTime(0.1, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
       }
 
@@ -540,77 +540,82 @@ export const UI = {
     const myFrameClass = myMeta?.avatarFrame || "frame-default";
 
     viewport.innerHTML = `
-      <div class="relative flex-1 w-full crimson-bg flex flex-col justify-between py-2.5 px-3 select-none overflow-hidden">
+      <div class="relative flex-1 w-full crimson-bg flex flex-col justify-between py-2 px-3 select-none overflow-hidden">
+        <!-- Top Players & Center Coin Prize Stack -->
         <div class="w-full max-w-xl mx-auto flex items-center justify-between z-20 shrink-0 gap-1.5">
-          <div class="flex items-center space-x-1.5 min-w-0 flex-1">
-            <div id="hud-p1-frame" class="relative w-11 h-11 rounded-xl p-0.5 ${myFrameClass} ring-2 ring-emerald-400 shadow-lg shrink-0">
+          <!-- Left Player (You) -->
+          <div class="flex items-center space-x-2 min-w-0 flex-1">
+            <div id="hud-p1-frame" class="relative w-12 h-12 rounded-xl p-0.5 ${myFrameClass} ring-2 ring-amber-400 shadow-lg shrink-0">
               <img id="hud-p1-avatar" src="${getSafeAvatarSrc(myMeta?.avatarSvg, myMeta?.name)}" alt="You" class="w-full h-full rounded-[10px] object-cover bg-amber-950" />
               <span id="queen-badge-me" class="hidden absolute -top-1.5 -right-1.5 px-1 rounded-full bg-rose-600 text-[9px] font-black text-white border border-amber-200 shadow">👑Q</span>
             </div>
             <div class="min-w-0">
-              <div class="text-[11px] font-extrabold text-white drop-shadow truncate">${escapeHtml(myMeta?.name || "You")}</div>
-              <div class="flex items-center space-x-1 mt-0.5">
+              <div class="text-xs font-extrabold text-white drop-shadow truncate">${escapeHtml(myMeta?.name || "You")}</div>
+              <div class="flex items-center space-x-1.5 mt-0.5">
                 <span id="hud-my-score" class="text-base font-black text-white leading-none drop-shadow">0</span>
-                <span class="w-3.5 h-3.5 rounded-full bg-gradient-to-r from-sky-500 via-amber-300 to-sky-500 border border-white inline-block shadow shrink-0"></span>
-                <span id="hud-my-rem" class="text-[9px] font-bold text-amber-200/85 whitespace-nowrap"></span>
+                <span class="w-4 h-4 rounded-full bg-gradient-to-r from-sky-500 via-amber-300 to-sky-500 border border-amber-200 inline-block shadow shrink-0"></span>
+                <span id="hud-my-rem" class="text-[9px] font-bold text-amber-200/80 whitespace-nowrap"></span>
               </div>
             </div>
           </div>
 
-          <div class="flex flex-col items-center shrink-0 bg-black/45 backdrop-blur-sm px-2.5 py-1 rounded-2xl border border-amber-400/35 shadow-inner">
-            <div class="flex items-center space-x-1">
-              <span class="text-base leading-none drop-shadow">🪙</span>
-              <span class="text-sm font-black text-amber-300 tracking-wide drop-shadow whitespace-nowrap">${formatSpacedNumber(prizeCoins)}</span>
+          <!-- Center Coin Stack & Prize -->
+          <div class="flex flex-col items-center shrink-0 px-2">
+            <div class="text-2xl leading-none drop-shadow-[0_4px_6px_rgba(0,0,0,0.65)]">🪙</div>
+            <div class="text-sm font-black text-amber-300 tracking-wide drop-shadow-[0_2px_3px_rgba(0,0,0,0.9)] mt-0.5 whitespace-nowrap">
+              ${formatSpacedNumber(prizeCoins)}
             </div>
-            <div class="text-[9px] font-extrabold text-amber-100/90 uppercase tracking-wider whitespace-nowrap">${escapeHtml(mode)}</div>
           </div>
 
-          <div class="flex items-center justify-end space-x-1.5 min-w-0 flex-1">
+          <!-- Right Player (Opponent) -->
+          <div class="flex items-center justify-end space-x-2 min-w-0 flex-1">
             <div class="text-right min-w-0">
-              <div id="hud-p2-name" class="text-[11px] font-extrabold text-white drop-shadow truncate">${escapeHtml(oppMeta?.name || "Opponent")}</div>
-              <div class="flex items-center justify-end space-x-1 mt-0.5">
-                <span id="hud-opp-rem" class="text-[9px] font-bold text-amber-200/85 whitespace-nowrap"></span>
-                <span class="w-3.5 h-3.5 rounded-full bg-gradient-to-b from-slate-600 to-slate-950 border border-slate-300 inline-block shadow shrink-0"></span>
+              <div id="hud-p2-name" class="text-xs font-extrabold text-white drop-shadow truncate">${escapeHtml(oppMeta?.name || "Opponent")}</div>
+              <div class="flex items-center justify-end space-x-1.5 mt-0.5">
+                <span id="hud-opp-rem" class="text-[9px] font-bold text-amber-200/80 whitespace-nowrap"></span>
+                <span class="w-4 h-4 rounded-full bg-gradient-to-b from-slate-600 to-slate-950 border border-slate-300 inline-block shadow shrink-0"></span>
                 <span id="hud-opp-score" class="text-base font-black text-white leading-none drop-shadow">0</span>
               </div>
             </div>
-            <div id="hud-p2-frame" class="relative w-11 h-11 rounded-xl p-0.5 ${oppFrameClass} shadow-lg shrink-0">
+            <div id="hud-p2-frame" class="relative w-12 h-12 rounded-xl p-0.5 ${oppFrameClass} shadow-lg shrink-0">
               <img id="hud-p2-avatar" src="${getSafeAvatarSrc(oppMeta?.avatarSvg, oppMeta?.name)}" alt="Opponent" class="w-full h-full rounded-[10px] object-cover bg-amber-950" />
               <span id="queen-badge-opp" class="hidden absolute -top-1.5 -left-1.5 px-1 rounded-full bg-rose-600 text-[9px] font-black text-white border border-amber-200 shadow">👑Q</span>
             </div>
           </div>
         </div>
 
-        <div id="board-wrapper" class="relative mx-auto my-auto flex items-center justify-center w-full flex-1 min-h-0">
-          <canvas id="carrom-canvas" class="rounded-[24px] shadow-[0_20px_42px_rgba(0,0,0,0.92)] touch-none max-w-full max-h-full aspect-square"></canvas>
+        <!-- Center Carrom Board -->
+        <div id="board-wrapper" class="relative mx-auto my-auto flex items-center justify-center w-full flex-1 min-h-0 py-1">
+          <canvas id="carrom-canvas" class="rounded-[24px] shadow-[0_18px_38px_rgba(0,0,0,0.88)] touch-none max-w-full max-h-full aspect-square"></canvas>
           <div id="chat-bubble" class="hidden absolute top-2 left-4 bg-gradient-to-b from-white to-amber-50 text-gray-900 font-extrabold text-xs px-3.5 py-1.5 rounded-2xl shadow-xl border-2 border-amber-400 animate-bounce z-30"></div>
         </div>
 
-        <div class="w-full max-w-[320px] mx-auto my-1.5 z-20 shrink-0">
-          <div id="striker-slider-track" class="relative h-8 rounded-full bg-gradient-to-b from-[#3b1c0c] via-[#5c2f16] to-[#3b1c0c] border-2 border-amber-500/60 shadow-[inset_0_3px_8px_rgba(0,0,0,0.8)] flex items-center px-1 cursor-pointer touch-none">
-            <div id="striker-slider-knob" class="w-7 h-7 rounded-full bg-gradient-to-tr from-[#ff2e4c] via-[#ff9f1a] to-[#fff5c0] border-2 border-white shadow-[0_0_10px_rgba(255,159,26,0.85)] flex items-center justify-center pointer-events-none transition-transform duration-75" style="transform: translateX(0px);">
-              <div class="w-3.5 h-3.5 rounded-full bg-slate-900 border border-amber-200 flex items-center justify-center">
-                <div class="w-1.5 h-1.5 rounded-full bg-amber-400"></div>
+        <!-- Bottom Striker Position Track & Controls -->
+        <div class="w-full max-w-md mx-auto flex flex-col items-center space-y-2 z-20 shrink-0">
+          <div id="striker-slider-track" class="relative w-[82%] max-w-[330px] h-7 rounded-full bg-gradient-to-b from-[#6e3b1e] via-[#8c4d27] to-[#4d250f] border-2 border-[#a86236] shadow-[inset_0_3px_7px_rgba(0,0,0,0.75)] flex items-center px-1 cursor-pointer touch-none">
+            <div id="striker-slider-knob" class="w-6 h-6 rounded-full bg-gradient-to-tr from-[#ff2e4c] via-[#ff9f1a] to-[#fff5c0] border-2 border-white shadow-[0_0_8px_rgba(255,159,26,0.85)] flex items-center justify-center pointer-events-none transition-transform duration-75" style="transform: translateX(0px);">
+              <div class="w-3 h-3 rounded-full bg-slate-900 border border-amber-200 flex items-center justify-center">
+                <div class="w-1 h-1 rounded-full bg-amber-400"></div>
               </div>
             </div>
           </div>
-        </div>
 
-        <div class="w-full max-w-xl mx-auto flex items-center justify-between z-20 pt-1 shrink-0 gap-2">
-          <button id="btn-game-chat" type="button" class="w-12 h-12 rounded-full bg-gradient-to-b from-[#fff0b3] via-[#f6b93b] to-[#d97706] border-2 border-white shadow-[0_0_16px_rgba(246,185,59,0.65)] flex items-center justify-center text-[#4a2305] font-black text-lg active:scale-90 transition shrink-0">
-            💬
-          </button>
+          <div class="w-full flex items-center justify-between px-1 gap-2">
+            <button id="btn-game-chat" type="button" class="w-12 h-12 rounded-full bg-gradient-to-b from-[#fff0b3] via-[#f6b93b] to-[#d97706] border-2 border-[#fff3b0] shadow-[0_0_14px_rgba(246,185,59,0.65)] flex items-center justify-center text-[#4a2305] font-black text-base active:scale-90 transition shrink-0">
+              •••
+            </button>
 
-          <div id="turn-status-pill" class="bg-black/85 text-white text-xs font-bold px-4 py-2 rounded-full border border-white/15 shadow-lg text-center truncate">
-            Preparing match...
+            <div id="turn-status-pill" class="bg-black/85 text-white text-xs font-bold px-4 py-2 rounded-full border border-white/15 shadow-lg text-center truncate">
+              You go first, it's your turn
+            </div>
+
+            <button id="btn-game-menu" type="button" class="w-12 h-12 rounded-full bg-gradient-to-b from-[#fff0b3] via-[#f6b93b] to-[#d97706] border-2 border-[#fff3b0] shadow-[0_0_14px_rgba(246,185,59,0.65)] flex items-center justify-center text-[#4a2305] font-black text-xl active:scale-90 transition shrink-0">
+              ≡
+            </button>
           </div>
-
-          <button id="btn-game-menu" type="button" class="w-12 h-12 rounded-full bg-gradient-to-b from-[#fff0b3] via-[#f6b93b] to-[#d97706] border-2 border-white shadow-[0_0_16px_rgba(246,185,59,0.65)] flex items-center justify-center text-[#4a2305] font-black text-xl active:scale-90 transition shrink-0">
-            ≡
-          </button>
         </div>
 
-        <div id="chat-drawer" class="hidden absolute bottom-16 left-3 bg-[#3d1e0d]/95 backdrop-blur-md border-2 border-amber-400 rounded-2xl p-2.5 grid grid-cols-2 gap-1.5 z-30 shadow-2xl">
+        <div id="chat-drawer" class="hidden absolute bottom-20 left-3 bg-[#3d1e0d]/95 backdrop-blur-md border-2 border-amber-400 rounded-2xl p-2.5 grid grid-cols-2 gap-1.5 z-30 shadow-2xl">
           ${["Well played!", "Nice shot! 🔥", "Oops! 😅", "Good luck!", "Cover Queen! 👑", "Thanks! 🙌"]
             .map(
               (msg) =>
