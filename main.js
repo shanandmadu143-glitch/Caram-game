@@ -1,4 +1,4 @@
-import { db, ref, get } from "./firebase.js";
+import { db, ref, onValue } from "./firebase.js";
 import { AuthService, buildDefaultAvatarSvg } from "./auth.js";
 import { MatchmakingService } from "./matchmaking.js";
 import {
@@ -31,6 +31,7 @@ class CarromApp {
     this.invites = [];
     this.settledMatchKeys = new Set();
     this.aiTurnTimer = null;
+    this.friendsUnsub = null;
 
     this.m = null;
     this.animId = null;
@@ -60,7 +61,9 @@ class CarromApp {
         MatchmakingService.subscribeInvites(p.uid, (list) => {
           this.invites = list;
           this.updateInviteBadges();
-          if (this.currentTab === "friends" && !this.m) this.navigate("friends");
+          if (this.currentTab === "friends" && !this.m) {
+            this.renderLiveFriendsList();
+          }
         });
       } else {
         MatchmakingService.detachInvitesListener();
@@ -99,6 +102,101 @@ class CarromApp {
       badge.textContent = String(count);
       badge.classList.toggle("hidden", count === 0);
     }
+  }
+
+  detachFriendsListener() {
+    if (this.friendsUnsub) {
+      this.friendsUnsub();
+      this.friendsUnsub = null;
+    }
+  }
+
+  renderLiveFriendsList() {
+    const profile = AuthService.profile;
+    const viewport = document.getElementById("main-viewport");
+    if (!profile || !viewport || this.currentTab !== "friends") return;
+
+    this.detachFriendsListener();
+
+    let latestPublic = {};
+    let latestUsers = {};
+
+    const paint = () => {
+      if (this.currentTab !== "friends" || !AuthService.profile) return;
+      const myUid = AuthService.profile.uid;
+      const mergedMap = new Map();
+
+      Object.entries(latestPublic || {}).forEach(([uid, u]) => {
+        if (uid !== myUid && u && typeof u === "object") {
+          mergedMap.set(uid, {
+            uid,
+            name: u.name || `Player_${uid.slice(0, 4)}`,
+            handle: u.handle || "",
+            level: Number(u.level || 1),
+            avatarSvg: u.avatarSvg || "",
+            avatarFrame: u.avatarFrame || "frame-default",
+            online: Boolean(u.online),
+            lastSeen: Number(u.lastSeen || 0)
+          });
+        }
+      });
+
+      Object.entries(latestUsers || {}).forEach(([uid, u]) => {
+        if (uid !== myUid && u && typeof u === "object") {
+          const existing = mergedMap.get(uid) || {};
+          mergedMap.set(uid, {
+            uid,
+            name: u.name || existing.name || `Player_${uid.slice(0, 4)}`,
+            handle: u.handle || existing.handle || "",
+            level: Number(u.level || existing.level || 1),
+            avatarSvg: u.avatarSvg || existing.avatarSvg || "",
+            avatarFrame: u.avatarFrame || existing.avatarFrame || "frame-default",
+            online: typeof u.online === "boolean" ? u.online : Boolean(existing.online),
+            lastSeen: Math.max(Number(u.lastSeen || 0), Number(existing.lastSeen || 0))
+          });
+        }
+      });
+
+      UI.renderFriendsScreen(viewport, {
+        allUsers: Array.from(mergedMap.values()),
+        invites: this.invites,
+        onInviteUser: (targetUid) => this.handleInviteUser(targetUid),
+        onAcceptInvite: (inv) => this.handleAcceptInvite(inv),
+        onDeclineInvite: async (inv) => {
+          await MatchmakingService.declineFriendInvite(myUid, inv);
+          UI.showToast("Invite declined.");
+        }
+      });
+    };
+
+    paint();
+
+    const unsubPublic = onValue(
+      ref(db, "publicProfiles"),
+      (snap) => {
+        latestPublic = snap.exists() ? snap.val() : {};
+        paint();
+      },
+      () => paint()
+    );
+
+    const unsubUsers = onValue(
+      ref(db, "users"),
+      (snap) => {
+        latestUsers = snap.exists() ? snap.val() : {};
+        paint();
+      },
+      () => paint()
+    );
+
+    this.friendsUnsub = () => {
+      try {
+        unsubPublic();
+      } catch (_) {}
+      try {
+        unsubUsers();
+      } catch (_) {}
+    };
   }
 
   bindGlobalNav() {
@@ -155,6 +253,7 @@ class CarromApp {
   }
 
   showAuthView() {
+    this.detachFriendsListener();
     const viewport = document.getElementById("main-viewport");
     UI.renderAuthScreen(viewport, {
       onLogin: async (email, pass) => {
@@ -201,6 +300,10 @@ class CarromApp {
     }
 
     this.teardownMatch();
+    if (tab !== "friends") {
+      this.detachFriendsListener();
+    }
+
     this.showChrome(true);
     this.setActiveTab(tab);
     UI.updateTopbar(profile);
@@ -228,56 +331,7 @@ class CarromApp {
     }
 
     if (tab === "friends") {
-      const [usersSnap, publicSnap] = await Promise.all([
-        get(ref(db, "users")).catch(() => null),
-        get(ref(db, "publicProfiles")).catch(() => null)
-      ]);
-
-      const mergedMap = new Map();
-
-      if (publicSnap && publicSnap.exists()) {
-        Object.entries(publicSnap.val()).forEach(([uid, u]) => {
-          if (uid !== profile.uid && u && u.name) {
-            mergedMap.set(uid, {
-              uid,
-              name: u.name,
-              handle: u.handle || "",
-              level: Number(u.level || 1),
-              avatarSvg: u.avatarSvg || "",
-              avatarFrame: u.avatarFrame || "frame-default",
-              online: Boolean(u.online)
-            });
-          }
-        });
-      }
-
-      if (usersSnap && usersSnap.exists()) {
-        Object.entries(usersSnap.val()).forEach(([uid, u]) => {
-          if (uid !== profile.uid && u && u.name) {
-            const existing = mergedMap.get(uid) || {};
-            mergedMap.set(uid, {
-              uid,
-              name: u.name || existing.name,
-              handle: u.handle || existing.handle || "",
-              level: Number(u.level || existing.level || 1),
-              avatarSvg: u.avatarSvg || existing.avatarSvg || "",
-              avatarFrame: u.avatarFrame || existing.avatarFrame || "frame-default",
-              online: Boolean(u.online || existing.online)
-            });
-          }
-        });
-      }
-
-      UI.renderFriendsScreen(viewport, {
-        allUsers: Array.from(mergedMap.values()),
-        invites: this.invites,
-        onInviteUser: (targetUid) => this.handleInviteUser(targetUid),
-        onAcceptInvite: (inv) => this.handleAcceptInvite(inv),
-        onDeclineInvite: async (inv) => {
-          await MatchmakingService.declineFriendInvite(profile.uid, inv);
-          UI.showToast("Invite declined.");
-        }
-      });
+      this.renderLiveFriendsList();
       return;
     }
 
@@ -519,6 +573,7 @@ class CarromApp {
 
   async enterMultiplayerRoom(roomId, role, initialRoomData, isBotMatch = false) {
     this.teardownMatch();
+    this.detachFriendsListener();
     this.showChrome(false);
 
     const viewport = document.getElementById("main-viewport");
