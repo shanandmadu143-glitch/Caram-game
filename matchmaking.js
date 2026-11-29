@@ -75,10 +75,16 @@ class MatchmakingManager {
       queenState: {
         pocketedBy: null,
         needsCover: false,
-        covered: false
+        covered: false,
+        coverWindowShots: 0
+      },
+      penaltyState: {
+        p1: 0,
+        p2: 0
       },
       discs: initialDiscs,
       shot: null,
+      chat: null,
       lastResolvedBy: null,
       winnerUid: null,
       winnerRole: null,
@@ -100,13 +106,6 @@ class MatchmakingManager {
     }
   }
 
-  /**
-   * Real-time Quick Matchmaking:
-   * - Registers `matchmaking/{queueKey}/{uidA}` with `onDisconnect().remove()`
-   * - Scans for an open human opponent `uidB` and claims via transaction
-   * - Creates `/rooms/{roomId}` with `turn: "p1"`, `p1Uid: uidA`, `p2Uid: uidB`, `status: "playing"`
-   * - Writes `roomId` to both `matchmaking/{queueKey}/{uidA}/roomId` and `matchmaking/{queueKey}/{uidB}/roomId`
-   */
   async findQuickMatch({ myProfile, stage, mode, onStatus }) {
     this.cancelled = false;
     const queueKey = `${mode.toLowerCase().replace(/\s+/g, "_")}_${stage.id}`;
@@ -145,7 +144,6 @@ class MatchmakingManager {
         resolve(result);
       };
 
-      // Listen on own queue entry so Player B immediately enters when Player A writes roomId
       const onMyEntryChange = async (snap) => {
         if (settled || this.cancelled) return;
         const val = snap.val();
@@ -163,7 +161,6 @@ class MatchmakingManager {
       this.activeQueueCb = onMyEntryChange;
       onValue(myQueueRef, onMyEntryChange);
 
-      // Scan queue for waiting opponent uidB
       const tryPairOpponent = async () => {
         if (settled || this.cancelled) return;
         try {
@@ -183,11 +180,10 @@ class MatchmakingManager {
 
           if (candidates.length === 0) return;
 
-          // Deterministic tie-breaker: smaller uid initiates pairing to prevent dual room creation
           candidates.sort((a, b) => a.uid.localeCompare(b.uid));
           const opponent = candidates[0];
           if (uidA.localeCompare(opponent.uid) > 0) {
-            return; // Let opponent initiate transaction so there's zero race condition
+            return;
           }
 
           const oppRef = ref(db, `matchmaking/${queueKey}/${opponent.uid}`);
@@ -196,7 +192,7 @@ class MatchmakingManager {
 
           const txResult = await runTransaction(oppRef, (currentOpp) => {
             if (!currentOpp || currentOpp.roomId) {
-              return; // Abort: opponent already matched or left
+              return;
             }
             return {
               ...currentOpp,
@@ -234,9 +230,6 @@ class MatchmakingManager {
     });
   }
 
-  /**
-   * Create a Private Room with a 6-character code
-   */
   async createPrivateRoom({ myProfile, stage, mode }) {
     const roomCode = generateRoomCode();
     const newRoomRef = push(ref(db, "rooms"));
@@ -268,9 +261,11 @@ class MatchmakingManager {
       p2Meta: null,
       p1Score: 0,
       p2Score: 0,
-      queenState: { pocketedBy: null, needsCover: false, covered: false },
+      queenState: { pocketedBy: null, needsCover: false, covered: false, coverWindowShots: 0 },
+      penaltyState: { p1: 0, p2: 0 },
       discs: createInitialDiscs(mode || "Disc Pool", Number(stage?.puckCount || 6)),
       shot: null,
+      chat: null,
       lastResolvedBy: null,
       winnerUid: null,
       winnerRole: null,
@@ -285,9 +280,6 @@ class MatchmakingManager {
     return { roomId, roomCode, roomData: payload };
   }
 
-  /**
-   * Join an existing Private Room by 6-character code
-   */
   async joinPrivateRoom({ roomCode, myProfile }) {
     const cleanCode = String(roomCode || "").trim().toUpperCase();
     if (cleanCode.length < 4) throw new Error("Enter a valid room code.");
@@ -333,9 +325,6 @@ class MatchmakingManager {
     };
   }
 
-  /**
-   * Send direct challenge invite to a friend (`invites/{targetUid}/{inviteId}`)
-   */
   async sendFriendChallenge({ fromProfile, targetUid, stage, mode = "Disc Pool" }) {
     const newRoomRef = push(ref(db, "rooms"));
     const roomId = newRoomRef.key;
@@ -365,9 +354,11 @@ class MatchmakingManager {
       p2Meta: null,
       p1Score: 0,
       p2Score: 0,
-      queenState: { pocketedBy: null, needsCover: false, covered: false },
+      queenState: { pocketedBy: null, needsCover: false, covered: false, coverWindowShots: 0 },
+      penaltyState: { p1: 0, p2: 0 },
       discs: createInitialDiscs(mode, Number(stage?.puckCount || 6)),
       shot: null,
+      chat: null,
       lastResolvedBy: null,
       winnerUid: null,
       winnerRole: null,
@@ -479,6 +470,12 @@ class MatchmakingManager {
       shot: shotPayload,
       ts: Date.now()
     });
+  }
+
+  async publishChat(roomId, chatPayload) {
+    await update(ref(db, `rooms/${roomId}`), {
+      chat: chatPayload
+    }).catch(() => {});
   }
 
   async publishResolvedTurn(roomId, resolvedPayload) {
