@@ -35,6 +35,64 @@ export const AVATAR_FRAMES = [
   { id: "frame-mythic", name: "Astral Prism", icon: "✨" }
 ];
 
+const AI_FIRST_NAMES = [
+  "Kasun", "Kavindu", "Dilshan", " Tharindu", "Nimesh", "Sachith", "Ishara", "Roshan",
+  "Nadeesha", "Amaya", "Dinithi", "Shehani", "Malithi", "Hiruni", "Oshadi", "Tharushi",
+  "Aarav", "Rohan", "Kabir", "Vikram", "Ananya", "Meera", "Diya", "Zoya",
+  "Liam", "Noah", "Lucas", "Mateo", "Elena", "Chloe", "Sora", "Kenji"
+];
+
+const AI_SUFFIXES = [
+  "Pro", "Ace", "Striker", "King", "Queen", "Nova", "Blitz", "Spin",
+  "X", "99", "LK", "Club", "Dash", "Vibe", "Star", "Zen"
+];
+
+const recentlyUsedAiNames = new Set();
+
+export function generateUniqueAiName() {
+  for (let attempt = 0; attempt < 60; attempt++) {
+    const first = AI_FIRST_NAMES[Math.floor(Math.random() * AI_FIRST_NAMES.length)].trim();
+    const useSuffix = Math.random() < 0.72;
+    const suffix = AI_SUFFIXES[Math.floor(Math.random() * AI_SUFFIXES.length)];
+    const tag = Math.random() < 0.45 ? `${Math.floor(10 + Math.random() * 89)}` : "";
+    const candidate = useSuffix ? `${first}_${suffix}${tag}` : `${first}${tag || `_${Math.floor(100 + Math.random() * 899)}`}`;
+    if (!recentlyUsedAiNames.has(candidate)) {
+      recentlyUsedAiNames.add(candidate);
+      if (recentlyUsedAiNames.size > 40) {
+        const firstItem = recentlyUsedAiNames.values().next().value;
+        recentlyUsedAiNames.delete(firstItem);
+      }
+      return candidate;
+    }
+  }
+  const fallback = `Bot_${Date.now().toString().slice(-4)}_${Math.floor(10 + Math.random() * 89)}`;
+  recentlyUsedAiNames.add(fallback);
+  return fallback;
+}
+
+export function createAiOpponentProfile(stageLevelHint = 1) {
+  const name = generateUniqueAiName();
+  const frameObj = AVATAR_FRAMES[Math.floor(Math.random() * AVATAR_FRAMES.length)];
+  const strikerObj = STRIKERS[Math.floor(Math.random() * STRIKERS.length)];
+  const puckObj = PUCKS[Math.floor(Math.random() * PUCKS.length)];
+  const level = Math.max(1, Number(stageLevelHint || 1) + Math.floor(Math.random() * 5));
+
+  return {
+    uid: `ai_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    name,
+    handle: `${name.toLowerCase().replace(/[^a-z0-9]/g, "")}_ai`,
+    level,
+    rank: level >= 8 ? "Grandmaster" : level >= 4 ? "Guru" : "Challenger",
+    country: "LK",
+    avatarSvg: buildDefaultAvatarSvg(name),
+    avatarFrame: frameObj.id,
+    equippedStriker: strikerObj.id,
+    equippedPuck: puckObj.id,
+    online: true,
+    isBot: true
+  };
+}
+
 export function buildDefaultAvatarSvg(seed = "Player") {
   const hue = [...String(seed)].reduce((acc, ch) => acc + ch.charCodeAt(0), 0) % 360;
   return (
@@ -122,10 +180,14 @@ class AuthManager {
 
     if (snap.exists()) {
       const data = snap.val();
+      const handle =
+        data.handle ||
+        `${(data.name || defaultName).toLowerCase().replace(/[^a-z0-9]/g, "")}_${user.uid.slice(0, 5)}`;
+
       this.profile = {
         uid: user.uid,
         name: data.name || defaultName,
-        handle: data.handle || `${(data.name || defaultName).toLowerCase().replace(/[^a-z0-9]/g, "")}_${user.uid.slice(0, 5)}`,
+        handle,
         email: user.email || data.email || "",
         isGuest: Boolean(user.isAnonymous),
         country: data.country || "LK",
@@ -149,6 +211,7 @@ class AuthManager {
       await update(userRef, {
         online: true,
         name: this.profile.name,
+        handle: this.profile.handle,
         avatarFrame: this.profile.avatarFrame,
         level: this.profile.level
       }).catch(() => {});
@@ -194,6 +257,7 @@ class AuthManager {
       await linkWithCredential(this.user, cred);
       await this.updateProfile({
         name: cleanName,
+        handle: `${cleanName.toLowerCase().replace(/[^a-z0-9]/g, "")}_${this.user.uid.slice(0, 5)}`,
         isGuest: false,
         email,
         avatarSvg: buildDefaultAvatarSvg(cleanName)
@@ -304,6 +368,7 @@ class AuthManager {
     return {
       uid,
       name: d.name || "Opponent",
+      handle: d.handle || "",
       level: Number(d.level ?? 1),
       rank: d.rank || "Challenger",
       country: d.country || "LK",
