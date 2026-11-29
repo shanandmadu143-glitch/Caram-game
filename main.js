@@ -3,6 +3,7 @@ import { AuthService, buildDefaultAvatarSvg } from "./auth.js";
 import { MatchmakingService } from "./matchmaking.js";
 import {
   BOARD_CONFIG,
+  getPockets,
   findValidStrikerX,
   stepPhysicsFrame,
   resolveTurnOutcome
@@ -28,7 +29,10 @@ class CarromApp {
     this.currentTab = "lobby";
     this.selectedMode = "Disc Pool";
     this.invites = [];
+    this.friendIds = [];
+    this.friendRequests = [];
     this.settledMatchKeys = new Set();
+    this.aiTurnTimer = null;
     this.chests = [
       { id: 0, type: "Wooden", coins: 750, color: "from-[#c58940] to-[#7a491d]", opened: false },
       { id: 1, type: "Silver", coins: 1500, color: "from-[#dcdde1] to-[#7f8fa6]", opened: false },
@@ -65,8 +69,19 @@ class CarromApp {
           this.invites = list;
           this.updateInviteBadges();
         });
+        MatchmakingService.subscribeFriends(p.uid, (ids) => {
+          this.friendIds = ids;
+          if (this.currentTab === "friends" && !this.m) this.navigate("friends");
+        });
+        MatchmakingService.subscribeFriendRequests(p.uid, (reqs) => {
+          this.friendRequests = reqs;
+          this.updateInviteBadges();
+          if (this.currentTab === "friends" && !this.m) this.navigate("friends");
+        });
       } else {
         MatchmakingService.detachInvitesListener();
+        MatchmakingService.detachFriendsListener();
+        MatchmakingService.detachRequestsListener();
       }
     });
 
@@ -94,7 +109,7 @@ class CarromApp {
   }
 
   updateInviteBadges() {
-    const count = this.invites.length;
+    const count = (this.invites?.length || 0) + (this.friendRequests?.length || 0);
     const dot = document.getElementById("topbar-invite-dot");
     const badge = document.getElementById("friends-badge-count");
     if (dot) dot.classList.toggle("hidden", count === 0);
@@ -247,14 +262,20 @@ class CarromApp {
     }
 
     if (tab === "friends") {
-      const usersSnap = await get(ref(db, "users")).catch(() => null);
-      const onlinePlayers = [];
+      const [usersSnap, friendsSnap, reqsSnap] = await Promise.all([
+        get(ref(db, "users")).catch(() => null),
+        get(ref(db, `friends/${profile.uid}`)).catch(() => null),
+        get(ref(db, `friendRequests/${profile.uid}`)).catch(() => null)
+      ]);
+
+      const allUsers = [];
       if (usersSnap && usersSnap.exists()) {
         Object.entries(usersSnap.val()).forEach(([uid, u]) => {
           if (uid !== profile.uid && u && u.name) {
-            onlinePlayers.push({
+            allUsers.push({
               uid,
               name: u.name,
+              handle: u.handle || "",
               level: Number(u.level || 1),
               avatarSvg: u.avatarSvg || "",
               avatarFrame: u.avatarFrame || "frame-default",
@@ -264,11 +285,39 @@ class CarromApp {
         });
       }
 
+      if (friendsSnap && friendsSnap.exists()) {
+        this.friendIds = Object.keys(friendsSnap.val()).filter((k) => Boolean(friendsSnap.val()[k]));
+      }
+      if (reqsSnap && reqsSnap.exists()) {
+        this.friendRequests = Object.values(reqsSnap.val());
+      }
+
       UI.renderFriendsScreen(viewport, {
-        onlinePlayers,
+        allUsers,
+        friendIds: this.friendIds,
+        friendRequests: this.friendRequests,
         invites: this.invites,
         onCreateRoom: () => this.handleCreatePrivateRoom(),
         onJoinRoom: (code) => this.handleJoinPrivateRoom(code),
+        onSendFriendRequest: async (targetUid) => {
+          await MatchmakingService.sendFriendRequest(profile, targetUid);
+          UI.showToast("Friend request sent!");
+        },
+        onAcceptFriendRequest: async (fromUid) => {
+          await MatchmakingService.acceptFriendRequest(profile.uid, fromUid);
+          UI.showToast("Friend request accepted!");
+          this.navigate("friends");
+        },
+        onDeclineFriendRequest: async (fromUid) => {
+          await MatchmakingService.declineFriendRequest(profile.uid, fromUid);
+          UI.showToast("Friend request declined.");
+          this.navigate("friends");
+        },
+        onRemoveFriend: async (friendUid) => {
+          await MatchmakingService.removeFriend(profile.uid, friendUid);
+          UI.showToast("Friend removed.");
+          this.navigate("friends");
+        },
         onChallengeUser: (targetUid) => this.handleChallengeFriend(targetUid),
         onAcceptInvite: (inv) => this.handleAcceptInvite(inv),
         onDeclineInvite: (invId) => MatchmakingService.declineFriendInvite(profile.uid, invId)
@@ -353,6 +402,7 @@ class CarromApp {
       }
       await AuthService.updateProfile({
         name: val,
+        handle: `${val.toLowerCase().replace(/[^a-z0-9]/g, "")}_${AuthService.profile.uid.slice(0, 5)}`,
         avatarSvg: buildDefaultAvatarSvg(val)
       });
       UI.closeModal();
@@ -398,6 +448,7 @@ class CarromApp {
           myProfile: profile,
           stage,
           mode,
+          fallbackDelayMs: 5500,
           onStatus: (txt) => {
             const el = document.getElementById("mm-status-text");
             if (el) el.textContent = txt;
@@ -408,7 +459,7 @@ class CarromApp {
         await AuthService.updateProfile({
           coins: Math.max(0, Number(profile.coins || 0) - Number(stage.entry || 0))
         });
-        await this.enterMultiplayerRoom(match.roomId, match.role, match.roomData);
+        await this.enterMultiplayerRoom(match.roomId, match.role, match.roomData, match.isBotMatch);
       } catch (err) {
         UI.closeModal();
         UI.showToast(err.message || "Matchmaking failed.");
@@ -445,7 +496,7 @@ class CarromApp {
           await AuthService.updateProfile({
             coins: Math.max(0, Number(profile.coins || 0) - Number(stage.entry || 0))
           });
-          await this.enterMultiplayerRoom(roomId, "p1", updatedRoom);
+          await this.enterMultiplayerRoom(roomId, "p1", updatedRoom, false);
         }
       });
     });
@@ -461,7 +512,7 @@ class CarromApp {
       await AuthService.updateProfile({
         coins: Math.max(0, Number(profile.coins || 0) - Number(roomData.entryFee || 200))
       });
-      await this.enterMultiplayerRoom(roomId, role, roomData);
+      await this.enterMultiplayerRoom(roomId, role, roomData, false);
     } catch (err) {
       UI.showToast(err.message || "Unable to join room.");
     }
@@ -496,7 +547,7 @@ class CarromApp {
           await AuthService.updateProfile({
             coins: Math.max(0, Number(profile.coins || 0) - Number(stage.entry || 0))
           });
-          await this.enterMultiplayerRoom(roomId, "p1", updatedRoom);
+          await this.enterMultiplayerRoom(roomId, "p1", updatedRoom, false);
         }
       });
     });
@@ -516,17 +567,21 @@ class CarromApp {
       await AuthService.updateProfile({
         coins: Math.max(0, Number(profile.coins || 0) - Number(invite.entryFee || 0))
       });
-      await this.enterMultiplayerRoom(roomId, role, roomData);
+      await this.enterMultiplayerRoom(roomId, role, roomData, false);
     } catch (err) {
       UI.showToast(err.message || "Could not accept invite.");
     }
   }
 
   // =========================================================================
-  // REAL-TIME AUTHORITATIVE MULTIPLAYER ENGINE (`p1` vs `p2`)
+  // REAL-TIME MULTIPLAYER & AI FALLBACK ENGINE
   // =========================================================================
 
   teardownMatch() {
+    if (this.aiTurnTimer) {
+      clearTimeout(this.aiTurnTimer);
+      this.aiTurnTimer = null;
+    }
     if (this.animId) {
       cancelAnimationFrame(this.animId);
       this.animId = null;
@@ -550,16 +605,17 @@ class CarromApp {
     this.chatBubbleTimer = setTimeout(() => bubble.classList.add("hidden"), 2400);
   }
 
-  async enterMultiplayerRoom(roomId, role, initialRoomData) {
+  async enterMultiplayerRoom(roomId, role, initialRoomData, isBotMatch = false) {
     this.teardownMatch();
     this.showChrome(false);
 
     const viewport = document.getElementById("main-viewport");
     const myProfile = AuthService.profile;
+    const botMode = Boolean(isBotMatch || initialRoomData.isBotMatch);
 
     const oppUid = role === "p1" ? initialRoomData.p2Uid : initialRoomData.p1Uid;
     let oppMeta = role === "p1" ? initialRoomData.p2Meta : initialRoomData.p1Meta;
-    if (oppUid) {
+    if (!botMode && oppUid) {
       const liveOpp = await AuthService.fetchUserPublicProfile(oppUid);
       if (liveOpp) oppMeta = { ...oppMeta, ...liveOpp };
     }
@@ -598,6 +654,7 @@ class CarromApp {
       roomId,
       role,
       flipBoard: role === "p2",
+      isBotMatch: botMode,
       mode: initialRoomData.mode || "Disc Pool",
       puckCount: Number(initialRoomData.puckCount || 6),
       prizeCoins: Number(initialRoomData.prizeCoins || 400),
@@ -641,63 +698,65 @@ class CarromApp {
       renderer
     };
 
+    if (botMode) {
+      UI.showToast(`Matched with ${oppMeta?.name || "AI Striker"}!`);
+    }
+
     this.prepareTurnStriker(this.m.turn);
     this.updateMatchHud();
     this.bindGameControls();
 
-    MatchmakingService.subscribeRoom(roomId, (room) => {
-      if (!this.m) return;
+    if (!botMode) {
+      MatchmakingService.subscribeRoom(roomId, (room) => {
+        if (!this.m) return;
 
-      // Sync quick chat messages between p1 and p2
-      if (room.chat && room.chat.ts && room.chat.ts > this.m.lastChatTs) {
-        this.m.lastChatTs = room.chat.ts;
-        const senderLabel = room.chat.by === this.m.role ? "You" : (this.m.oppMeta?.name || "Opponent");
-        this.showChatBubble(`${senderLabel}: ${room.chat.text}`);
-      }
+        if (room.chat && room.chat.ts && room.chat.ts > this.m.lastChatTs) {
+          this.m.lastChatTs = room.chat.ts;
+          const senderLabel = room.chat.by === this.m.role ? "You" : (this.m.oppMeta?.name || "Opponent");
+          this.showChatBubble(`${senderLabel}: ${room.chat.text}`);
+        }
 
-      if (this.m.settled) return;
+        if (this.m.settled) return;
 
-      // 1. Remote shot animation
-      if (room.shot && room.shot.by !== this.m.role && room.shot.ts !== this.m.lastShotTs) {
-        this.m.lastShotTs = room.shot.ts;
-        this.m.isMoving = true;
-        this.m.isAiming = false;
-        this.m.striker = {
-          x: Number(room.shot.sx),
-          y: Number(room.shot.sy),
-          vx: Number(room.shot.svx),
-          vy: Number(room.shot.svy),
-          active: true
-        };
-        this.m.renderer.spawnEffect(this.m.striker.x, this.m.striker.y, "#ff4757", 8);
-        SFX.play("strike");
-        return;
-      }
+        if (room.shot && room.shot.by !== this.m.role && room.shot.ts !== this.m.lastShotTs) {
+          this.m.lastShotTs = room.shot.ts;
+          this.m.isMoving = true;
+          this.m.isAiming = false;
+          this.m.striker = {
+            x: Number(room.shot.sx),
+            y: Number(room.shot.sy),
+            vx: Number(room.shot.svx),
+            vy: Number(room.shot.svy),
+            active: true
+          };
+          this.m.renderer.spawnEffect(this.m.striker.x, this.m.striker.y, "#ff4757", 8);
+          SFX.play("strike");
+          return;
+        }
 
-      // 2. Authoritative board resolution
-      if (!room.shot && room.ts && room.ts > this.m.lastResolvedTs && room.lastResolvedBy) {
-        this.m.lastResolvedTs = room.ts;
-        this.m.isMoving = false;
-        this.m.discs = (room.discs || []).map((d) => ({ ...d, vx: 0, vy: 0 }));
-        this.m.p1Score = Number(room.p1Score || 0);
-        this.m.p2Score = Number(room.p2Score || 0);
-        this.m.queenState = room.queenState || {
-          pocketedBy: null,
-          needsCover: false,
-          covered: false,
-          coverWindowShots: 0
-        };
-        this.m.penaltyState = room.penaltyState || { p1: 0, p2: 0 };
-        this.m.turn = room.turn;
-        this.prepareTurnStriker(room.turn);
-        this.updateMatchHud();
-      }
+        if (!room.shot && room.ts && room.ts > this.m.lastResolvedTs && room.lastResolvedBy) {
+          this.m.lastResolvedTs = room.ts;
+          this.m.isMoving = false;
+          this.m.discs = (room.discs || []).map((d) => ({ ...d, vx: 0, vy: 0 }));
+          this.m.p1Score = Number(room.p1Score || 0);
+          this.m.p2Score = Number(room.p2Score || 0);
+          this.m.queenState = room.queenState || {
+            pocketedBy: null,
+            needsCover: false,
+            covered: false,
+            coverWindowShots: 0
+          };
+          this.m.penaltyState = room.penaltyState || { p1: 0, p2: 0 };
+          this.m.turn = room.turn;
+          this.prepareTurnStriker(room.turn);
+          this.updateMatchHud();
+        }
 
-      // 3. Match finished
-      if (room.status === "finished" && !this.m.settled) {
-        this.handleMatchFinished(room);
-      }
-    });
+        if (room.status === "finished" && !this.m.settled) {
+          this.handleMatchFinished(room);
+        }
+      });
+    }
 
     const loop = () => {
       if (!this.m || this.m.settled) return;
@@ -710,6 +769,11 @@ class CarromApp {
   prepareTurnStriker(turnRole) {
     const m = this.m;
     if (!m) return;
+    if (this.aiTurnTimer) {
+      clearTimeout(this.aiTurnTimer);
+      this.aiTurnTimer = null;
+    }
+
     m.turn = turnRole;
     m.isAiming = false;
     m.draggingSlider = false;
@@ -730,6 +794,72 @@ class CarromApp {
       active: true
     };
     this.syncSliderUI();
+
+    if (m.isBotMatch && turnRole === "p2" && !m.settled) {
+      this.aiTurnTimer = setTimeout(() => {
+        this.aiTakeTurn();
+      }, 900);
+    }
+  }
+
+  aiTakeTurn() {
+    const m = this.m;
+    if (!m || !m.isBotMatch || m.turn !== "p2" || m.isMoving || m.settled) return;
+
+    const baseY = BOARD_CONFIG.p2BaselineY;
+    const activeDiscs = m.discs.filter((d) => d.active);
+    const pockets = getPockets();
+
+    // Choose target disc (prioritize uncovered Queen if AI pocketed it, otherwise p2 pucks or any disc)
+    let targets = activeDiscs.filter((d) => d.owner === "p2");
+    if (m.queenState?.needsCover && m.queenState?.pocketedBy === "p2") {
+      targets = activeDiscs.filter((d) => d.owner !== "queen");
+    } else if (m.mode !== "Disc Pool" && !m.queenState?.pocketedBy && Math.random() < 0.25) {
+      const q = activeDiscs.find((d) => d.owner === "queen");
+      if (q) targets = [q];
+    }
+    if (targets.length === 0) targets = activeDiscs;
+
+    const target = targets[Math.floor(Math.random() * targets.length)];
+
+    // Pick nearest pocket to target and aim slightly behind target along pocket line
+    let bestPocket = pockets[0];
+    let bestPocketDist = Infinity;
+    for (const pk of pockets) {
+      const dist = Math.hypot(pk.x - target.x, pk.y - target.y);
+      if (dist < bestPocketDist) {
+        bestPocketDist = dist;
+        bestPocket = pk;
+      }
+    }
+
+    const dirX = target.x - bestPocket.x;
+    const dirY = target.y - bestPocket.y;
+    const dirLen = Math.hypot(dirX, dirY) || 1;
+    const ux = dirX / dirLen;
+    const uy = dirY / dirLen;
+
+    // Ideal striker position behind target
+    const idealX = target.x + ux * 42 + (Math.random() - 0.5) * 28;
+    const sx = findValidStrikerX(idealX, baseY, m.discs);
+    m.striker.x = sx;
+    m.striker.y = baseY;
+    this.syncSliderUI();
+
+    const aimX = target.x + ux * (BOARD_CONFIG.puckRadius * 0.45) + (Math.random() - 0.5) * 5;
+    const aimY = target.y + uy * (BOARD_CONFIG.puckRadius * 0.45) + (Math.random() - 0.5) * 5;
+
+    const dx = aimX - sx;
+    const dy = aimY - baseY;
+    const angle = Math.atan2(dy, dx);
+    const speedRatio = 0.58 + Math.random() * 0.32;
+    const speed = Math.min(BOARD_CONFIG.maxStrikerSpeed * speedRatio, BOARD_CONFIG.maxStrikerSpeed);
+
+    m.striker.vx = Number((Math.cos(angle) * speed).toFixed(4));
+    m.striker.vy = Number((Math.sin(angle) * speed).toFixed(4));
+    m.isMoving = true;
+    m.renderer.spawnEffect(sx, baseY, "#ffa502", 8);
+    SFX.play("strike");
   }
 
   pointerToLogical(e) {
@@ -835,14 +965,11 @@ class CarromApp {
         m.renderer.spawnEffect(sx, sy, "#ffa502", 8);
         SFX.play("strike");
 
-        await MatchmakingService.publishShot(m.roomId, {
-          sx,
-          sy,
-          svx,
-          svy,
-          by: m.role,
-          ts
-        });
+        await MatchmakingService.publishShot(
+          m.roomId,
+          { sx, sy, svx, svy, by: m.role, ts },
+          m.isBotMatch
+        );
       }
     };
 
@@ -872,11 +999,18 @@ class CarromApp {
         if (this.m) {
           this.m.lastChatTs = ts;
           this.showChatBubble(`You: ${msg}`);
-          await MatchmakingService.publishChat(this.m.roomId, {
-            text: msg,
-            by: this.m.role,
-            ts
-          });
+          await MatchmakingService.publishChat(
+            this.m.roomId,
+            { text: msg, by: this.m.role, ts },
+            this.m.isBotMatch
+          );
+          if (this.m.isBotMatch) {
+            setTimeout(() => {
+              if (this.m && !this.m.settled) {
+                this.showChatBubble(`${this.m.oppMeta?.name || "AI"}: Good game! 🎯`);
+              }
+            }, 900);
+          }
         }
       });
     });
@@ -894,7 +1028,7 @@ class CarromApp {
         UI.closeModal();
         if (this.m) {
           const oppUid = this.m.role === "p1" ? this.m.p2Uid : this.m.p1Uid;
-          await MatchmakingService.forfeitRoom(this.m.roomId, this.m.role, oppUid);
+          await MatchmakingService.forfeitRoom(this.m.roomId, this.m.role, oppUid, this.m.isBotMatch);
         }
         this.navigate("lobby");
       });
@@ -936,11 +1070,12 @@ class CarromApp {
       if (!anyMoving) {
         m.isMoving = false;
 
-        if (m.turn === m.role) {
+        const canResolveLocally = m.turn === m.role || (m.isBotMatch && m.turn === "p2");
+        if (canResolveLocally) {
           const outcome = resolveTurnOutcome({
             mode: m.mode,
             puckCount: m.puckCount,
-            turnRole: m.role,
+            turnRole: m.turn,
             discs: m.discs,
             queenState: m.queenState,
             penaltyState: m.penaltyState,
@@ -961,18 +1096,46 @@ class CarromApp {
           this.prepareTurnStriker(outcome.turn);
           this.updateMatchHud();
 
-          await MatchmakingService.publishResolvedTurn(m.roomId, {
-            discs: outcome.discs,
-            p1Score: outcome.p1Score,
-            p2Score: outcome.p2Score,
-            turn: outcome.turn,
-            queenState: outcome.queenState,
-            penaltyState: outcome.penaltyState,
-            status: outcome.status,
-            winnerRole: outcome.winnerRole,
-            winnerUid: outcome.winnerUid,
-            lastResolvedBy: m.role
-          });
+          if (outcome.status === "finished") {
+            await MatchmakingService.publishResolvedTurn(
+              m.roomId,
+              {
+                discs: outcome.discs,
+                p1Score: outcome.p1Score,
+                p2Score: outcome.p2Score,
+                turn: outcome.turn,
+                queenState: outcome.queenState,
+                penaltyState: outcome.penaltyState,
+                status: outcome.status,
+                winnerRole: outcome.winnerRole,
+                winnerUid: outcome.winnerUid,
+                lastResolvedBy: m.turn
+              },
+              m.isBotMatch
+            );
+            await this.handleMatchFinished({
+              status: "finished",
+              winnerRole: outcome.winnerRole,
+              winnerUid: outcome.winnerUid
+            });
+          } else {
+            await MatchmakingService.publishResolvedTurn(
+              m.roomId,
+              {
+                discs: outcome.discs,
+                p1Score: outcome.p1Score,
+                p2Score: outcome.p2Score,
+                turn: outcome.turn,
+                queenState: outcome.queenState,
+                penaltyState: outcome.penaltyState,
+                status: outcome.status,
+                winnerRole: outcome.winnerRole,
+                winnerUid: outcome.winnerUid,
+                lastResolvedBy: m.turn
+              },
+              m.isBotMatch
+            );
+          }
         }
       }
     }
@@ -1041,6 +1204,11 @@ class CarromApp {
     const m = this.m;
     if (!m || m.settled || room?.status !== "finished") return;
     m.settled = true;
+
+    if (this.aiTurnTimer) {
+      clearTimeout(this.aiTurnTimer);
+      this.aiTurnTimer = null;
+    }
 
     const matchKey = `${m.roomId}:${AuthService.profile?.uid || m.role}`;
     if (this.settledMatchKeys.has(matchKey)) return;
