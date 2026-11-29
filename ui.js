@@ -652,7 +652,6 @@ export const UI = {
             <span class="text-xs font-bold text-emerald-300">${friendsList.length} Friends • ${onlinePlayers.length} Online</span>
           </div>
 
-          <!-- Private Room Card -->
           <div class="wood-mini-card rounded-2xl p-3 space-y-2.5">
             <div class="text-xs font-extrabold text-amber-200">Play 1v1 with a Friend via Room Code</div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -668,7 +667,6 @@ export const UI = {
             </div>
           </div>
 
-          <!-- Incoming Match Challenges -->
           ${
             invites.length > 0
               ? `<div class="space-y-2">
@@ -696,7 +694,6 @@ export const UI = {
               : ""
           }
 
-          <!-- Incoming Friend Requests -->
           ${
             friendRequests.length > 0
               ? `<div class="space-y-2">
@@ -726,7 +723,6 @@ export const UI = {
               : ""
           }
 
-          <!-- Friends List -->
           <div class="space-y-2">
             <div class="text-xs font-extrabold text-amber-200 uppercase tracking-wider">My Friends (${friendsList.length})</div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -760,7 +756,6 @@ export const UI = {
             </div>
           </div>
 
-          <!-- Search & Discover Players -->
           <div class="space-y-2 pt-1">
             <div class="text-xs font-extrabold text-amber-200 uppercase tracking-wider">Discover & Search Players</div>
             <input id="friend-search-input" type="text" placeholder="Search by name or @handle..." class="w-full px-3 py-2 rounded-xl bg-black/45 border border-amber-400/40 text-xs text-white focus:outline-none" />
@@ -839,7 +834,10 @@ export const UI = {
     });
 
     viewport.querySelectorAll(".btn-decline-inv").forEach((btn) => {
-      btn.addEventListener("click", () => onDeclineInvite(btn.dataset.invId));
+      btn.addEventListener("click", () => {
+        const inv = invites.find((i) => i.inviteId === btn.dataset.invId);
+        if (inv) onDeclineInvite(inv);
+      });
     });
   },
 
