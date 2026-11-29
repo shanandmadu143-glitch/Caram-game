@@ -14,14 +14,14 @@ export const BOARD_CONFIG = {
   minBaselineX: 132,
   maxBaselineX: 468,
   maxPullDist: 115,
-  powerMultiplier: 0.24,
+  powerMultiplier: 0.25,
   maxStrikerSpeed: 28,
-  friction: 0.991, // Disc එක board එකේ පහළ කෙළවරට පැමිණ back shot එකක් ගැනීමට තරම් smooth වේගයක්
-  minSpeed: 0.04,
+  friction: 0.9928,
+  minSpeed: 0.035,
   restitution: 0.88,
   puckMass: 1.0,
-  strikerMass: 1.85,
-  discHitTransfer: 1.08 // Disc එක වැදි ඉත්තන් ගමන් කරන දුර සාමාන්‍ය මට්ටමක (වැඩිත් නැති, අඩුත් නැති) තබයි
+  strikerMass: 1.8,
+  discHitTransfer: 0.92
 };
 
 export const POCKETS = [
@@ -155,8 +155,8 @@ function resolveCircleCollision(a, massA, b, massB, hitScale = 1.0) {
   const ix = impulse * nx;
   const iy = impulse * ny;
 
-  a.vx -= (ix / massA) * 0.94;
-  a.vy -= (iy / massA) * 0.94;
+  a.vx -= (ix / massA) * 0.9;
+  a.vy -= (iy / massA) * 0.9;
   b.vx += (ix / massB) * hitScale;
   b.vy += (iy / massB) * hitScale;
 
@@ -174,7 +174,7 @@ function checkPocketed(obj) {
 
 export function stepPhysicsFrame({ striker, discs, turnRole, turnTracker, callbacks = {} }) {
   let anyMoving = false;
-  const subSteps = 2;
+  const subSteps = 4;
 
   for (let step = 0; step < subSteps; step++) {
     if (striker.active) {
@@ -271,7 +271,7 @@ export function stepPhysicsFrame({ striker, discs, turnRole, turnTracker, callba
           BOARD_CONFIG.puckMass,
           b,
           BOARD_CONFIG.puckMass,
-          BOARD_CONFIG.discHitTransfer
+          1.0
         );
         if (hit && hit.impact > 1.2 && callbacks.onCollision) {
           callbacks.onCollision(hit.x, hit.y);
@@ -307,6 +307,25 @@ export function stepPhysicsFrame({ striker, discs, turnRole, turnTracker, callba
   return { anyMoving };
 }
 
+function findSafeCenterSpot(discs, radius = BOARD_CONFIG.puckRadius) {
+  const cx = BOARD_CONFIG.size / 2;
+  const cy = BOARD_CONFIG.size / 2;
+  const isFree = (x, y) =>
+    !discs.some((d) => d.active && Math.hypot(x - d.x, y - d.y) < radius + d.r + 3);
+
+  if (isFree(cx, cy)) return { x: cx, y: cy };
+
+  for (let rStep = 6; rStep <= 120; rStep += 6) {
+    for (let i = 0; i < 16; i++) {
+      const a = (i * Math.PI * 2) / 16;
+      const nx = cx + Math.cos(a) * rStep;
+      const ny = cy + Math.sin(a) * rStep;
+      if (isFree(nx, ny)) return { x: nx, y: ny };
+    }
+  }
+  return { x: cx, y: cy };
+}
+
 export function resolveTurnOutcome({
   mode,
   puckCount,
@@ -325,9 +344,10 @@ export function resolveTurnOutcome({
   const returnQueenToCenter = () => {
     const q = nextDiscs.find((d) => d.owner === "queen");
     if (q) {
+      const spot = findSafeCenterSpot(nextDiscs, q.r);
       q.active = true;
-      q.x = BOARD_CONFIG.size / 2;
-      q.y = BOARD_CONFIG.size / 2;
+      q.x = spot.x;
+      q.y = spot.y;
       q.vx = 0;
       q.vy = 0;
     }
@@ -341,6 +361,16 @@ export function resolveTurnOutcome({
     }
     if (nextQueen.needsCover && nextQueen.pocketedBy === turnRole) {
       returnQueenToCenter();
+    }
+
+    const penaltyDisc = nextDiscs.find((d) => !d.active && d.owner === turnRole);
+    if (penaltyDisc) {
+      const spot = findSafeCenterSpot(nextDiscs, penaltyDisc.r);
+      penaltyDisc.active = true;
+      penaltyDisc.x = spot.x;
+      penaltyDisc.y = spot.y;
+      penaltyDisc.vx = 0;
+      penaltyDisc.vy = 0;
     }
 
     const p1Score = nextDiscs.filter((d) => !d.active && d.owner === "p1").length;
