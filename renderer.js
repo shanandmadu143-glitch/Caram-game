@@ -1,387 +1,308 @@
-import { BOARD_CONFIG, getPockets } from "./physics.js";
 import { STRIKERS, PUCKS } from "./auth.js";
+import { BOARD_CONFIG, getPockets } from "./physics.js";
 
 export class BoardRenderer {
   constructor(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
-    this.particles = [];
+    this.effects = [];
     this.floatingTexts = [];
-    this.tick = 0;
   }
 
-  fitToContainer(wrapper) {
-    if (!wrapper || !this.canvas) return;
-    const minSide = Math.min(wrapper.clientWidth - 8, wrapper.clientHeight - 8, 520);
-    if (minSide > 160) {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-      this.canvas.style.width = `${minSide}px`; this.canvas.style.height = `${minSide}px`;
-      this.canvas.width = Math.round(BOARD_CONFIG.size * dpr);
-      this.canvas.height = Math.round(BOARD_CONFIG.size * dpr);
-      this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
+  fitToContainer(containerEl) {
+    if (!this.canvas || !containerEl) return;
+    const rect = containerEl.getBoundingClientRect();
+    const side = Math.max(240, Math.floor(Math.min(rect.width - 12, rect.height - 12)));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    this.canvas.style.width = `${side}px`;
+    this.canvas.style.height = `${side}px`;
+    this.canvas.width = Math.floor(side * dpr);
+    this.canvas.height = Math.floor(side * dpr);
   }
 
-  spawnEffect(x, y, color, count = 8) {
+  spawnEffect(x, y, color = "#ffd32a", count = 8) {
     for (let i = 0; i < count; i++) {
-      const ang = (Math.PI * 2 * i) / count + Math.random() * 0.45;
-      const spd = 1.0 + Math.random() * 1.8;
-      this.particles.push({
+      const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+      const speed = 1.4 + Math.random() * 3.2;
+      this.effects.push({
         x,
         y,
-        vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd,
-        life: 1,
-        decay: 0.05 + Math.random() * 0.025,
-        radius: 2 + Math.random() * 2.2,
-        color
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        radius: 2.5 + Math.random() * 3,
+        color,
+        alpha: 1,
+        life: 24 + Math.floor(Math.random() * 10)
       });
     }
   }
 
-  spawnFloatingText(x, y, text, color = "#ffd32a") {
+  spawnFloatingText(x, y, text, color = "#ffffff") {
     this.floatingTexts.push({
       x,
       y,
       text,
       color,
-      life: 1,
-      vy: -0.85
+      alpha: 1,
+      life: 42
     });
   }
 
   updateEffects() {
-    this.tick += 1;
-    for (let i = this.particles.length - 1; i >= 0; i--) {
-      const pt = this.particles[i];
-      pt.x += pt.vx;
-      pt.y += pt.vy;
-      pt.vx *= 0.88;
-      pt.vy *= 0.88;
-      pt.life -= pt.decay;
-      if (pt.life <= 0) this.particles.splice(i, 1);
+    for (let i = this.effects.length - 1; i >= 0; i--) {
+      const p = this.effects[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vx *= 0.94;
+      p.vy *= 0.94;
+      p.life -= 1;
+      p.alpha = Math.max(0, p.life / 30);
+      if (p.life <= 0) this.effects.splice(i, 1);
     }
 
     for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
       const ft = this.floatingTexts[i];
-      ft.y += ft.vy;
-      ft.life -= 0.022;
+      ft.y -= 0.7;
+      ft.life -= 1;
+      ft.alpha = Math.max(0, ft.life / 42);
       if (ft.life <= 0) this.floatingTexts.splice(i, 1);
     }
   }
 
-  /**
-   * Renders the board in logical coordinates, rotating 180° around center when `flipBoard === true` (for `p2`)
-   */
-  render({ discs, striker, isAiming, aimStart, aimCurrent, flipBoard, myRole, p1StrikerId, p1PuckId }) {
+  render({
+    discs = [],
+    striker,
+    isAiming = false,
+    aimStart = null,
+    aimCurrent = null,
+    flipBoard = false,
+    myRole = "p1",
+    p1StrikerId = "redline",
+    p1PuckId = "candy"
+  }) {
+    if (!this.canvas || !this.ctx) return;
     const ctx = this.ctx;
-    if (!ctx) return;
-
-    const S = BOARD_CONFIG.size;
-    const F = BOARD_CONFIG.frameWidth;
-    const strikerTheme = STRIKERS.find((s) => s.id === p1StrikerId) || STRIKERS[0];
-    const puckTheme = PUCKS.find((p) => p.id === p1PuckId) || PUCKS[0];
+    const scale = this.canvas.width / BOARD_CONFIG.size;
 
     ctx.save();
-    ctx.clearRect(0, 0, S, S);
+    ctx.scale(scale, scale);
+
+    this.drawBoard(ctx);
 
     if (flipBoard) {
-      ctx.translate(S / 2, S / 2);
+      ctx.save();
+      ctx.translate(BOARD_CONFIG.size, BOARD_CONFIG.size);
       ctx.rotate(Math.PI);
-      ctx.translate(-S / 2, -S / 2);
     }
 
-    // Outer wooden frame
+    const puckTheme = PUCKS.find((p) => p.id === p1PuckId) || PUCKS[0];
+    for (const d of discs) {
+      if (!d.active) continue;
+      this.drawDisc(ctx, d, myRole, puckTheme);
+    }
+
+    if (striker && striker.active) {
+      const strikerTheme = STRIKERS.find((s) => s.id === p1StrikerId) || STRIKERS[0];
+      this.drawStriker(ctx, striker, strikerTheme);
+    }
+
+    if (isAiming && aimStart && aimCurrent && striker && striker.active) {
+      this.drawAimGuide(ctx, aimStart, aimCurrent);
+    }
+
+    for (const p of this.effects) {
+      ctx.save();
+      ctx.globalAlpha = p.alpha;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+      ctx.fillStyle = p.color;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    for (const ft of this.floatingTexts) {
+      ctx.save();
+      ctx.globalAlpha = ft.alpha;
+      ctx.font = "900 15px Fredoka, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#000000";
+      ctx.fillText(ft.text, ft.x + 1.5, ft.y + 1.5);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.restore();
+    }
+
+    if (flipBoard) {
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  drawBoard(ctx) {
+    const S = BOARD_CONFIG.size;
+    const min = BOARD_CONFIG.surfaceMin;
+    const max = BOARD_CONFIG.surfaceMax;
+    const cx = S / 2;
+    const cy = S / 2;
+
     const frameGrad = ctx.createLinearGradient(0, 0, S, S);
-    frameGrad.addColorStop(0, "#4d230d");
-    frameGrad.addColorStop(0.5, "#2d1306");
-    frameGrad.addColorStop(1, "#180802");
+    frameGrad.addColorStop(0, "#6e3210");
+    frameGrad.addColorStop(0.5, "#3d1906");
+    frameGrad.addColorStop(1, "#240d02");
     ctx.fillStyle = frameGrad;
     ctx.fillRect(0, 0, S, S);
 
-    ctx.strokeStyle = "rgba(255, 210, 155, 0.25)";
+    const surfGrad = ctx.createRadialGradient(cx, cy, 30, cx, cy, S * 0.55);
+    surfGrad.addColorStop(0, "#f5d79b");
+    surfGrad.addColorStop(0.75, "#e6be7a");
+    surfGrad.addColorStop(1, "#cfa059");
+    ctx.fillStyle = surfGrad;
+    ctx.fillRect(min, min, max - min, max - min);
+
+    ctx.strokeStyle = "#4a220b";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(min, min, max - min, max - min);
+
+    ctx.strokeStyle = "#7c3f1c";
     ctx.lineWidth = 2;
-    ctx.strokeRect(1, 1, S - 2, S - 2);
+    ctx.beginPath();
+    ctx.arc(cx, cy, 66, 0, Math.PI * 2);
+    ctx.stroke();
 
-    // Corner brass/amber bumpers
-    const bumperSize = 38;
-    [
-      [0, 0],
-      [S - bumperSize, 0],
-      [0, S - bumperSize],
-      [S - bumperSize, S - bumperSize]
-    ].forEach(([bx, by]) => {
-      const bGrad = ctx.createLinearGradient(bx, by, bx + bumperSize, by + bumperSize);
-      bGrad.addColorStop(0, "#ffb129");
-      bGrad.addColorStop(0.5, "#ff7b00");
-      bGrad.addColorStop(1, "#b84300");
-      ctx.fillStyle = bGrad;
-      ctx.fillRect(bx, by, bumperSize, bumperSize);
-    });
+    ctx.beginPath();
+    ctx.arc(cx, cy, 18, 0, Math.PI * 2);
+    ctx.strokeStyle = "#c0392b";
+    ctx.stroke();
 
-    // Playing surface wood
-    const woodGrad = ctx.createRadialGradient(S / 2, S / 2, 12, S / 2, S / 2, S * 0.72);
-    woodGrad.addColorStop(0, "#f5deb9");
-    woodGrad.addColorStop(0.62, "#e1ba8d");
-    woodGrad.addColorStop(1, "#bf8c5d");
-    ctx.fillStyle = woodGrad;
-    ctx.fillRect(F, F, S - F * 2, S - F * 2);
+    this.drawBaseline(ctx, BOARD_CONFIG.p1BaselineY);
+    this.drawBaseline(ctx, BOARD_CONFIG.p2BaselineY);
 
-    ctx.strokeStyle = "rgba(25, 10, 3, 0.5)";
-    ctx.lineWidth = 3.5;
-    ctx.strokeRect(F + 1, F + 1, S - F * 2 - 2, S - F * 2 - 2);
-
-    // Subtle wood grain
-    ctx.strokeStyle = "rgba(115, 65, 25, 0.08)";
-    ctx.lineWidth = 1;
-    for (let y = F + 4; y < S - F; y += 6) {
+    const pockets = getPockets();
+    for (const pk of pockets) {
       ctx.beginPath();
-      ctx.moveTo(F, y);
-      ctx.lineTo(S - F, y);
-      ctx.stroke();
-    }
+      ctx.arc(pk.x, pk.y, BOARD_CONFIG.pocketRadius + 3, 0, Math.PI * 2);
+      ctx.fillStyle = "#5c2b10";
+      ctx.fill();
 
-    // Corner pockets
-    getPockets().forEach((pk) => {
-      const pGrad = ctx.createRadialGradient(pk.x - 3, pk.y - 3, 2, pk.x, pk.y, BOARD_CONFIG.pocketRadius);
-      pGrad.addColorStop(0, "#2b2b2b");
-      pGrad.addColorStop(0.7, "#0c0c0c");
-      pGrad.addColorStop(1, "#000000");
       ctx.beginPath();
       ctx.arc(pk.x, pk.y, BOARD_CONFIG.pocketRadius, 0, Math.PI * 2);
-      ctx.fillStyle = pGrad;
+      ctx.fillStyle = "#110804";
       ctx.fill();
-      ctx.lineWidth = 2.5;
-      ctx.strokeStyle = "#5c2e12";
-      ctx.stroke();
-    });
+    }
+  }
 
-    // Center mandala rings
-    ctx.beginPath();
-    ctx.arc(S / 2, S / 2, 56, 0, Math.PI * 2);
-    ctx.strokeStyle = "#7a4422";
-    ctx.lineWidth = 1.6;
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.arc(S / 2, S / 2, 50, 0, Math.PI * 2);
-    ctx.strokeStyle = "rgba(192, 57, 43, 0.45)";
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-
+  drawBaseline(ctx, y) {
+    const x1 = BOARD_CONFIG.minBaselineX;
+    const x2 = BOARD_CONFIG.maxBaselineX;
     ctx.save();
-    ctx.translate(S / 2, S / 2);
-    ctx.strokeStyle = "rgba(122, 68, 34, 0.25)";
-    ctx.lineWidth = 1;
-    for (let i = 0; i < 8; i++) {
-      ctx.rotate(Math.PI / 4);
+    ctx.strokeStyle = "#6e3210";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(x1, y - 9);
+    ctx.lineTo(x2, y - 9);
+    ctx.moveTo(x1, y + 9);
+    ctx.lineTo(x2, y + 9);
+    ctx.stroke();
+
+    for (const bx of [x1, x2]) {
       ctx.beginPath();
-      ctx.moveTo(16, 0);
-      ctx.lineTo(48, 0);
+      ctx.arc(bx, y, 9, 0, Math.PI * 2);
+      ctx.fillStyle = "#c0392b";
+      ctx.fill();
+      ctx.strokeStyle = "#4a220b";
+      ctx.lineWidth = 2;
       ctx.stroke();
     }
     ctx.restore();
+  }
+
+  drawDisc(ctx, disc, myRole, puckTheme) {
+    const r = BOARD_CONFIG.puckRadius;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(disc.x, disc.y, r, 0, Math.PI * 2);
+
+    if (disc.owner === "queen") {
+      ctx.fillStyle = "#e52521";
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = "#fff380";
+      ctx.stroke();
+    } else if (disc.owner === myRole) {
+      const grad = ctx.createRadialGradient(disc.x - 3, disc.y - 3, 2, disc.x, disc.y, r);
+      grad.addColorStop(0, puckTheme.secondary);
+      grad.addColorStop(1, puckTheme.primary);
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#ffffff";
+      ctx.stroke();
+    } else {
+      const grad = ctx.createRadialGradient(disc.x - 3, disc.y - 3, 2, disc.x, disc.y, r);
+      grad.addColorStop(0, "#4b5563");
+      grad.addColorStop(1, "#0f172a");
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.stroke();
+    }
 
     ctx.beginPath();
-    ctx.arc(S / 2, S / 2, 16, 0, Math.PI * 2);
-    ctx.strokeStyle = "#c0392b";
-    ctx.lineWidth = 1.8;
+    ctx.arc(disc.x, disc.y, r * 0.42, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(255,255,255,0.45)";
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  drawStriker(ctx, striker, strikerTheme) {
+    const r = BOARD_CONFIG.strikerRadius;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(striker.x, striker.y, r, 0, Math.PI * 2);
+    const grad = ctx.createRadialGradient(striker.x - 4, striker.y - 4, 3, striker.x, striker.y, r);
+    grad.addColorStop(0, strikerTheme.color2);
+    grad.addColorStop(1, strikerTheme.color1);
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = "#ffffff";
     ctx.stroke();
 
-    // Baselines
-    const drawBaseline = (x1, y1, x2, y2, horizontal) => {
-      ctx.strokeStyle = "#6e3b1e";
-      ctx.lineWidth = 1.4;
-      const offset = 11;
-      ctx.beginPath();
-      if (horizontal) {
-        ctx.moveTo(x1, y1 - offset);
-        ctx.lineTo(x2, y1 - offset);
-        ctx.moveTo(x1, y1 + offset);
-        ctx.lineTo(x2, y1 + offset);
-      } else {
-        ctx.moveTo(x1 - offset, y1);
-        ctx.lineTo(x1 - offset, y2);
-        ctx.moveTo(x1 + offset, y1);
-        ctx.lineTo(x1 + offset, y2);
-      }
-      ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(striker.x, striker.y, r * 0.45, 0, Math.PI * 2);
+    ctx.fillStyle = "#1e293b";
+    ctx.fill();
+    ctx.restore();
+  }
 
-      [{ x: x1, y: y1 }, { x: x2, y: y2 }].forEach((pt) => {
-        const cGrad = ctx.createRadialGradient(pt.x - 3, pt.y - 3, 1, pt.x, pt.y, offset);
-        cGrad.addColorStop(0, "#ffb732");
-        cGrad.addColorStop(1, "#d35400");
-        ctx.beginPath();
-        ctx.arc(pt.x, pt.y, offset, 0, Math.PI * 2);
-        ctx.fillStyle = cGrad;
-        ctx.fill();
-        ctx.strokeStyle = "#5c2c0c";
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-      });
-    };
+  drawAimGuide(ctx, start, current) {
+    const dx = start.x - current.x;
+    const dy = start.y - current.y;
+    const pull = Math.hypot(dx, dy);
+    if (pull <= 6) return;
 
-    drawBaseline(BOARD_CONFIG.minBaselineX, BOARD_CONFIG.p2BaselineY, BOARD_CONFIG.maxBaselineX, BOARD_CONFIG.p2BaselineY, true);
-    drawBaseline(BOARD_CONFIG.minBaselineX, BOARD_CONFIG.p1BaselineY, BOARD_CONFIG.maxBaselineX, BOARD_CONFIG.p1BaselineY, true);
-    drawBaseline(62, BOARD_CONFIG.minBaselineX, 62, BOARD_CONFIG.maxBaselineX, false);
-    drawBaseline(S - 62, BOARD_CONFIG.minBaselineX, S - 62, BOARD_CONFIG.maxBaselineX, false);
+    const angle = Math.atan2(dy, dx);
+    const powerRatio = Math.min(1, pull / BOARD_CONFIG.maxPullDist);
+    const guideLen = 55 + powerRatio * 145;
 
-    // Render Discs
-    for (const d of discs) {
-      if (!d.active) continue;
-      const isMine = d.owner === myRole;
-      ctx.save();
-      ctx.translate(d.x, d.y);
+    ctx.save();
+    ctx.setLineDash([7, 6]);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = powerRatio > 0.75 ? "#ff4757" : "#ffffff";
+    ctx.beginPath();
+    ctx.moveTo(start.x, start.y);
+    ctx.lineTo(start.x + Math.cos(angle) * guideLen, start.y + Math.sin(angle) * guideLen);
+    ctx.stroke();
 
-      ctx.beginPath();
-      ctx.arc(1.8, 2.6, BOARD_CONFIG.puckRadius, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(0,0,0,0.42)";
-      ctx.fill();
-
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(0, 0, BOARD_CONFIG.puckRadius, 0, Math.PI * 2);
-      ctx.clip();
-      ctx.rotate(d.spin || 0);
-
-      if (d.owner === "queen") {
-        const g = ctx.createRadialGradient(-3.5, -3.5, 1.5, 0, 0, BOARD_CONFIG.puckRadius);
-        g.addColorStop(0, "#ff8595");
-        g.addColorStop(0.55, "#e11d48");
-        g.addColorStop(1, "#6e091f");
-        ctx.fillStyle = g;
-        ctx.fillRect(-BOARD_CONFIG.puckRadius, -BOARD_CONFIG.puckRadius, BOARD_CONFIG.puckRadius * 2, BOARD_CONFIG.puckRadius * 2);
-      } else if (isMine) {
-        ctx.fillStyle = puckTheme.primary;
-        ctx.fillRect(-BOARD_CONFIG.puckRadius, -BOARD_CONFIG.puckRadius, BOARD_CONFIG.puckRadius * 2, BOARD_CONFIG.puckRadius * 2);
-        ctx.fillStyle = puckTheme.secondary;
-        ctx.fillRect(-4.5, -BOARD_CONFIG.puckRadius, 9, BOARD_CONFIG.puckRadius * 2);
-      } else {
-        const g = ctx.createRadialGradient(-3.5, -3.5, 1.5, 0, 0, BOARD_CONFIG.puckRadius);
-        g.addColorStop(0, "#64748b");
-        g.addColorStop(0.55, "#1e293b");
-        g.addColorStop(1, "#090d16");
-        ctx.fillStyle = g;
-        ctx.fillRect(-BOARD_CONFIG.puckRadius, -BOARD_CONFIG.puckRadius, BOARD_CONFIG.puckRadius * 2, BOARD_CONFIG.puckRadius * 2);
-      }
-
-      ctx.beginPath();
-      ctx.arc(-3.2, -3.2, BOARD_CONFIG.puckRadius * 0.62, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(255,255,255,0.22)";
-      ctx.fill();
-      ctx.restore();
-
-      ctx.beginPath();
-      ctx.arc(0, 0, BOARD_CONFIG.puckRadius, 0, Math.PI * 2);
-      ctx.lineWidth = 1.6;
-      ctx.strokeStyle = d.owner === "queen" ? "#4c0519" : isMine ? "#0c2461" : "#000000";
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.arc(0, 0, BOARD_CONFIG.puckRadius * 0.52, 0, Math.PI * 2);
-      ctx.strokeStyle = d.owner === "queen" ? "rgba(253, 224, 71, 0.8)" : "rgba(255,255,255,0.48)";
-      ctx.lineWidth = 1.1;
-      ctx.stroke();
-
-      ctx.restore();
-    }
-
-    // Aiming Guide Line & Power Arc
-    if (isAiming && aimStart && aimCurrent && striker.active) {
-      const dx = aimStart.x - aimCurrent.x;
-      const dy = aimStart.y - aimCurrent.y;
-      const pull = Math.min(Math.hypot(dx, dy), BOARD_CONFIG.maxPullDist);
-      const ratio = pull / BOARD_CONFIG.maxPullDist;
-      const angle = Math.atan2(dy, dx);
-      const gaugeColor = ratio < 0.4 ? "#2ecc71" : ratio < 0.75 ? "#f1c40f" : "#ff4757";
-
-      ctx.beginPath();
-      ctx.arc(striker.x, striker.y, 23, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
-      ctx.strokeStyle = gaugeColor;
-      ctx.lineWidth = 3.5;
-      ctx.stroke();
-
-      ctx.save();
-      ctx.setLineDash([6, 6]);
-      ctx.lineDashOffset = -(this.tick * 0.85);
-      ctx.beginPath();
-      ctx.moveTo(striker.x, striker.y);
-      ctx.lineTo(
-        striker.x + Math.cos(angle) * (pull * 1.9),
-        striker.y + Math.sin(angle) * (pull * 1.9)
-      );
-      ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = 2.6;
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // Striker
-    if (striker && striker.active) {
-      ctx.save();
-      ctx.translate(striker.x, striker.y);
-
-      const pulse = 1 + Math.sin(this.tick * 0.14) * 0.09;
-      const aura = ctx.createRadialGradient(0, 0, 4, 0, 0, (BOARD_CONFIG.strikerRadius + 7) * pulse);
-      aura.addColorStop(0, "rgba(255, 56, 96, 0.9)");
-      aura.addColorStop(0.55, "rgba(255, 165, 2, 0.5)");
-      aura.addColorStop(1, "rgba(255, 165, 2, 0)");
-      ctx.beginPath();
-      ctx.arc(0, 0, (BOARD_CONFIG.strikerRadius + 7) * pulse, 0, Math.PI * 2);
-      ctx.fillStyle = aura;
-      ctx.fill();
-
-      const sGrad = ctx.createRadialGradient(-3, -3, 2, 0, 0, BOARD_CONFIG.strikerRadius);
-      sGrad.addColorStop(0, "#ffffff");
-      sGrad.addColorStop(0.7, "#ffeaa7");
-      sGrad.addColorStop(1, "#fdcb6e");
-      ctx.beginPath();
-      ctx.arc(0, 0, BOARD_CONFIG.strikerRadius, 0, Math.PI * 2);
-      ctx.fillStyle = sGrad;
-      ctx.fill();
-      ctx.lineWidth = 2.6;
-      ctx.strokeStyle = strikerTheme.color1;
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.arc(0, 0, BOARD_CONFIG.strikerRadius * 0.62, 0, Math.PI * 2);
-      ctx.fillStyle = "#1e272e";
-      ctx.fill();
-
-      ctx.beginPath();
-      ctx.arc(0, 0, BOARD_CONFIG.strikerRadius * 0.26, 0, Math.PI * 2);
-      ctx.fillStyle = strikerTheme.color2;
-      ctx.fill();
-
-      ctx.restore();
-    }
-
-    // Particles
-    for (const pt of this.particles) {
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, pt.life);
-      ctx.beginPath();
-      ctx.arc(pt.x, pt.y, pt.radius, 0, Math.PI * 2);
-      ctx.fillStyle = pt.color;
-      ctx.fill();
-      ctx.restore();
-    }
-
-    // Floating Texts
-    for (const ft of this.floatingTexts) {
-      ctx.save();
-      ctx.translate(ft.x, ft.y);
-      if (flipBoard) ctx.rotate(Math.PI);
-      ctx.globalAlpha = Math.max(0, ft.life);
-      ctx.font = "900 12px sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillStyle = "#000000";
-      ctx.fillText(ft.text, 1, 1);
-      ctx.fillStyle = ft.color;
-      ctx.fillText(ft.text, 0, 0);
-      ctx.restore();
-    }
-
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.arc(current.x, current.y, 7, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255, 211, 42, 0.75)";
+    ctx.fill();
     ctx.restore();
   }
 }
