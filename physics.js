@@ -1,24 +1,24 @@
 export const BOARD_CONFIG = {
   size: 600,
-  surfaceMin: 56,
-  surfaceMax: 544,
+  surfaceMin: 52,
+  surfaceMax: 548,
   pocketRadius: 24,
   puckRadius: 13.5,
   strikerRadius: 18.5,
-  p1BaselineY: 492,
-  p2BaselineY: 108,
-  minBaselineX: 122,
-  maxBaselineX: 478,
+  p1BaselineY: 486,
+  p2BaselineY: 114,
+  minBaselineX: 112,
+  maxBaselineX: 488,
   maxPullDist: 115,
-  powerMultiplier: 0.24,
-  maxStrikerSpeed: 26,
-  friction: 0.985,
+  powerMultiplier: 0.17,
+  maxStrikerSpeed: 18.5,
+  friction: 0.976,
   stopSpeedThreshold: 0.08
 };
 
 export function getPockets() {
-  const m = BOARD_CONFIG.surfaceMin + 14;
-  const M = BOARD_CONFIG.surfaceMax - 14;
+  const m = BOARD_CONFIG.surfaceMin + 15;
+  const M = BOARD_CONFIG.surfaceMax - 15;
   return [
     { x: m, y: m },
     { x: M, y: m },
@@ -47,7 +47,7 @@ export function createInitialDiscs(mode = "Disc Pool", puckCount = 6) {
 
   const perSide = Math.max(3, Math.floor(Number(puckCount || 6) / 2));
   const ring1Count = 6;
-  const ring1Radius = 31;
+  const ring1Radius = 30;
 
   for (let i = 0; i < ring1Count; i++) {
     const angle = (i * Math.PI * 2) / ring1Count;
@@ -65,7 +65,7 @@ export function createInitialDiscs(mode = "Disc Pool", puckCount = 6) {
 
   const extraNeeded = Math.max(0, perSide * 2 - ring1Count);
   if (extraNeeded > 0) {
-    const ring2Radius = 59;
+    const ring2Radius = 56;
     for (let i = 0; i < extraNeeded; i++) {
       const angle = (i * Math.PI * 2) / extraNeeded + Math.PI / 6;
       const owner = i % 2 === 0 ? "p1" : "p2";
@@ -125,7 +125,7 @@ function resolveCirclePair(a, ra, ma, b, rb, mb, onImpact) {
   const velAlongNormal = rvx * nx + rvy * ny;
   if (velAlongNormal > 0) return;
 
-  const restitution = 0.88;
+  const restitution = 0.72;
   const impulse = (-(1 + restitution) * velAlongNormal) / (1 / ma + 1 / mb);
   const ix = impulse * nx;
   const iy = impulse * ny;
@@ -135,7 +135,7 @@ function resolveCirclePair(a, ra, ma, b, rb, mb, onImpact) {
   b.vx += ix / mb;
   b.vy += iy / mb;
 
-  if (Math.abs(velAlongNormal) > 1.1 && typeof onImpact === "function") {
+  if (Math.abs(velAlongNormal) > 1.0 && typeof onImpact === "function") {
     onImpact((a.x + b.x) / 2, (a.y + b.y) / 2);
   }
 }
@@ -143,7 +143,7 @@ function resolveCirclePair(a, ra, ma, b, rb, mb, onImpact) {
 function bounceWalls(body, radius) {
   const minB = BOARD_CONFIG.surfaceMin + radius;
   const maxB = BOARD_CONFIG.surfaceMax - radius;
-  const wallRestitution = 0.84;
+  const wallRestitution = 0.74;
 
   if (body.x < minB) {
     body.x = minB;
@@ -227,10 +227,10 @@ export function stepPhysicsFrame({ striker, discs, turnRole, turnTracker, callba
         resolveCirclePair(
           a,
           BOARD_CONFIG.puckRadius,
-          1,
+          1.15,
           b,
           BOARD_CONFIG.puckRadius,
-          1,
+          1.15,
           callbacks.onCollision
         );
       }
@@ -238,10 +238,10 @@ export function stepPhysicsFrame({ striker, discs, turnRole, turnTracker, callba
         resolveCirclePair(
           striker,
           BOARD_CONFIG.strikerRadius,
-          2.1,
+          1.85,
           a,
           BOARD_CONFIG.puckRadius,
-          1,
+          1.15,
           callbacks.onCollision
         );
       }
