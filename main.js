@@ -661,6 +661,7 @@ class CarromApp {
     window.addEventListener("resize", onResize);
     this.cleanupMatchListeners.push(() => window.removeEventListener("resize", onResize));
 
+    const startTurn = initialRoomData.turn || "p1";
     this.m = {
       roomId,
       role,
@@ -672,14 +673,14 @@ class CarromApp {
       p2Uid: initialRoomData.p2Uid,
       myMeta,
       oppMeta,
-      turn: initialRoomData.turn || "p1",
+      turn: startTurn,
       p1Score: Number(initialRoomData.p1Score || 0),
       p2Score: Number(initialRoomData.p2Score || 0),
       queenState: initialRoomData.queenState || { pocketedBy: null, needsCover: false, covered: false },
-      discs: (initialRoomData.discs || []).map((d) => ({ ...d, vx: 0, vy: 0 })),
+      discs: (initialRoomData.discs || []).map((d) => ({ ...d, vx: 0, vy: 0, spin: d.spin || 0 })),
       striker: {
         x: BOARD_CONFIG.size / 2,
-        y: initialRoomData.turn === "p2" ? BOARD_CONFIG.p2BaselineY : BOARD_CONFIG.p1BaselineY,
+        y: startTurn === "p2" ? BOARD_CONFIG.p2BaselineY : BOARD_CONFIG.p1BaselineY,
         vx: 0,
         vy: 0,
         active: true
@@ -721,6 +722,7 @@ class CarromApp {
         this.m.lastShotTs = room.shot.ts;
         this.m.isMoving = true;
         this.m.isAiming = false;
+        this.m.draggingSlider = false;
         this.m.striker = {
           x: Number(room.shot.sx),
           y: Number(room.shot.sy),
@@ -733,10 +735,10 @@ class CarromApp {
         return;
       }
 
-      if (!room.shot && room.ts && room.ts > this.m.lastResolvedTs && room.lastResolvedBy) {
-        this.m.lastResolvedTs = room.ts;
+      if (!room.shot && room.ts && Number(room.ts) > Number(this.m.lastResolvedTs) && room.lastResolvedBy) {
+        this.m.lastResolvedTs = Number(room.ts);
         this.m.isMoving = false;
-        this.m.discs = (room.discs || []).map((d) => ({ ...d, vx: 0, vy: 0 }));
+        this.m.discs = (room.discs || []).map((d) => ({ ...d, vx: 0, vy: 0, spin: d.spin || 0 }));
         this.m.p1Score = Number(room.p1Score || 0);
         this.m.p2Score = Number(room.p2Score || 0);
         this.m.queenState = room.queenState || { pocketedBy: null, needsCover: false, covered: false };
@@ -764,6 +766,8 @@ class CarromApp {
     m.turn = turnRole;
     m.isAiming = false;
     m.draggingSlider = false;
+    m.aimStart = null;
+    m.aimCurrent = null;
     m.turnTracker = {
       turnPottedOwn: 0,
       turnPottedOpponent: 0,
@@ -801,6 +805,9 @@ class CarromApp {
     const track = document.getElementById("striker-slider-track");
     const knob = document.getElementById("striker-slider-knob");
     if (!m || !track || !knob) return;
+
+    const isMyTurn = m.turn === m.role && !m.isMoving && !m.settled;
+    track.classList.toggle("opacity-50", !isMyTurn);
 
     const maxKnobX = Math.max(0, track.clientWidth - 36);
     let ratio =
@@ -842,7 +849,7 @@ class CarromApp {
       const m = this.m;
       if (!m || m.turn !== m.role || m.isMoving || m.settled || !m.striker.active) return;
       const pos = this.pointerToLogical(e);
-      if (Math.hypot(pos.x - m.striker.x, pos.y - m.striker.y) <= 44) {
+      if (Math.hypot(pos.x - m.striker.x, pos.y - m.striker.y) <= 46) {
         m.isAiming = true;
         m.aimStart = { x: m.striker.x, y: m.striker.y };
         m.aimCurrent = pos;
@@ -851,7 +858,7 @@ class CarromApp {
 
     const onWindowMove = (e) => {
       const m = this.m;
-      if (!m) return;
+      if (!m || m.turn !== m.role || m.isMoving || m.settled) return;
       if (m.draggingSlider) moveStrikerFromSlider(e.clientX);
       if (m.isAiming) m.aimCurrent = this.pointerToLogical(e);
     };
@@ -863,7 +870,7 @@ class CarromApp {
       if (!m.isAiming) return;
       m.isAiming = false;
 
-      if (!m.aimStart || !m.aimCurrent || m.turn !== m.role || m.isMoving) return;
+      if (!m.aimStart || !m.aimCurrent || m.turn !== m.role || m.isMoving || m.settled) return;
       const dx = m.aimStart.x - m.aimCurrent.x;
       const dy = m.aimStart.y - m.aimCurrent.y;
       const pullDist = Math.hypot(dx, dy);
@@ -885,6 +892,7 @@ class CarromApp {
         m.lastShotTs = ts;
         m.renderer.spawnEffect(sx, sy, "#ffa502", 8);
         SFX.play("strike");
+        this.syncSliderUI();
 
         await MatchmakingService.publishShot(m.roomId, {
           sx,
@@ -1001,11 +1009,12 @@ class CarromApp {
           m.p2Score = outcome.p2Score;
           m.queenState = outcome.queenState;
           m.turn = outcome.turn;
-          m.lastResolvedTs = Date.now();
+          const resolvedTs = Date.now();
+          m.lastResolvedTs = resolvedTs;
           this.prepareTurnStriker(outcome.turn);
           this.updateMatchHud();
 
-          await MatchmakingService.publishResolvedTurn(m.roomId, {
+          await update(ref(db, `rooms/${m.roomId}`), {
             discs: outcome.discs,
             p1Score: outcome.p1Score,
             p2Score: outcome.p2Score,
@@ -1014,7 +1023,9 @@ class CarromApp {
             status: outcome.status,
             winnerRole: outcome.winnerRole,
             winnerUid: outcome.winnerUid,
-            lastResolvedBy: m.role
+            lastResolvedBy: m.role,
+            shot: null,
+            ts: resolvedTs
           });
         }
       }
@@ -1023,7 +1034,7 @@ class CarromApp {
     m.renderer.render({
       discs: m.discs,
       striker: m.striker,
-      isAiming: m.isAiming,
+      isAiming: m.isAiming && m.turn === m.role && !m.isMoving,
       aimStart: m.aimStart,
       aimCurrent: m.aimCurrent,
       flipBoard: m.flipBoard,
