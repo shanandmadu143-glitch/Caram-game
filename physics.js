@@ -14,14 +14,14 @@ export const BOARD_CONFIG = {
   minBaselineX: 132,
   maxBaselineX: 468,
   maxPullDist: 115,
-  powerMultiplier: 0.25,
-  maxStrikerSpeed: 28,
-  friction: 0.9928,
-  minSpeed: 0.035,
-  restitution: 0.88,
-  puckMass: 1.0,
-  strikerMass: 1.8,
-  discHitTransfer: 0.92
+  powerMultiplier: 0.165,     // Striker shot power අඩු කර ඇත
+  maxStrikerSpeed: 18.5,      // උපරිම striker වේගය සීමා කර ඇත
+  friction: 0.982,            // සාමාන්‍ය දුරක් ගමන් කර නතර වීමට friction වැඩි කර ඇත
+  minSpeed: 0.065,            // ඉක්මනින් සම්පූර්ණයෙන් නතර වීමට minSpeed වැඩි කර ඇත
+  restitution: 0.72,          // බිත්ති සහ discs අතර bounce වීම අඩු කර ඇත
+  puckMass: 1.15,             // Discs පහසුවෙන් විසි නොවීමට mass වැඩි කර ඇත
+  strikerMass: 1.45,          // Striker හා disc අතර අසමතුලිතතාව අඩු කර ඇත
+  discHitTransfer: 0.62       // Striker වැදී disc එකකට යන වේගය අඩු කර ඇත
 };
 
 export const POCKETS = [
@@ -181,10 +181,11 @@ function resolveCircleCollision(a, massA, b, massB, hitScale = 1.0) {
   const ix = impulse * nx;
   const iy = impulse * ny;
 
-  a.vx = safeNum(a.vx - (ix / massA) * 0.9, 0);
-  a.vy = safeNum(a.vy - (iy / massA) * 0.9, 0);
-  b.vx = safeNum(b.vx + (ix / massB) * hitScale, 0);
-  b.vy = safeNum(b.vy + (iy / massB) * hitScale, 0);
+  // ගැටීමේදී දෙදෙනාගේම විසිවෙන වේගය සාමාන්‍ය මට්ටමකට පාලනය කිරීම
+  a.vx = safeNum(a.vx - (ix / massA) * 0.72, 0);
+  a.vy = safeNum(a.vy - (iy / massA) * 0.72, 0);
+  b.vx = safeNum(b.vx + (ix / massB) * hitScale * 0.85, 0);
+  b.vy = safeNum(b.vy + (iy / massB) * hitScale * 0.85, 0);
 
   return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, impact: Math.abs(velAlongNormal) };
 }
@@ -253,7 +254,7 @@ export function stepPhysicsFrame({ striker, discs, turnRole, turnTracker, callba
       if (!d || !d.active) continue;
       d.x += d.vx / subSteps;
       d.y += d.vy / subSteps;
-      d.spin = (d.spin + (Math.hypot(d.vx, d.vy) * 0.015) / subSteps) % (Math.PI * 2);
+      d.spin = (d.spin + (Math.hypot(d.vx, d.vy) * 0.012) / subSteps) % (Math.PI * 2);
 
       if (d.x - d.r < BOARD_CONFIG.wallLeft) {
         d.x = BOARD_CONFIG.wallLeft + d.r;
@@ -314,7 +315,7 @@ export function stepPhysicsFrame({ striker, discs, turnRole, turnTracker, callba
           BOARD_CONFIG.puckMass,
           b,
           BOARD_CONFIG.puckMass,
-          1.0
+          0.85
         );
         if (hit && hit.impact > 1.2 && callbacks.onCollision) {
           callbacks.onCollision(hit.x, hit.y);
