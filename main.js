@@ -32,10 +32,31 @@ class CarromApp {
     this.settledMatchKeys = new Set();
     this.aiTurnTimer = null;
     this.friendsUnsub = null;
+    this.splashDismissed = false;
 
     this.m = null;
     this.animId = null;
     this.cleanupMatchListeners = [];
+  }
+
+  dismissSplash(user, profile) {
+    if (this.splashDismissed) return;
+    this.splashDismissed = true;
+
+    const splash = document.getElementById("screen-splash");
+    if (splash) {
+      splash.style.opacity = "0";
+      setTimeout(() => splash.classList.add("hidden"), 350);
+    }
+
+    if (user && profile) {
+      this.showChrome(true);
+      UI.updateTopbar(profile);
+      this.navigate("lobby");
+    } else {
+      this.showChrome(false);
+      this.showAuthView();
+    }
   }
 
   bindAutoFullscreen() {
@@ -53,39 +74,41 @@ class CarromApp {
     this.bindAutoFullscreen();
     this.bindGlobalNav();
 
-    const { user, profile } = await AuthService.init();
+    // Hard guarantee that splash screen never stays stuck forever
+    const hardFallback = setTimeout(() => {
+      this.dismissSplash(AuthService.user, AuthService.profile);
+    }, 2800);
 
-    AuthService.onChange((u, p) => {
-      if (p) {
-        UI.updateTopbar(p);
-        MatchmakingService.subscribeInvites(p.uid, (list) => {
-          this.invites = list;
-          this.updateInviteBadges();
-          if (this.currentTab === "friends" && !this.m) {
-            this.renderLiveFriendsList();
+    try {
+      const { user, profile } = await AuthService.init();
+
+      AuthService.onChange((u, p) => {
+        if (p) {
+          UI.updateTopbar(p);
+          if (!this.splashDismissed && u) {
+            clearTimeout(hardFallback);
+            this.dismissSplash(u, p);
           }
-        });
-      } else {
-        MatchmakingService.detachInvitesListener();
-      }
-    });
+          MatchmakingService.subscribeInvites(p.uid, (list) => {
+            this.invites = list;
+            this.updateInviteBadges();
+            if (this.currentTab === "friends" && !this.m) {
+              this.renderLiveFriendsList();
+            }
+          });
+        } else {
+          MatchmakingService.detachInvitesListener();
+        }
+      });
 
-    setTimeout(() => {
-      const splash = document.getElementById("screen-splash");
-      if (splash) {
-        splash.style.opacity = "0";
-        setTimeout(() => splash.classList.add("hidden"), 450);
-      }
-
-      if (user && profile) {
-        this.showChrome(true);
-        UI.updateTopbar(profile);
-        this.navigate("lobby");
-      } else {
-        this.showChrome(false);
-        this.showAuthView();
-      }
-    }, 900);
+      clearTimeout(hardFallback);
+      setTimeout(() => {
+        this.dismissSplash(user || AuthService.user, profile || AuthService.profile);
+      }, 450);
+    } catch (_) {
+      clearTimeout(hardFallback);
+      this.dismissSplash(AuthService.user, AuthService.profile);
+    }
   }
 
   showChrome(visible) {
@@ -106,7 +129,9 @@ class CarromApp {
 
   detachFriendsListener() {
     if (this.friendsUnsub) {
-      this.friendsUnsub();
+      try {
+        this.friendsUnsub();
+      } catch (_) {}
       this.friendsUnsub = null;
     }
   }
@@ -255,6 +280,7 @@ class CarromApp {
   showAuthView() {
     this.detachFriendsListener();
     const viewport = document.getElementById("main-viewport");
+    if (!viewport) return;
     UI.renderAuthScreen(viewport, {
       onLogin: async (email, pass) => {
         const profile = await AuthService.login(email, pass);
