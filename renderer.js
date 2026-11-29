@@ -12,7 +12,7 @@ export class BoardRenderer {
   fitToContainer(containerEl) {
     if (!this.canvas || !containerEl) return;
     const rect = containerEl.getBoundingClientRect();
-    const side = Math.max(240, Math.floor(Math.min(rect.width - 12, rect.height - 12)));
+    const side = Math.max(240, Math.floor(Math.min(rect.width - 10, rect.height - 10)));
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     this.canvas.style.width = `${side}px`;
@@ -24,13 +24,13 @@ export class BoardRenderer {
   spawnEffect(x, y, color = "#ffd32a", count = 8) {
     for (let i = 0; i < count; i++) {
       const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
-      const speed = 1.4 + Math.random() * 3.2;
+      const speed = 1.1 + Math.random() * 2.4;
       this.effects.push({
         x,
         y,
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed,
-        radius: 2.5 + Math.random() * 3,
+        radius: 2.5 + Math.random() * 2.5,
         color,
         alpha: 1,
         life: 24 + Math.floor(Math.random() * 10)
@@ -54,8 +54,8 @@ export class BoardRenderer {
       const p = this.effects[i];
       p.x += p.vx;
       p.y += p.vy;
-      p.vx *= 0.94;
-      p.vy *= 0.94;
+      p.vx *= 0.93;
+      p.vy *= 0.93;
       p.life -= 1;
       p.alpha = Math.max(0, p.life / 30);
       if (p.life <= 0) this.effects.splice(i, 1);
@@ -140,6 +140,17 @@ export class BoardRenderer {
     ctx.restore();
   }
 
+  drawRoundRectPath(ctx, x, y, w, h, r) {
+    const radius = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.arcTo(x + w, y, x + w, y + h, radius);
+    ctx.arcTo(x + w, y + h, x, y + h, radius);
+    ctx.arcTo(x, y + h, x, y, radius);
+    ctx.arcTo(x, y, x + w, y, radius);
+    ctx.closePath();
+  }
+
   drawBoard(ctx) {
     const S = BOARD_CONFIG.size;
     const min = BOARD_CONFIG.surfaceMin;
@@ -147,112 +158,191 @@ export class BoardRenderer {
     const cx = S / 2;
     const cy = S / 2;
 
+    // Outer dark hardwood border with orange corner accents matching photo
     const frameGrad = ctx.createLinearGradient(0, 0, S, S);
-    frameGrad.addColorStop(0, "#6e3210");
-    frameGrad.addColorStop(0.5, "#3d1906");
-    frameGrad.addColorStop(1, "#240d02");
+    frameGrad.addColorStop(0, "#4a2310");
+    frameGrad.addColorStop(0.5, "#331608");
+    frameGrad.addColorStop(1, "#1e0c04");
+    this.drawRoundRectPath(ctx, 2, 2, S - 4, S - 4, 24);
     ctx.fillStyle = frameGrad;
-    ctx.fillRect(0, 0, S, S);
+    ctx.fill();
 
-    const surfGrad = ctx.createRadialGradient(cx, cy, 30, cx, cy, S * 0.55);
-    surfGrad.addColorStop(0, "#f5d79b");
-    surfGrad.addColorStop(0.75, "#e6be7a");
-    surfGrad.addColorStop(1, "#cfa059");
+    // Orange corner guards
+    ctx.save();
+    ctx.fillStyle = "#ea7b15";
+    const corners = [
+      { x: 2, y: 2, w: 68, h: 16, r: 10 },
+      { x: 2, y: 2, w: 16, h: 68, r: 10 },
+      { x: S - 70, y: 2, w: 68, h: 16, r: 10 },
+      { x: S - 18, y: 2, w: 16, h: 68, r: 10 },
+      { x: 2, y: S - 18, w: 68, h: 16, r: 10 },
+      { x: 2, y: S - 70, w: 16, h: 68, r: 10 },
+      { x: S - 70, y: S - 18, w: 68, h: 16, r: 10 },
+      { x: S - 18, y: S - 70, w: 16, h: 68, r: 10 }
+    ];
+    for (const c of corners) {
+      this.drawRoundRectPath(ctx, c.x, c.y, c.w, c.h, c.r);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Warm light maple wood playing surface
+    const surfGrad = ctx.createRadialGradient(cx, cy, 25, cx, cy, S * 0.56);
+    surfGrad.addColorStop(0, "#e7be89");
+    surfGrad.addColorStop(0.7, "#dca96b");
+    surfGrad.addColorStop(1, "#c89050");
+    this.drawRoundRectPath(ctx, min, min, max - min, max - min, 14);
     ctx.fillStyle = surfGrad;
-    ctx.fillRect(min, min, max - min, max - min);
+    ctx.fill();
 
-    ctx.strokeStyle = "#4a220b";
-    ctx.lineWidth = 4;
-    ctx.strokeRect(min, min, max - min, max - min);
-
-    ctx.strokeStyle = "#7c3f1c";
+    // Subtle wood grain lines
+    ctx.save();
+    ctx.clip();
+    ctx.strokeStyle = "rgba(122, 64, 24, 0.07)";
     ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(cx, cy, 66, 0, Math.PI * 2);
+    for (let gy = min + 14; gy < max; gy += 18) {
+      ctx.beginPath();
+      ctx.moveTo(min, gy);
+      ctx.bezierCurveTo(cx - 110, gy - 5, cx + 110, gy + 5, max, gy);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Inner rim shadow
+    this.drawRoundRectPath(ctx, min, min, max - min, max - min, 14);
+    ctx.strokeStyle = "#5a2b10";
+    ctx.lineWidth = 3.5;
     ctx.stroke();
 
+    // Center decorative circle
     ctx.beginPath();
-    ctx.arc(cx, cy, 18, 0, Math.PI * 2);
-    ctx.strokeStyle = "#c0392b";
+    ctx.arc(cx, cy, 76, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(110, 56, 20, 0.45)";
+    ctx.lineWidth = 2.5;
     ctx.stroke();
 
-    this.drawBaseline(ctx, BOARD_CONFIG.p1BaselineY);
-    this.drawBaseline(ctx, BOARD_CONFIG.p2BaselineY);
+    // Four rounded rectangular baselines matching photo
+    this.drawRoundedBaselineTrack(ctx, BOARD_CONFIG.p1BaselineY, "horizontal");
+    this.drawRoundedBaselineTrack(ctx, BOARD_CONFIG.p2BaselineY, "horizontal");
+    this.drawRoundedBaselineTrack(ctx, BOARD_CONFIG.p2BaselineY, "vertical-left");
+    this.drawRoundedBaselineTrack(ctx, BOARD_CONFIG.p2BaselineY, "vertical-right");
 
+    // Four black corner pockets
     const pockets = getPockets();
     for (const pk of pockets) {
       ctx.beginPath();
-      ctx.arc(pk.x, pk.y, BOARD_CONFIG.pocketRadius + 3, 0, Math.PI * 2);
-      ctx.fillStyle = "#5c2b10";
+      ctx.arc(pk.x, pk.y, BOARD_CONFIG.pocketRadius + 2.5, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(74, 34, 10, 0.45)";
       ctx.fill();
 
       ctx.beginPath();
       ctx.arc(pk.x, pk.y, BOARD_CONFIG.pocketRadius, 0, Math.PI * 2);
-      ctx.fillStyle = "#110804";
+      ctx.fillStyle = "#140b07";
       ctx.fill();
     }
   }
 
-  drawBaseline(ctx, y) {
+  drawRoundedBaselineTrack(ctx, pos, orientation) {
     const x1 = BOARD_CONFIG.minBaselineX;
     const x2 = BOARD_CONFIG.maxBaselineX;
-    ctx.save();
-    ctx.strokeStyle = "#6e3210";
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.moveTo(x1, y - 9);
-    ctx.lineTo(x2, y - 9);
-    ctx.moveTo(x1, y + 9);
-    ctx.lineTo(x2, y + 9);
-    ctx.stroke();
+    const y1 = BOARD_CONFIG.p2BaselineY + 8;
+    const y2 = BOARD_CONFIG.p1BaselineY - 8;
 
-    for (const bx of [x1, x2]) {
-      ctx.beginPath();
-      ctx.arc(bx, y, 9, 0, Math.PI * 2);
-      ctx.fillStyle = "#c0392b";
-      ctx.fill();
-      ctx.strokeStyle = "#4a220b";
-      ctx.lineWidth = 2;
+    ctx.save();
+    ctx.strokeStyle = "rgba(105, 52, 18, 0.55)";
+    ctx.fillStyle = "#e68a24";
+    ctx.lineWidth = 2;
+
+    if (orientation === "horizontal") {
+      const h = 18;
+      this.drawRoundRectPath(ctx, x1 - 9, pos - h / 2, x2 - x1 + 18, h, h / 2);
       ctx.stroke();
+
+      for (const bx of [x1, x2]) {
+        ctx.beginPath();
+        ctx.arc(bx, pos, 7.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    } else if (orientation === "vertical-left") {
+      const x = x1 - 4;
+      const w = 18;
+      this.drawRoundRectPath(ctx, x - w / 2, y1 - 8, w, y2 - y1 + 16, w / 2);
+      ctx.stroke();
+
+      for (const by of [y1, y2]) {
+        ctx.beginPath();
+        ctx.arc(x, by, 7.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    } else if (orientation === "vertical-right") {
+      const x = x2 + 4;
+      const w = 18;
+      this.drawRoundRectPath(ctx, x - w / 2, y1 - 8, w, y2 - y1 + 16, w / 2);
+      ctx.stroke();
+
+      for (const by of [y1, y2]) {
+        ctx.beginPath();
+        ctx.arc(x, by, 7.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
     }
+
     ctx.restore();
   }
 
   drawDisc(ctx, disc, myRole, puckTheme) {
     const r = BOARD_CONFIG.puckRadius;
     ctx.save();
+
+    // Drop shadow
+    ctx.beginPath();
+    ctx.arc(disc.x + 1.5, disc.y + 2, r, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+    ctx.fill();
+
     ctx.beginPath();
     ctx.arc(disc.x, disc.y, r, 0, Math.PI * 2);
 
     if (disc.owner === "queen") {
-      ctx.fillStyle = "#e52521";
+      const qGrad = ctx.createRadialGradient(disc.x - 3, disc.y - 3, 2, disc.x, disc.y, r);
+      qGrad.addColorStop(0, "#ff6b6b");
+      qGrad.addColorStop(1, "#c91818");
+      ctx.fillStyle = qGrad;
       ctx.fill();
-      ctx.lineWidth = 2.5;
-      ctx.strokeStyle = "#fff380";
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#ffd166";
       ctx.stroke();
     } else if (disc.owner === myRole) {
-      const grad = ctx.createRadialGradient(disc.x - 3, disc.y - 3, 2, disc.x, disc.y, r);
-      grad.addColorStop(0, puckTheme.secondary);
-      grad.addColorStop(1, puckTheme.primary);
-      ctx.fillStyle = grad;
-      ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = "#ffffff";
+      // Blue & gold striped disc matching photo
+      ctx.save();
+      ctx.clip();
+      ctx.fillStyle = puckTheme.primary || "#1e88e5";
+      ctx.fillRect(disc.x - r, disc.y - r, r * 2, r * 2);
+      ctx.fillStyle = puckTheme.secondary || "#ffd43b";
+      ctx.fillRect(disc.x - r * 0.42, disc.y - r, r * 0.84, r * 2);
+      ctx.restore();
+
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = "#ffe082";
       ctx.stroke();
     } else {
-      const grad = ctx.createRadialGradient(disc.x - 3, disc.y - 3, 2, disc.x, disc.y, r);
-      grad.addColorStop(0, "#4b5563");
-      grad.addColorStop(1, "#0f172a");
-      ctx.fillStyle = grad;
+      // Dark charcoal disc matching photo
+      const bGrad = ctx.createRadialGradient(disc.x - 3, disc.y - 3, 2, disc.x, disc.y, r);
+      bGrad.addColorStop(0, "#3b3f46");
+      bGrad.addColorStop(1, "#111317");
+      ctx.fillStyle = bGrad;
       ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = "#5c626e";
       ctx.stroke();
     }
 
     ctx.beginPath();
-    ctx.arc(disc.x, disc.y, r * 0.42, 0, Math.PI * 2);
-    ctx.strokeStyle = "rgba(255,255,255,0.45)";
+    ctx.arc(disc.x, disc.y, r * 0.36, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(255,255,255,0.35)";
     ctx.lineWidth = 1.2;
     ctx.stroke();
     ctx.restore();
@@ -261,21 +351,37 @@ export class BoardRenderer {
   drawStriker(ctx, striker, strikerTheme) {
     const r = BOARD_CONFIG.strikerRadius;
     ctx.save();
+
+    // Glowing aura around striker like photo
+    const aura = ctx.createRadialGradient(striker.x, striker.y, r * 0.5, striker.x, striker.y, r * 1.45);
+    aura.addColorStop(0, "rgba(255, 193, 7, 0.38)");
+    aura.addColorStop(1, "rgba(255, 111, 0, 0)");
+    ctx.beginPath();
+    ctx.arc(striker.x, striker.y, r * 1.45, 0, Math.PI * 2);
+    ctx.fillStyle = aura;
+    ctx.fill();
+
     ctx.beginPath();
     ctx.arc(striker.x, striker.y, r, 0, Math.PI * 2);
     const grad = ctx.createRadialGradient(striker.x - 4, striker.y - 4, 3, striker.x, striker.y, r);
-    grad.addColorStop(0, strikerTheme.color2);
-    grad.addColorStop(1, strikerTheme.color1);
+    grad.addColorStop(0, strikerTheme.color2 || "#ffb300");
+    grad.addColorStop(1, strikerTheme.color1 || "#e65100");
     ctx.fillStyle = grad;
     ctx.fill();
     ctx.lineWidth = 2.5;
-    ctx.strokeStyle = "#ffffff";
+    ctx.strokeStyle = "#fff59d";
     ctx.stroke();
 
     ctx.beginPath();
     ctx.arc(striker.x, striker.y, r * 0.45, 0, Math.PI * 2);
-    ctx.fillStyle = "#1e293b";
+    ctx.fillStyle = "#1b263b";
     ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(striker.x, striker.y, r * 0.2, 0, Math.PI * 2);
+    ctx.fillStyle = "#4cc9f0";
+    ctx.fill();
+
     ctx.restore();
   }
 
@@ -287,7 +393,7 @@ export class BoardRenderer {
 
     const angle = Math.atan2(dy, dx);
     const powerRatio = Math.min(1, pull / BOARD_CONFIG.maxPullDist);
-    const guideLen = 55 + powerRatio * 145;
+    const guideLen = 50 + powerRatio * 135;
 
     ctx.save();
     ctx.setLineDash([7, 6]);
