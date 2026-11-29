@@ -2,143 +2,138 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Carrom Pool — Real-Time Multiplayer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Carrom Pool Online</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Lilita+One&family=Pacifico&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background-color: #260d04;
+      color: #ffffff;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .splash-bg, .skyline-bg, .crimson-bg {
+      background: radial-gradient(circle at top, #7c3515 0%, #3b1608 65%, #1e0903 100%);
+    }
+    .gold-banner-btn {
+      background: linear-gradient(180deg, #ffeaa7 0%, #f6b93b 55%, #d97706 100%);
+    }
+    .wood-mini-card {
+      background: linear-gradient(180deg, rgba(92, 45, 20, 0.92), rgba(45, 20, 8, 0.95));
+      border: 1px solid rgba(251, 191, 36, 0.35);
+    }
+    .wood-circle-btn {
+      background: linear-gradient(180deg, #8c4d27 0%, #4d250f 100%);
+      border: 2px solid #fbbf24;
+    }
+    .mode-btn-frame {
+      padding: 3px;
+      border-radius: 16px;
+      background: linear-gradient(180deg, #ffeaa7, #d97706);
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
+    }
+    .mode-btn-blue { background: linear-gradient(90deg, #1d4ed8, #0284c7); }
+    .mode-btn-green { background: linear-gradient(90deg, #15803d, #059669); }
+    .mode-btn-gold { background: linear-gradient(90deg, #b45309, #d97706); }
+    .active-tab {
+      background: rgba(251, 191, 36, 0.22);
+      color: #fde68a !important;
+      border-radius: 12px;
+    }
+    .frame-default { background: linear-gradient(135deg, #fbbf24, #b45309); }
+    .frame-emerald { background: linear-gradient(135deg, #34d399, #047857); }
+    .frame-crimson { background: linear-gradient(135deg, #fb7185, #be123c); }
+    .frame-royal { background: linear-gradient(135deg, #c084fc, #6d28d9); }
+  </style>
 </head>
-<body class="bg-[#120402] text-white select-none overflow-hidden w-screen h-dvh m-0 p-0">
-  <div id="app-container" class="relative w-screen h-dvh overflow-hidden flex flex-col bg-[#2b0805] safe-area-shell">
-
-    <!-- 1. SPLASH SCREEN -->
-    <div id="screen-splash" class="absolute inset-0 z-50 flex flex-col items-center justify-between py-10 px-6 splash-bg transition-opacity duration-500">
-      <div class="mt-6 flex flex-col items-center relative">
-        <div class="absolute -top-6 w-52 h-32 bg-orange-500/35 blur-2xl rounded-full"></div>
-        <div class="flex items-center justify-center -mb-5 z-10 space-x-1">
-          <div class="w-14 h-10 rounded-full bg-gradient-to-b from-[#3b3b3b] via-[#1a1a1a] to-black border-2 border-gray-500 shadow-lg flex items-center justify-center transform -rotate-12">
-            <div class="w-8 h-5 rounded-full border border-gray-600"></div>
-          </div>
-          <div class="w-14 h-10 rounded-full bg-gradient-to-b from-white via-gray-200 to-gray-400 border-2 border-white shadow-lg flex items-center justify-center transform rotate-12">
-            <div class="w-8 h-5 rounded-full border border-gray-300"></div>
-          </div>
-        </div>
-        <div class="relative z-20 px-8 py-2 rounded-full bg-gradient-to-b from-[#3d4db7] via-[#262b7a] to-[#1a174d] border-[3.5px] border-[#f6b93b] shadow-[0_8px_20px_rgba(0,0,0,0.7),inset_0_2px_4px_rgba(255,255,255,0.4)]">
-          <h1 class="font-lilita text-4xl sm:text-5xl tracking-wider text-transparent bg-clip-text bg-gradient-to-b from-[#fff380] via-[#ffcc00] to-[#e67e00] drop-shadow-[0_3px_0_#7a2e00]">
-            CARROM
-          </h1>
-        </div>
-        <div class="relative z-30 -mt-3">
-          <span class="font-pacifico text-4xl sm:text-5xl text-[#e52521] drop-shadow-[0_3px_0_#ffffff]" style="-webkit-text-stroke: 1.5px white;">
-            Pool
-          </span>
-        </div>
-      </div>
-
-      <div class="flex flex-col items-center my-auto">
-        <div class="relative w-20 h-20 flex items-center justify-center">
-          <div class="absolute inset-0 rounded-full border-[5px] border-transparent border-t-white border-r-white border-b-white animate-spin"></div>
-          <div class="w-11 h-11 rounded-full bg-gradient-to-tr from-[#ff9f43] via-[#feca57] to-[#fff] border-2 border-[#d35400] shadow-inner flex items-center justify-center">
-            <div class="w-7 h-7 rounded-full border border-dashed border-[#c0392b] flex items-center justify-center">
-              <div class="w-2.5 h-2.5 rounded-full bg-[#e67e22]"></div>
-            </div>
-          </div>
-        </div>
-        <p id="splash-status" class="mt-4 text-base font-semibold tracking-wide text-white drop-shadow">Connecting to Arena...</p>
-      </div>
-
-      <div class="w-full max-w-md flex flex-col items-center space-y-5">
-        <div class="w-full py-2.5 px-4 rounded-xl bg-black/45 border border-white/10 text-center">
-          <p class="text-xs sm:text-sm font-medium text-gray-100">Tip: Cover the Red Queen on the same or immediate next shot to lock bonus points!</p>
-        </div>
-        <div class="flex flex-col items-center opacity-95">
-          <span class="font-lilita text-2xl tracking-widest text-white">CARROM ARENA</span>
-          <span class="text-[10px] font-bold tracking-widest text-amber-300 -mt-1">REAL-TIME MULTIPLAYER</span>
-        </div>
-      </div>
+<body class="flex flex-col h-screen w-screen overflow-hidden select-none">
+  <!-- Splash / Loading Screen -->
+  <div id="screen-splash" class="fixed inset-0 z-50 splash-bg flex flex-col items-center justify-center transition-opacity duration-300">
+    <div class="text-5xl mb-3 animate-bounce">🎯</div>
+    <div class="text-2xl font-black text-amber-300 tracking-wide">Carrom Pool Online</div>
+    <div id="splash-status-text" class="mt-2 text-xs font-bold text-amber-100/80">Loading game & profile...</div>
+    <div class="mt-4 w-40 h-2 rounded-full bg-black/40 overflow-hidden border border-amber-400/30">
+      <div class="h-full w-2/3 bg-gradient-to-r from-amber-400 to-yellow-200 animate-pulse"></div>
     </div>
-
-    <!-- TOP WOODEN HEADER BAR -->
-    <header id="global-topbar" class="hidden relative z-30 h-14 px-3 wood-header border-b-[3px] border-[#3d1f0d] flex items-center justify-between shadow-md shrink-0">
-      <div class="flex items-center space-x-2">
-        <button id="btn-nav-profile" type="button" class="relative w-11 h-11 rounded-lg bg-gradient-to-b from-[#f9ca24] to-[#b33939] p-[2px] shadow-md active:scale-95 transition">
-          <div class="w-full h-full rounded-md bg-[#1e272e] overflow-hidden relative flex items-center justify-center">
-            <img id="topbar-avatar-img" src="" alt="Avatar" class="w-full h-full object-cover" />
-          </div>
-          <div id="topbar-level-badge" class="absolute -top-1 -right-2 bg-gradient-to-b from-[#fff200] to-[#e67e22] text-[#3d1f0d] font-extrabold text-[10px] px-1.5 py-0.2 rounded-full border border-[#5c2c0c] shadow">
-            1
-          </div>
-          <div id="topbar-frame-icon" class="absolute -bottom-1 -left-1 w-4 h-4 rounded-full bg-orange-500 border border-yellow-200 flex items-center justify-center text-[9px] shadow">
-            👑
-          </div>
-        </button>
-
-        <button id="btn-open-settings" type="button" class="w-9 h-9 rounded-full wood-circle-btn flex items-center justify-center shadow active:scale-95" title="Settings">
-          <svg class="w-5 h-5 text-[#f5d6ba]" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M11.49 3.17c-.38-1.56-2.6-1.56-2.98 0a1.532 1.532 0 01-2.286.948c-1.372-.836-2.942.734-2.106 2.106.54.886.061 2.042-.947 2.287-1.561.379-1.561 2.6 0 2.978a1.532 1.532 0 01.947 2.287c-.836 1.372.734 2.942 2.106 2.106a1.532 1.532 0 012.287.947c.379 1.561 2.6 1.561 2.978 0a1.533 1.533 0 012.287-.947c1.372.836 2.942-.734 2.106-2.106a1.533 1.533 0 01.947-2.287c1.561-.379 1.561-2.6 0-2.978a1.532 1.532 0 01-.947-2.287c.836-1.372-.734-2.942-2.106-2.106a1.532 1.532 0 01-2.287-.947zM10 13a3 3 0 100-6 3 3 0 000 6z" clip-rule="evenodd"/></svg>
-        </button>
-
-        <button id="btn-open-inbox" type="button" class="relative w-9 h-9 rounded-full wood-circle-btn flex items-center justify-center shadow active:scale-95" title="Invites & Inbox">
-          <svg class="w-5 h-5 text-[#f5d6ba]" fill="currentColor" viewBox="0 0 20 20"><path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z"/><path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z"/></svg>
-          <span id="topbar-invite-dot" class="hidden absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full bg-rose-500 border border-white animate-ping"></span>
-        </button>
-      </div>
-
-      <div class="flex items-center space-x-2">
-        <div class="flex items-center bg-[#3b1c0b]/90 border border-[#7c4829] rounded-full pl-1.5 pr-1 py-0.5 shadow-inner">
-          <span class="text-sm mr-1 drop-shadow">💎</span>
-          <span id="ui-gems" class="text-xs sm:text-sm font-bold text-white mr-1.5">0</span>
-          <button id="btn-topbar-add-gems" type="button" class="w-5 h-5 rounded-full bg-gradient-to-b from-[#6ab04c] to-[#44bd32] border border-[#b8e994] text-white font-black text-xs flex items-center justify-center leading-none active:scale-90">+</button>
-        </div>
-
-        <div class="flex items-center bg-[#3b1c0b]/90 border border-[#7c4829] rounded-full pl-1.5 pr-1 py-0.5 shadow-inner">
-          <span class="w-4 h-4 rounded-full bg-gradient-to-b from-[#ffeaa7] to-[#f39c12] border border-[#d35400] text-[9px] font-black text-[#7f4f00] flex items-center justify-center mr-1">C</span>
-          <span id="ui-coins" class="text-xs sm:text-sm font-bold text-white mr-1.5">0</span>
-          <button id="btn-topbar-add-coins" type="button" class="w-5 h-5 rounded-full bg-gradient-to-b from-[#6ab04c] to-[#44bd32] border border-[#b8e994] text-white font-black text-xs flex items-center justify-center leading-none active:scale-90">+</button>
-        </div>
-      </div>
-    </header>
-
-    <!-- DYNAMIC FULL-SCREEN VIEWPORT -->
-    <main id="main-viewport" class="relative flex-1 w-full overflow-hidden flex flex-col"></main>
-
-    <!-- BOTTOM WOODEN NAVIGATION BAR -->
-    <nav id="global-bottombar" class="hidden relative z-30 h-16 w-full wood-footer border-t-[3px] border-[#3d1f0d] grid grid-cols-5 items-stretch shadow-[0_-4px_12px_rgba(0,0,0,0.6)] shrink-0">
-      <button type="button" data-tab="lobby" class="nav-tab active-tab flex flex-col items-center justify-center relative border-r border-[#4a2611]">
-        <span class="text-xl">🏠</span>
-        <span class="text-[11px] font-bold mt-0.5">Home</span>
-      </button>
-
-      <button type="button" data-tab="friends" class="nav-tab flex flex-col items-center justify-center relative border-r border-[#4a2611]">
-        <span id="friends-badge-count" class="hidden absolute top-1.5 right-3 sm:right-8 bg-[#e84118] text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center border border-white">0</span>
-        <span class="text-xl">👥</span>
-        <span class="text-[11px] font-bold mt-0.5">Friends</span>
-      </button>
-
-      <button type="button" data-tab="equipment" class="nav-tab flex flex-col items-center justify-center relative border-r border-[#4a2611]">
-        <span class="text-xl">🎯</span>
-        <span class="text-[11px] font-bold mt-0.5">Equipment</span>
-      </button>
-
-      <button type="button" data-tab="events" class="nav-tab flex flex-col items-center justify-center relative border-r border-[#4a2611]">
-        <span class="text-xl">🏆</span>
-        <span class="text-[11px] font-bold mt-0.5">Events</span>
-      </button>
-
-      <button type="button" data-tab="shop" class="nav-tab flex flex-col items-center justify-center relative">
-        <span class="text-xl">🛒</span>
-        <span class="text-[11px] font-bold mt-0.5">Shop</span>
-      </button>
-    </nav>
-
-    <!-- MODAL OVERLAY -->
-    <div id="modal-overlay" class="hidden absolute inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
-      <div id="modal-content" class="w-full max-w-[410px] relative"></div>
-    </div>
-
-    <!-- TOAST BOX -->
-    <div id="toast-box" class="pointer-events-none hidden absolute top-16 left-1/2 -translate-x-1/2 z-50 bg-black/90 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-full border border-amber-400/50 shadow-lg whitespace-nowrap"></div>
   </div>
 
-  <script type="module" src="main.js"></script>
+  <!-- Top Bar -->
+  <header id="global-topbar" class="hidden w-full bg-[#3a180a]/95 border-b border-amber-400/30 px-3 py-2 flex items-center justify-between gap-2 z-30 shrink-0">
+    <button id="btn-nav-profile" type="button" class="flex items-center gap-2 min-w-0 text-left">
+      <div class="relative w-10 h-10 rounded-xl p-0.5 frame-default shrink-0">
+        <img id="topbar-avatar-img" src="" alt="Avatar" class="w-full h-full rounded-[10px] object-cover bg-amber-950" />
+        <span id="topbar-frame-icon" class="absolute -bottom-1 -right-1 text-xs">👑</span>
+      </div>
+      <div class="leading-tight">
+        <div class="text-[10px] font-bold text-amber-300 uppercase">Level</div>
+        <div id="topbar-level-badge" class="text-xs font-black text-white">1</div>
+      </div>
+    </button>
+
+    <div class="flex items-center gap-2">
+      <div class="flex items-center gap-1.5 bg-black/45 border border-amber-400/30 rounded-full px-2.5 py-1">
+        <span class="text-sm">🪙</span>
+        <span id="ui-coins" class="text-xs font-black text-amber-300">0</span>
+        <button id="btn-topbar-add-coins" type="button" class="w-4 h-4 rounded-full bg-emerald-500 text-white text-[10px] font-black leading-none flex items-center justify-center">+</button>
+      </div>
+
+      <div class="flex items-center gap-1.5 bg-black/45 border border-cyan-400/30 rounded-full px-2.5 py-1">
+        <span class="text-sm">💎</span>
+        <span id="ui-gems" class="text-xs font-black text-cyan-300">0</span>
+        <button id="btn-topbar-add-gems" type="button" class="w-4 h-4 rounded-full bg-sky-500 text-white text-[10px] font-black leading-none flex items-center justify-center">+</button>
+      </div>
+
+      <button id="btn-open-inbox" type="button" class="relative w-8 h-8 rounded-xl bg-black/40 border border-amber-400/30 flex items-center justify-center text-sm">
+        📩
+        <span id="topbar-invite-dot" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+      </button>
+
+      <button id="btn-open-settings" type="button" class="w-8 h-8 rounded-xl bg-black/40 border border-amber-400/30 flex items-center justify-center text-sm">
+        ⚙️
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Dynamic Viewport -->
+  <main id="main-viewport" class="flex-1 w-full flex flex-col min-h-0 overflow-hidden relative"></main>
+
+  <!-- Bottom Navigation -->
+  <nav id="global-bottombar" class="hidden w-full bg-[#3a180a]/95 border-t border-amber-400/30 px-2 py-1.5 grid grid-cols-5 gap-1 z-30 shrink-0">
+    <button data-tab="lobby" type="button" class="nav-tab py-1.5 flex flex-col items-center justify-center text-[11px] font-extrabold text-amber-100/75">
+      <span>🏠</span>
+      <span>Lobby</span>
+    </button>
+    <button data-tab="friends" type="button" class="nav-tab relative py-1.5 flex flex-col items-center justify-center text-[11px] font-extrabold text-amber-100/75">
+      <span>👥</span>
+      <span>Friends</span>
+      <span id="friends-badge-count" class="hidden absolute top-0.5 right-3 px-1.5 rounded-full bg-rose-600 text-[9px] font-black text-white">0</span>
+    </button>
+    <button data-tab="equipment" type="button" class="nav-tab py-1.5 flex flex-col items-center justify-center text-[11px] font-extrabold text-amber-100/75">
+      <span>🎯</span>
+      <span>Gear</span>
+    </button>
+    <button data-tab="events" type="button" class="nav-tab py-1.5 flex flex-col items-center justify-center text-[11px] font-extrabold text-amber-100/75">
+      <span>🏆</span>
+      <span>Events</span>
+    </button>
+    <button data-tab="shop" type="button" class="nav-tab py-1.5 flex flex-col items-center justify-center text-[11px] font-extrabold text-amber-100/75">
+      <span>🛒</span>
+      <span>Shop</span>
+    </button>
+  </nav>
+
+  <!-- Toast Box -->
+  <div id="toast-box" class="hidden fixed top-14 left-1/2 -translate-x-1/2 z-50 bg-black/90 text-amber-200 border border-amber-400/60 px-4 py-2 rounded-full text-xs font-extrabold shadow-2xl pointer-events-none"></div>
+
+  <!-- Modal Overlay -->
+  <div id="modal-overlay" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+    <div id="modal-content" class="w-full max-w-sm"></div>
+  </div>
+
+  <script type="module" src="./main.js"></script>
 </body>
 </html>
