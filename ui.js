@@ -301,36 +301,10 @@ export const UI = {
     });
   },
 
-  renderLobby(viewport, { onSelectMode, onClaimFree, onNavigate }) {
+  renderLobby(viewport, { onSelectMode }) {
     viewport.innerHTML = `
-      <div class="relative flex-1 w-full skyline-bg flex flex-col justify-between px-3 py-3 overflow-y-auto no-scrollbar">
-        <div class="relative z-10 w-full max-w-xl mx-auto grid grid-cols-3 gap-2">
-          <button id="lobby-free-reward" type="button" class="wood-mini-card rounded-xl p-2 flex flex-col items-center justify-center relative active:scale-95 transition">
-            <span class="absolute -top-1.5 -right-1 bg-[#e84118] text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center border border-white shadow">!</span>
-            <div class="text-sm leading-none mb-0.5">🪙💎</div>
-            <span class="text-[11px] font-bold text-[#ffeaa7] leading-tight text-center">Free Rewards</span>
-            <span class="text-[10px] text-emerald-300 font-bold">Collect Now!</span>
-          </button>
-
-          <button id="lobby-quick-carrom" type="button" class="wood-mini-card rounded-xl p-2 flex flex-col items-center justify-center active:scale-95 transition">
-            <div class="text-sm leading-none mb-0.5">🎯</div>
-            <span class="text-[11px] font-bold text-[#ffeaa7] leading-tight text-center">Quick 1v1</span>
-            <span class="text-[10px] text-white/90">Live / AI</span>
-          </button>
-
-          <button id="lobby-private-room" type="button" class="wood-mini-card rounded-xl p-2 flex flex-col items-center justify-center active:scale-95 transition">
-            <div class="text-sm leading-none mb-0.5">🔑</div>
-            <span class="text-[11px] font-bold text-[#ffeaa7] leading-tight text-center">Private Room</span>
-            <span class="text-[10px] text-cyan-300 font-bold">Create / Join</span>
-          </button>
-        </div>
-
-        <div class="relative z-10 w-full max-w-sm mx-auto my-auto py-4 flex flex-col space-y-3.5">
-          <button id="lobby-collect-banner" type="button" class="gold-banner-btn w-full py-2.5 px-3 rounded-xl flex items-center justify-center space-x-2 active:translate-y-0.5 transition">
-            <span class="w-6 h-6 rounded-md bg-[#4834d4] border border-white flex items-center justify-center text-xs shadow shrink-0">🛡️</span>
-            <span class="font-bold text-sm sm:text-base text-[#4a2305] truncate">Collect Daily Rewards</span>
-          </button>
-
+      <div class="relative flex-1 w-full skyline-bg flex flex-col justify-center px-3 py-4 overflow-y-auto no-scrollbar">
+        <div class="relative z-10 w-full max-w-sm mx-auto flex flex-col space-y-3.5">
           <button data-mode="Disc Pool" type="button" class="lobby-mode-btn mode-btn-frame w-full text-left active:scale-95 transition">
             <div class="mode-btn-blue rounded-xl px-4 py-3.5 flex items-center justify-between gap-2">
               <div class="min-w-0">
@@ -368,15 +342,8 @@ export const UI = {
             </div>
           </button>
         </div>
-
-        <div class="h-1"></div>
       </div>
     `;
-
-    document.getElementById("lobby-free-reward")?.addEventListener("click", onClaimFree);
-    document.getElementById("lobby-collect-banner")?.addEventListener("click", onClaimFree);
-    document.getElementById("lobby-quick-carrom")?.addEventListener("click", () => onSelectMode("Carrom"));
-    document.getElementById("lobby-private-room")?.addEventListener("click", () => onNavigate("friends"));
 
     viewport.querySelectorAll(".lobby-mode-btn").forEach((btn) => {
       btn.addEventListener("click", () => onSelectMode(btn.dataset.mode));
