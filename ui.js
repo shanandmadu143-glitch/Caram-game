@@ -201,11 +201,13 @@ export const UI = {
   updateTopbar(profile) {
     if (!profile) return;
     const coinsEl = document.getElementById("ui-coins");
+    const gemsEl = document.getElementById("ui-gems");
     const lvlEl = document.getElementById("topbar-level-badge");
     const avatarImg = document.getElementById("topbar-avatar-img");
     const frameIcon = document.getElementById("topbar-frame-icon");
 
     if (coinsEl) coinsEl.textContent = formatSpacedNumber(profile.coins);
+    if (gemsEl) gemsEl.textContent = formatSpacedNumber(profile.gems);
     if (lvlEl) lvlEl.textContent = profile.level || 1;
     if (avatarImg) avatarImg.src = getSafeAvatarSrc(profile.avatarSvg, profile.name);
 
@@ -213,7 +215,7 @@ export const UI = {
     if (frameIcon) frameIcon.textContent = frameObj.icon;
   },
 
-  showInsufficientCoinsModal({ stage, currentCoins, onClaimFree, onOpenChest, onGoShop }) {
+  showInsufficientCoinsModal({ stage, currentCoins, onClaimFree }) {
     this.openModalHtml(`
       <div class="rounded-3xl bg-gradient-to-b from-[#6e3b1e] to-[#2e1206] border-[3px] border-amber-400 p-5 text-white text-center space-y-3.5 shadow-2xl">
         <div class="text-4xl">🪙⚠️</div>
@@ -591,8 +593,21 @@ export const UI = {
     viewport.innerHTML = `
       <div class="flex-1 w-full overflow-y-auto p-3.5 space-y-3 crimson-bg">
         <div class="flex items-center justify-between">
-          <h2 class="font-lilita text-2xl text-amber-300">Friends</h2>
+          <h2 class="font-lilita text-2xl text-amber-300">Friends & Private Room</h2>
           <span class="text-xs font-bold text-emerald-300">${onlinePlayers.length} Players</span>
+        </div>
+
+        <div class="wood-mini-card rounded-2xl p-3 space-y-2">
+          <div class="text-xs font-extrabold text-amber-300">Private Room Code</div>
+          <div class="flex gap-2">
+            <button id="btn-create-private" type="button" class="px-3 py-2 rounded-xl gold-banner-btn text-[#3b1c0b] font-black text-xs shrink-0 active:scale-95">
+              Create Code
+            </button>
+            <input id="input-join-code" type="text" maxlength="8" placeholder="Enter Code" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-black/45 border border-amber-400/40 text-xs text-white uppercase focus:outline-none" />
+            <button id="btn-join-private" type="button" class="px-3 py-2 rounded-xl bg-emerald-600 text-white font-black text-xs shrink-0 active:scale-95">
+              Join
+            </button>
+          </div>
         </div>
 
         ${
@@ -818,7 +833,7 @@ export const UI = {
             <span class="px-2 py-0.5 rounded bg-emerald-500/25 border border-emerald-400 text-[10px] font-bold text-emerald-300">LIVE</span>
           </div>
           <p class="text-xs text-amber-100/85">Win 1v1 Carrom matches with Queen covers to climb the seasonal leaderboard and win 5,000 Coins.</p>
-          <button id="btn-event-play" type="button" class="w-full py-2.5 rounded-xl gold-banner-btn text-[#3b1907] font-black text-xs active:scale-95">
+          <button id="btn-event-play" type="button" class="w-full py-2.5 rounded-xl gold-banner-btn text-[#3b1c0b] font-black text-xs active:scale-95">
             Enter Championship Match
           </button>
         </div>
