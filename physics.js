@@ -40,7 +40,7 @@ export function createInitialDiscs(mode = "Disc Pool", puckCount = 6) {
 
   if (mode === "Freestyle") {
     const total = Math.max(6, Math.min(19, Number(puckCount) || 9));
-    discs.push({ id: "q0", owner: "queen", x: cx, y: cy, vx: 0, vy: 0, r, active: true });
+    discs.push({ id: "q0", owner: "queen", x: cx, y: cy, vx: 0, vy: 0, spin: 0, r, active: true });
     const ring1 = Math.min(6, total - 1);
     for (let i = 0; i < ring1; i++) {
       const a = (i * Math.PI * 2) / ring1;
@@ -51,6 +51,7 @@ export function createInitialDiscs(mode = "Disc Pool", puckCount = 6) {
         y: cy + Math.sin(a) * spacing,
         vx: 0,
         vy: 0,
+        spin: 0,
         r,
         active: true
       });
@@ -65,6 +66,7 @@ export function createInitialDiscs(mode = "Disc Pool", puckCount = 6) {
         y: cy + Math.sin(a) * spacing * 1.95,
         vx: 0,
         vy: 0,
+        spin: 0,
         r,
         active: true
       });
@@ -74,7 +76,7 @@ export function createInitialDiscs(mode = "Disc Pool", puckCount = 6) {
 
   const perSide = Math.max(3, Math.min(9, Math.floor((Number(puckCount) || 6) / 2)));
   if (mode === "Carrom") {
-    discs.push({ id: "queen", owner: "queen", x: cx, y: cy, vx: 0, vy: 0, r, active: true });
+    discs.push({ id: "queen", owner: "queen", x: cx, y: cy, vx: 0, vy: 0, spin: 0, r, active: true });
   }
 
   for (let i = 0; i < perSide; i++) {
@@ -86,6 +88,7 @@ export function createInitialDiscs(mode = "Disc Pool", puckCount = 6) {
       y: cy + Math.sin(angle) * spacing,
       vx: 0,
       vy: 0,
+      spin: 0,
       r,
       active: true
     });
@@ -100,6 +103,7 @@ export function createInitialDiscs(mode = "Disc Pool", puckCount = 6) {
       y: cy + Math.sin(angle) * spacing * 1.85,
       vx: 0,
       vy: 0,
+      spin: 0,
       r,
       active: true
     });
@@ -211,6 +215,7 @@ export function stepPhysicsFrame({ striker, discs, turnRole, turnTracker, callba
       if (!d.active) continue;
       d.x += d.vx / subSteps;
       d.y += d.vy / subSteps;
+      d.spin = ((d.spin || 0) + (Math.hypot(d.vx, d.vy) * 0.015) / subSteps) % (Math.PI * 2);
 
       if (d.x - d.r < BOARD_CONFIG.wallLeft) {
         d.x = BOARD_CONFIG.wallLeft + d.r;
