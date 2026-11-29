@@ -36,7 +36,7 @@ export const AVATAR_FRAMES = [
 ];
 
 const AI_FIRST_NAMES = [
-  "Kasun", "Kavindu", "Dilshan", " Tharindu", "Nimesh", "Sachith", "Ishara", "Roshan",
+  "Kasun", "Kavindu", "Dilshan", "Tharindu", "Nimesh", "Sachith", "Ishara", "Roshan",
   "Nadeesha", "Amaya", "Dinithi", "Shehani", "Malithi", "Hiruni", "Oshadi", "Tharushi",
   "Aarav", "Rohan", "Kabir", "Vikram", "Ananya", "Meera", "Diya", "Zoya",
   "Liam", "Noah", "Lucas", "Mateo", "Elena", "Chloe", "Sora", "Kenji"
@@ -51,11 +51,13 @@ const recentlyUsedAiNames = new Set();
 
 export function generateUniqueAiName() {
   for (let attempt = 0; attempt < 60; attempt++) {
-    const first = AI_FIRST_NAMES[Math.floor(Math.random() * AI_FIRST_NAMES.length)].trim();
+    const first = AI_FIRST_NAMES[Math.floor(Math.random() * AI_FIRST_NAMES.length)];
     const useSuffix = Math.random() < 0.72;
     const suffix = AI_SUFFIXES[Math.floor(Math.random() * AI_SUFFIXES.length)];
     const tag = Math.random() < 0.45 ? `${Math.floor(10 + Math.random() * 89)}` : "";
-    const candidate = useSuffix ? `${first}_${suffix}${tag}` : `${first}${tag || `_${Math.floor(100 + Math.random() * 899)}`}`;
+    const candidate = useSuffix
+      ? `${first}_${suffix}${tag}`
+      : `${first}${tag || `_${Math.floor(100 + Math.random() * 899)}`}`;
     if (!recentlyUsedAiNames.has(candidate)) {
       recentlyUsedAiNames.add(candidate);
       if (recentlyUsedAiNames.size > 40) {
