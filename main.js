@@ -27,7 +27,7 @@ function triggerAutoFullscreen() {
 class CarromApp {
   constructor() {
     this.currentTab = "lobby";
-    this.selectedMode = "Disc Pool";
+    this.selectedMode = "Carrom";
     this.invites = [];
     this.friendIds = [];
     this.friendRequests = [];
@@ -473,7 +473,7 @@ class CarromApp {
 
   async handleCreatePrivateRoom() {
     const stage = ARENAS[0];
-    const mode = this.selectedMode || "Disc Pool";
+    const mode = this.selectedMode || "Carrom";
     this.verifyStageCoins(stage, async () => {
       const profile = AuthService.profile;
       const { roomId, roomCode } = await MatchmakingService.createPrivateRoom({
@@ -528,7 +528,7 @@ class CarromApp {
 
   async handleChallengeFriend(targetUid) {
     const stage = ARENAS[0];
-    const mode = this.selectedMode || "Disc Pool";
+    const mode = this.selectedMode || "Carrom";
     this.verifyStageCoins(stage, async () => {
       const profile = AuthService.profile;
       const { roomId } = await MatchmakingService.sendFriendChallenge({
@@ -592,10 +592,6 @@ class CarromApp {
     }
   }
 
-  // =========================================================================
-  // REAL-TIME MULTIPLAYER & AI FALLBACK ENGINE
-  // =========================================================================
-
   teardownMatch() {
     if (this.aiTurnTimer) {
       clearTimeout(this.aiTurnTimer);
@@ -652,13 +648,13 @@ class CarromApp {
     UI.renderGameHud(viewport, {
       myMeta,
       oppMeta,
-      mode: initialRoomData.mode || "Disc Pool",
+      mode: initialRoomData.mode || "Carrom",
       prizeCoins: initialRoomData.prizeCoins || 400
     });
 
     const oppFrameEl = document.getElementById("hud-p2-frame");
     if (oppFrameEl) {
-      oppFrameEl.className = `relative w-11 h-11 rounded-xl p-0.5 ${oppMeta?.avatarFrame || "frame-default"} shadow-lg shrink-0`;
+      oppFrameEl.className = `relative w-12 h-12 rounded-xl p-0.5 ${oppMeta?.avatarFrame || "frame-default"} shadow-lg shrink-0`;
     }
 
     const canvas = document.getElementById("carrom-canvas");
@@ -674,8 +670,8 @@ class CarromApp {
       role,
       flipBoard: role === "p2",
       isBotMatch: botMode,
-      mode: initialRoomData.mode || "Disc Pool",
-      puckCount: Number(initialRoomData.puckCount || 6),
+      mode: initialRoomData.mode || "Carrom",
+      puckCount: Number(initialRoomData.puckCount || 18),
       prizeCoins: Number(initialRoomData.prizeCoins || 400),
       p1Uid: initialRoomData.p1Uid,
       p2Uid: initialRoomData.p2Uid,
@@ -868,7 +864,7 @@ class CarromApp {
     const dx = aimX - sx;
     const dy = aimY - baseY;
     const angle = Math.atan2(dy, dx);
-    const speedRatio = 0.58 + Math.random() * 0.32;
+    const speedRatio = 0.62 + Math.random() * 0.32;
     const speed = Math.min(BOARD_CONFIG.maxStrikerSpeed * speedRatio, BOARD_CONFIG.maxStrikerSpeed);
 
     m.striker.vx = Number((Math.cos(angle) * speed).toFixed(4));
@@ -1192,7 +1188,7 @@ class CarromApp {
         statusPill.textContent =
           m.queenState?.needsCover && m.queenState?.pocketedBy === m.role
             ? "Cover the Red Queen! Pot a puck now"
-            : "Your turn — Slide & drag striker to shoot";
+            : "You go first, it's your turn";
       } else {
         statusPill.textContent = `${m.oppMeta?.name || "Opponent"}'s turn...`;
       }
