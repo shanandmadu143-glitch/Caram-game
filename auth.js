@@ -77,6 +77,7 @@ class AuthManager {
     this.user = null;
     this.profile = null;
     this.listeners = new Set();
+    this.initialized = false;
   }
 
   onChange(cb) {
@@ -94,16 +95,21 @@ class AuthManager {
   }
 
   init() {
+    if (this.initialized) {
+      return Promise.resolve({ user: this.user, profile: this.profile });
+    }
+
     return new Promise((resolve) => {
       let resolved = false;
       const done = () => {
         if (!resolved) {
           resolved = true;
+          this.initialized = true;
           resolve({ user: this.user, profile: this.profile });
         }
       };
 
-      const safetyTimer = setTimeout(done, 5000);
+      const safetyTimer = setTimeout(done, 4500);
 
       try {
         onAuthStateChanged(
@@ -111,11 +117,15 @@ class AuthManager {
           async (user) => {
             this.user = user || null;
             if (user) {
+              const fallback = this.buildFallbackProfile(user);
+              if (!this.profile || this.profile.uid !== user.uid) {
+                this.profile = fallback;
+              }
               try {
-                await withTimeout(this.loadOrCreateProfile(user), 4500, this.profile);
+                await withTimeout(this.loadOrCreateProfile(user), 3500, this.profile);
                 this.registerPresence(user.uid);
               } catch (_) {
-                this.profile = this.buildFallbackProfile(user);
+                this.profile = this.profile || fallback;
               }
             } else {
               this.profile = null;
@@ -212,7 +222,7 @@ class AuthManager {
           avatarSvg: data.avatarSvg || buildDefaultAvatarSvg(data.name || fallback.name),
           online: true
         };
-        await update(userRef, {
+        update(userRef, {
           online: true,
           name: this.profile.name,
           avatarFrame: this.profile.avatarFrame,
@@ -223,11 +233,11 @@ class AuthManager {
           ...fallback,
           createdAt: serverTimestamp()
         };
-        await set(userRef, newProfile).catch(() => {});
+        set(userRef, newProfile).catch(() => {});
         this.profile = { uid: user.uid, ...newProfile };
       }
     } catch (_) {
-      this.profile = fallback;
+      this.profile = this.profile || fallback;
     }
     return this.profile;
   }
@@ -262,8 +272,8 @@ class AuthManager {
       avatarSvg: buildDefaultAvatarSvg(cleanName),
       createdAt: serverTimestamp()
     };
-    await set(ref(db, `users/${cred.user.uid}`), profile).catch(() => {});
     this.profile = { uid: cred.user.uid, ...profile };
+    set(ref(db, `users/${cred.user.uid}`), profile).catch(() => {});
     this.registerPresence(cred.user.uid);
     this.notify();
     return this.profile;
@@ -272,7 +282,8 @@ class AuthManager {
   async login(email, password) {
     const cred = await signInWithEmailAndPassword(auth, email, password);
     this.user = cred.user;
-    await withTimeout(this.loadOrCreateProfile(cred.user), 4000, this.buildFallbackProfile(cred.user));
+    this.profile = this.buildFallbackProfile(cred.user);
+    await withTimeout(this.loadOrCreateProfile(cred.user), 3000, this.profile);
     this.registerPresence(cred.user.uid);
     this.notify();
     return this.profile;
@@ -281,26 +292,30 @@ class AuthManager {
   async playAsGuest() {
     const cred = await signInAnonymously(auth);
     this.user = cred.user;
-    await withTimeout(this.loadOrCreateProfile(cred.user), 4000, this.buildFallbackProfile(cred.user));
+    this.profile = this.buildFallbackProfile(cred.user);
+    await withTimeout(this.loadOrCreateProfile(cred.user), 3000, this.profile);
     this.registerPresence(cred.user.uid);
     this.notify();
     return this.profile;
   }
 
   async updateProfile(patch) {
-    if (!this.user || !this.profile) return null;
+    if (!this.user) return null;
+    if (!this.profile) {
+      this.profile = this.buildFallbackProfile(this.user);
+    }
     const next = { ...this.profile, ...patch };
     const { uid, createdAt, ...dbPayload } = next;
     dbPayload.updatedAt = serverTimestamp();
-    await update(ref(db, `users/${this.user.uid}`), dbPayload).catch(() => {});
     this.profile = next;
     this.notify();
+    await update(ref(db, `users/${this.user.uid}`), dbPayload).catch(() => {});
     return this.profile;
   }
 
   async settleMatchOutcome({ won, prizeCoins = 0, xpEarned = 50 }) {
-    if (!this.user || !this.profile) return null;
-    const p = this.profile;
+    if (!this.user) return null;
+    const p = this.profile || this.buildFallbackProfile(this.user);
     let level = Number(p.level || 1);
     let xp = Number(p.xp || 0) + Number(xpEarned || 0);
     let nextLevelXp = Number(p.nextLevelXp || 1000);
