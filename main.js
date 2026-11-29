@@ -68,6 +68,7 @@ class CarromApp {
         MatchmakingService.subscribeInvites(p.uid, (list) => {
           this.invites = list;
           this.updateInviteBadges();
+          if (this.currentTab === "friends" && !this.m) this.navigate("friends");
         });
         MatchmakingService.subscribeFriends(p.uid, (ids) => {
           this.friendIds = ids;
@@ -100,7 +101,7 @@ class CarromApp {
         this.showChrome(false);
         this.showAuthView();
       }
-    }, 1000);
+    }, 900);
   }
 
   showChrome(visible) {
@@ -320,7 +321,10 @@ class CarromApp {
         },
         onChallengeUser: (targetUid) => this.handleChallengeFriend(targetUid),
         onAcceptInvite: (inv) => this.handleAcceptInvite(inv),
-        onDeclineInvite: (invId) => MatchmakingService.declineFriendInvite(profile.uid, invId)
+        onDeclineInvite: async (inv) => {
+          await MatchmakingService.declineFriendInvite(profile.uid, inv);
+          UI.showToast("Challenge declined.");
+        }
       });
       return;
     }
@@ -469,28 +473,32 @@ class CarromApp {
 
   async handleCreatePrivateRoom() {
     const stage = ARENAS[0];
-    const mode = "Disc Pool";
+    const mode = this.selectedMode || "Disc Pool";
     this.verifyStageCoins(stage, async () => {
       const profile = AuthService.profile;
-      const { roomId, roomCode, roomData } = await MatchmakingService.createPrivateRoom({
+      const { roomId, roomCode } = await MatchmakingService.createPrivateRoom({
         myProfile: profile,
         stage,
         mode
       });
+
+      let startingMatch = false;
 
       UI.renderMatchmakingOverlay({
         stage,
         mode,
         roomCode,
         statusText: "Waiting for friend to enter Room Code...",
-        onCancel: () => {
-          MatchmakingService.detachRoomListener();
+        onCancel: async () => {
+          if (startingMatch) return;
+          await MatchmakingService.cancelPrivateRoom(roomId, roomCode);
           UI.closeModal();
         }
       });
 
       MatchmakingService.subscribeRoom(roomId, async (updatedRoom) => {
-        if (updatedRoom.status === "playing" && updatedRoom.p2Uid) {
+        if (updatedRoom.status === "playing" && updatedRoom.p2Uid && !startingMatch) {
+          startingMatch = true;
           MatchmakingService.detachRoomListener();
           UI.closeModal();
           await AuthService.updateProfile({
@@ -520,7 +528,7 @@ class CarromApp {
 
   async handleChallengeFriend(targetUid) {
     const stage = ARENAS[0];
-    const mode = "Disc Pool";
+    const mode = this.selectedMode || "Disc Pool";
     this.verifyStageCoins(stage, async () => {
       const profile = AuthService.profile;
       const { roomId } = await MatchmakingService.sendFriendChallenge({
@@ -530,18 +538,29 @@ class CarromApp {
         mode
       });
 
+      let startingMatch = false;
+
       UI.renderMatchmakingOverlay({
         stage,
         mode,
         statusText: "Challenge sent! Waiting for opponent to accept...",
-        onCancel: () => {
-          MatchmakingService.detachRoomListener();
+        onCancel: async () => {
+          if (startingMatch) return;
+          await MatchmakingService.cancelPrivateRoom(roomId, null);
           UI.closeModal();
         }
       });
 
       MatchmakingService.subscribeRoom(roomId, async (updatedRoom) => {
+        if (startingMatch) return;
+        if (updatedRoom.status === "declined") {
+          MatchmakingService.detachRoomListener();
+          UI.closeModal();
+          UI.showToast("Friend declined your match challenge.");
+          return;
+        }
         if (updatedRoom.status === "playing" && updatedRoom.p2Uid) {
+          startingMatch = true;
           MatchmakingService.detachRoomListener();
           UI.closeModal();
           await AuthService.updateProfile({
@@ -810,7 +829,6 @@ class CarromApp {
     const activeDiscs = m.discs.filter((d) => d.active);
     const pockets = getPockets();
 
-    // Choose target disc (prioritize uncovered Queen if AI pocketed it, otherwise p2 pucks or any disc)
     let targets = activeDiscs.filter((d) => d.owner === "p2");
     if (m.queenState?.needsCover && m.queenState?.pocketedBy === "p2") {
       targets = activeDiscs.filter((d) => d.owner !== "queen");
@@ -822,7 +840,6 @@ class CarromApp {
 
     const target = targets[Math.floor(Math.random() * targets.length)];
 
-    // Pick nearest pocket to target and aim slightly behind target along pocket line
     let bestPocket = pockets[0];
     let bestPocketDist = Infinity;
     for (const pk of pockets) {
@@ -839,7 +856,6 @@ class CarromApp {
     const ux = dirX / dirLen;
     const uy = dirY / dirLen;
 
-    // Ideal striker position behind target
     const idealX = target.x + ux * 42 + (Math.random() - 0.5) * 28;
     const sx = findValidStrikerX(idealX, baseY, m.discs);
     m.striker.x = sx;
@@ -1072,6 +1088,7 @@ class CarromApp {
 
         const canResolveLocally = m.turn === m.role || (m.isBotMatch && m.turn === "p2");
         if (canResolveLocally) {
+          const resolvedByRole = m.turn;
           const outcome = resolveTurnOutcome({
             mode: m.mode,
             puckCount: m.puckCount,
@@ -1096,45 +1113,27 @@ class CarromApp {
           this.prepareTurnStriker(outcome.turn);
           this.updateMatchHud();
 
+          const payload = {
+            discs: outcome.discs,
+            p1Score: outcome.p1Score,
+            p2Score: outcome.p2Score,
+            turn: outcome.turn,
+            queenState: outcome.queenState,
+            penaltyState: outcome.penaltyState,
+            status: outcome.status,
+            winnerRole: outcome.winnerRole,
+            winnerUid: outcome.winnerUid,
+            lastResolvedBy: resolvedByRole
+          };
+
+          await MatchmakingService.publishResolvedTurn(m.roomId, payload, m.isBotMatch);
+
           if (outcome.status === "finished") {
-            await MatchmakingService.publishResolvedTurn(
-              m.roomId,
-              {
-                discs: outcome.discs,
-                p1Score: outcome.p1Score,
-                p2Score: outcome.p2Score,
-                turn: outcome.turn,
-                queenState: outcome.queenState,
-                penaltyState: outcome.penaltyState,
-                status: outcome.status,
-                winnerRole: outcome.winnerRole,
-                winnerUid: outcome.winnerUid,
-                lastResolvedBy: m.turn
-              },
-              m.isBotMatch
-            );
             await this.handleMatchFinished({
               status: "finished",
               winnerRole: outcome.winnerRole,
               winnerUid: outcome.winnerUid
             });
-          } else {
-            await MatchmakingService.publishResolvedTurn(
-              m.roomId,
-              {
-                discs: outcome.discs,
-                p1Score: outcome.p1Score,
-                p2Score: outcome.p2Score,
-                turn: outcome.turn,
-                queenState: outcome.queenState,
-                penaltyState: outcome.penaltyState,
-                status: outcome.status,
-                winnerRole: outcome.winnerRole,
-                winnerUid: outcome.winnerUid,
-                lastResolvedBy: m.turn
-              },
-              m.isBotMatch
-            );
           }
         }
       }
