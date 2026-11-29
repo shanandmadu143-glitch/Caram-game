@@ -8,15 +8,15 @@ export const BOARD_CONFIG = {
   maxBaselineX: 284,
   p1BaselineY: 360 - 62, // 298 (bottom in logical coords)
   p2BaselineY: 62,       // 62  (top in logical coords)
-  maxPullDist: 95,
-  powerMultiplier: 0.135,
-  maxStrikerSpeed: 14.2,
-  impactDamping: 0.78,
-  surfaceFriction: 0.945,
-  lowSpeedDrag: 0.86,
-  wallRestitution: 0.58,
-  puckRestitution: 0.54,
-  stopSpeedThreshold: 0.22
+  maxPullDist: 78,
+  powerMultiplier: 0.11,
+  maxStrikerSpeed: 11.2,
+  impactDamping: 0.68,
+  surfaceFriction: 0.915,
+  lowSpeedDrag: 0.80,
+  wallRestitution: 0.54,
+  puckRestitution: 0.50,
+  stopSpeedThreshold: 0.28
 };
 
 export function getPockets() {
@@ -176,7 +176,7 @@ export function stepPhysicsFrame({ striker, discs, turnRole, turnTracker, callba
       b.obj.y += b.obj.vy / subSteps;
 
       const speed = Math.hypot(b.obj.vx, b.obj.vy);
-      const drag = speed < 2.2 ? stepLowDrag : stepFriction;
+      const drag = speed < 2.4 ? stepLowDrag : stepFriction;
       b.obj.vx *= drag;
       b.obj.vy *= drag;
 
@@ -290,7 +290,12 @@ export function stepPhysicsFrame({ striker, discs, turnRole, turnTracker, callba
 }
 
 /**
- * Authoritative Turn & Score Evaluation for active role (`p1` or `p2`)
+ * ICF Turn & Score Evaluation for active role (`p1` or `p2`):
+ * - Queen must be covered on the same shot or immediate next shot while keeping turn/continuity.
+ * - Failing to cover or committing a striker foul before covering returns Queen to center.
+ * - Striker pocketed is a foul: ends turn, does not grant turn continuation, and returns 1
+ *   previously pocketed puck of fouling player to center (or records owed penalty if none yet).
+ * - Pocketing a valid puck without a striker foul keeps turn; otherwise turn switches.
  */
 export function resolveTurnOutcome({
   mode,
@@ -298,6 +303,7 @@ export function resolveTurnOutcome({
   turnRole,
   discs,
   queenState,
+  penaltyState,
   turnTracker,
   p1Uid,
   p2Uid
@@ -306,61 +312,98 @@ export function resolveTurnOutcome({
   const nextQueen = {
     pocketedBy: queenState?.pocketedBy || null,
     needsCover: Boolean(queenState?.needsCover),
-    covered: Boolean(queenState?.covered)
+    covered: Boolean(queenState?.covered),
+    coverWindowShots: Number(queenState?.coverWindowShots || 0)
+  };
+  const nextPenalty = {
+    p1: Number(penaltyState?.p1 || 0),
+    p2: Number(penaltyState?.p2 || 0)
   };
 
   let keepTurn = false;
   let toastMessage = null;
 
-  const pottedValidPuck =
+  const validPucksPocketedCount =
     mode === "Freestyle"
-      ? turnTracker.turnPottedOwn + turnTracker.turnPottedOpponent > 0
-      : turnTracker.turnPottedOwn > 0;
+      ? turnTracker.turnPottedOwn + turnTracker.turnPottedOpponent
+      : turnTracker.turnPottedOwn;
+  const pottedValidPuck = validPucksPocketedCount > 0;
+
+  const resetQueenToCenter = (msg) => {
+    const q = discs.find((d) => d.owner === "queen");
+    if (q) returnDiscToCenter(q, discs);
+    nextQueen.pocketedBy = null;
+    nextQueen.needsCover = false;
+    nextQueen.covered = false;
+    nextQueen.coverWindowShots = 0;
+    if (msg) toastMessage = msg;
+  };
 
   if (turnTracker.strikerFouled) {
-    toastMessage = "FOUL! Striker pocketed — penalty puck returned.";
+    keepTurn = false;
+
+    // Return 1 previously pocketed puck of fouling player to center, or owe a penalty puck
     const ownPocketedDisc = discs.find((d) => !d.active && d.owner === turnRole);
     if (ownPocketedDisc) {
       returnDiscToCenter(ownPocketedDisc, discs);
-    }
-    if (turnTracker.turnPottedQueen || (nextQueen.needsCover && nextQueen.pocketedBy === turnRole)) {
-      const q = discs.find((d) => d.owner === "queen");
-      if (q) returnDiscToCenter(q, discs);
-      nextQueen.pocketedBy = null;
-      nextQueen.needsCover = false;
-      nextQueen.covered = false;
-    }
-    keepTurn = false;
-  } else if (turnTracker.turnPottedQueen && mode !== "Disc Pool") {
-    nextQueen.pocketedBy = turnRole;
-    if (pottedValidPuck) {
-      nextQueen.needsCover = false;
-      nextQueen.covered = true;
-      keepTurn = true;
-      toastMessage = "Queen Pocketed & Covered! 👑";
+      toastMessage = "FOUL! Striker pocketed — 1 puck returned to center.";
     } else {
-      nextQueen.needsCover = true;
-      nextQueen.covered = false;
-      keepTurn = true;
-      toastMessage = "Queen Pocketed! Pot a puck to cover it!";
+      nextPenalty[turnRole] = Number(nextPenalty[turnRole] || 0) + 1;
+      toastMessage = "FOUL! Striker pocketed — penalty puck owed.";
     }
-  } else if (pottedValidPuck) {
-    keepTurn = true;
-    if (nextQueen.needsCover && nextQueen.pocketedBy === turnRole) {
-      nextQueen.needsCover = false;
-      nextQueen.covered = true;
-      toastMessage = "Queen Covered! 👑";
+
+    // If Queen was pocketed or awaiting cover by fouling player, return Queen to center
+    if (turnTracker.turnPottedQueen || (nextQueen.needsCover && nextQueen.pocketedBy === turnRole)) {
+      resetQueenToCenter("FOUL! Queen returned to center & turn lost.");
     }
   } else {
-    if (nextQueen.needsCover && nextQueen.pocketedBy === turnRole) {
-      const q = discs.find((d) => d.owner === "queen");
-      if (q) returnDiscToCenter(q, discs);
-      nextQueen.pocketedBy = null;
-      nextQueen.needsCover = false;
-      nextQueen.covered = false;
-      toastMessage = "Queen not covered — returned to center.";
+    // No striker foul
+    if (turnTracker.turnPottedQueen && mode !== "Disc Pool") {
+      nextQueen.pocketedBy = turnRole;
+      if (pottedValidPuck) {
+        // Pocketed Queen and valid puck on the same shot -> covered immediately!
+        nextQueen.needsCover = false;
+        nextQueen.covered = true;
+        nextQueen.coverWindowShots = 0;
+        keepTurn = true;
+        toastMessage = "Queen Pocketed & Covered! 👑";
+      } else {
+        // Pocketed Queen alone -> must cover on immediate next shot while keeping turn
+        nextQueen.needsCover = true;
+        nextQueen.covered = false;
+        nextQueen.coverWindowShots = 1;
+        keepTurn = true;
+        toastMessage = "Queen Pocketed! Pot a puck on your next shot to cover.";
+      }
+    } else if (nextQueen.needsCover && nextQueen.pocketedBy === turnRole) {
+      if (pottedValidPuck) {
+        nextQueen.needsCover = false;
+        nextQueen.covered = true;
+        nextQueen.coverWindowShots = 0;
+        keepTurn = true;
+        toastMessage = "Queen Covered! 👑";
+      } else {
+        // Missed covering on immediate next shot -> Queen returns to center and turn passes
+        resetQueenToCenter("Queen not covered — returned to center.");
+        keepTurn = false;
+      }
+    } else if (pottedValidPuck) {
+      keepTurn = true;
+    } else {
+      if (nextQueen.needsCover && nextQueen.pocketedBy === turnRole) {
+        resetQueenToCenter("Queen not covered — returned to center.");
+      }
+      keepTurn = false;
     }
-    keepTurn = false;
+  }
+
+  // Settle any owed penalty puck if player now has a pocketed own puck
+  if (nextPenalty[turnRole] > 0) {
+    const candidate = discs.find((d) => !d.active && d.owner === turnRole);
+    if (candidate) {
+      returnDiscToCenter(candidate, discs);
+      nextPenalty[turnRole] = Math.max(0, nextPenalty[turnRole] - 1);
+    }
   }
 
   // Recompute authoritative scores from board state
@@ -369,13 +412,16 @@ export function resolveTurnOutcome({
   const queenBonusP1 = nextQueen.covered && nextQueen.pocketedBy === "p1" ? (mode === "Freestyle" ? 3 : 1) : 0;
   const queenBonusP2 = nextQueen.covered && nextQueen.pocketedBy === "p2" ? (mode === "Freestyle" ? 3 : 1) : 0;
 
-  let p1Score = Math.max(0, puckCount - p1Remaining) + queenBonusP1;
-  let p2Score = Math.max(0, puckCount - p2Remaining) + queenBonusP2;
+  const p1Score = Math.max(0, puckCount - p1Remaining) + queenBonusP1;
+  const p2Score = Math.max(0, puckCount - p2Remaining) + queenBonusP2;
 
-  // Check match end conditions
+  // Check match end conditions (cannot win while own Queen is uncovered)
   let status = "playing";
   let winnerRole = null;
   let winnerUid = null;
+
+  const p1BlockedByQueen = nextQueen.needsCover && nextQueen.pocketedBy === "p1";
+  const p2BlockedByQueen = nextQueen.needsCover && nextQueen.pocketedBy === "p2";
 
   if (mode === "Freestyle") {
     if (p1Remaining + p2Remaining === 0 && !nextQueen.needsCover) {
@@ -384,11 +430,11 @@ export function resolveTurnOutcome({
       winnerUid = winnerRole === "p1" ? p1Uid : p2Uid;
     }
   } else {
-    if (p1Remaining === 0 && !nextQueen.needsCover) {
+    if (p1Remaining === 0 && !p1BlockedByQueen) {
       status = "finished";
       winnerRole = "p1";
       winnerUid = p1Uid;
-    } else if (p2Remaining === 0 && !nextQueen.needsCover) {
+    } else if (p2Remaining === 0 && !p2BlockedByQueen) {
       status = "finished";
       winnerRole = "p2";
       winnerUid = p2Uid;
@@ -414,6 +460,7 @@ export function resolveTurnOutcome({
     p2Score,
     turn: nextTurn,
     queenState: nextQueen,
+    penaltyState: nextPenalty,
     status,
     winnerRole,
     winnerUid,
