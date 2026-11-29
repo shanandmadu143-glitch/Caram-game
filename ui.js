@@ -315,7 +315,7 @@ export const UI = {
           <button id="lobby-quick-carrom" type="button" class="wood-mini-card rounded-xl p-2 flex flex-col items-center justify-center active:scale-95 transition">
             <div class="text-sm leading-none mb-0.5">🎯</div>
             <span class="text-[11px] font-bold text-[#ffeaa7] leading-tight text-center">Quick 1v1</span>
-            <span class="text-[10px] text-white/90">Live Online</span>
+            <span class="text-[10px] text-white/90">Live / AI</span>
           </button>
 
           <button id="lobby-private-room" type="button" class="wood-mini-card rounded-xl p-2 flex flex-col items-center justify-center active:scale-95 transition">
@@ -443,7 +443,7 @@ export const UI = {
           <div class="w-full rounded-2xl bg-gradient-to-r from-[#3c1e8c] via-[#5a28b8] to-[#3c1e8c] border-2 border-[#8c64e6] px-3 py-2 flex items-center justify-between shadow-lg">
             <div>
               <div class="text-xs font-extrabold text-amber-300 uppercase tracking-wider">${escapeHtml(mode)} Matchmaking</div>
-              <div class="text-[11px] text-white/90">Select an arena to pair with an online player</div>
+              <div class="text-[11px] text-white/90">Select an arena to pair with an online player or AI</div>
             </div>
             <span class="px-2.5 py-1 rounded-xl bg-black/35 border border-amber-400/50 text-xs font-extrabold text-amber-300">LIVE 1v1</span>
           </div>
@@ -490,7 +490,7 @@ export const UI = {
           <button id="btn-stages-back" type="button" class="w-12 h-10 rounded-xl wood-circle-btn flex items-center justify-center text-white text-xl font-black shadow-lg active:scale-90 transition">
             ⬅
           </button>
-          <span class="text-xs text-amber-200/80 font-semibold">Real-time Firebase RTDB Matchmaking</span>
+          <span class="text-xs text-amber-200/80 font-semibold">Real-time Firebase RTDB + Smart AI</span>
         </div>
       </div>
     `;
@@ -541,9 +541,7 @@ export const UI = {
 
     viewport.innerHTML = `
       <div class="relative flex-1 w-full crimson-bg flex flex-col justify-between py-2.5 px-3 select-none overflow-hidden">
-        <!-- Top Match HUD -->
         <div class="w-full max-w-xl mx-auto flex items-center justify-between z-20 shrink-0 gap-1.5">
-          <!-- Local Player HUD -->
           <div class="flex items-center space-x-1.5 min-w-0 flex-1">
             <div id="hud-p1-frame" class="relative w-11 h-11 rounded-xl p-0.5 ${myFrameClass} ring-2 ring-emerald-400 shadow-lg shrink-0">
               <img id="hud-p1-avatar" src="${getSafeAvatarSrc(myMeta?.avatarSvg, myMeta?.name)}" alt="You" class="w-full h-full rounded-[10px] object-cover bg-amber-950" />
@@ -559,7 +557,6 @@ export const UI = {
             </div>
           </div>
 
-          <!-- Pot & Mode Pill -->
           <div class="flex flex-col items-center shrink-0 bg-black/45 backdrop-blur-sm px-2.5 py-1 rounded-2xl border border-amber-400/35 shadow-inner">
             <div class="flex items-center space-x-1">
               <span class="text-base leading-none drop-shadow">🪙</span>
@@ -568,7 +565,6 @@ export const UI = {
             <div class="text-[9px] font-extrabold text-amber-100/90 uppercase tracking-wider whitespace-nowrap">${escapeHtml(mode)}</div>
           </div>
 
-          <!-- Opponent HUD -->
           <div class="flex items-center justify-end space-x-1.5 min-w-0 flex-1">
             <div class="text-right min-w-0">
               <div id="hud-p2-name" class="text-[11px] font-extrabold text-white drop-shadow truncate">${escapeHtml(oppMeta?.name || "Opponent")}</div>
@@ -585,13 +581,11 @@ export const UI = {
           </div>
         </div>
 
-        <!-- Board Canvas -->
         <div id="board-wrapper" class="relative mx-auto my-auto flex items-center justify-center w-full flex-1 min-h-0">
           <canvas id="carrom-canvas" class="rounded-[24px] shadow-[0_20px_42px_rgba(0,0,0,0.92)] touch-none max-w-full max-h-full aspect-square"></canvas>
           <div id="chat-bubble" class="hidden absolute top-2 left-4 bg-gradient-to-b from-white to-amber-50 text-gray-900 font-extrabold text-xs px-3.5 py-1.5 rounded-2xl shadow-xl border-2 border-amber-400 animate-bounce z-30"></div>
         </div>
 
-        <!-- Striker Horizontal Slider -->
         <div class="w-full max-w-[320px] mx-auto my-1.5 z-20 shrink-0">
           <div id="striker-slider-track" class="relative h-8 rounded-full bg-gradient-to-b from-[#3b1c0c] via-[#5c2f16] to-[#3b1c0c] border-2 border-amber-500/60 shadow-[inset_0_3px_8px_rgba(0,0,0,0.8)] flex items-center px-1 cursor-pointer touch-none">
             <div id="striker-slider-knob" class="w-7 h-7 rounded-full bg-gradient-to-tr from-[#ff2e4c] via-[#ff9f1a] to-[#fff5c0] border-2 border-white shadow-[0_0_10px_rgba(255,159,26,0.85)] flex items-center justify-center pointer-events-none transition-transform duration-75" style="transform: translateX(0px);">
@@ -602,7 +596,6 @@ export const UI = {
           </div>
         </div>
 
-        <!-- Bottom Action Bar -->
         <div class="w-full max-w-xl mx-auto flex items-center justify-between z-20 pt-1 shrink-0 gap-2">
           <button id="btn-game-chat" type="button" class="w-12 h-12 rounded-full bg-gradient-to-b from-[#fff0b3] via-[#f6b93b] to-[#d97706] border-2 border-white shadow-[0_0_16px_rgba(246,185,59,0.65)] flex items-center justify-center text-[#4a2305] font-black text-lg active:scale-90 transition shrink-0">
             💬
@@ -617,7 +610,6 @@ export const UI = {
           </button>
         </div>
 
-        <!-- Quick Chat Drawer -->
         <div id="chat-drawer" class="hidden absolute bottom-16 left-3 bg-[#3d1e0d]/95 backdrop-blur-md border-2 border-amber-400 rounded-2xl p-2.5 grid grid-cols-2 gap-1.5 z-30 shadow-2xl">
           ${["Well played!", "Nice shot! 🔥", "Oops! 😅", "Good luck!", "Cover Queen! 👑", "Thanks! 🙌"]
             .map(
@@ -630,15 +622,37 @@ export const UI = {
     `;
   },
 
-  renderFriendsScreen(viewport, { onlinePlayers, invites, onCreateRoom, onJoinRoom, onChallengeUser, onAcceptInvite, onDeclineInvite }) {
+  renderFriendsScreen(
+    viewport,
+    {
+      allUsers,
+      friendIds,
+      friendRequests,
+      invites,
+      onCreateRoom,
+      onJoinRoom,
+      onSendFriendRequest,
+      onAcceptFriendRequest,
+      onDeclineFriendRequest,
+      onRemoveFriend,
+      onChallengeUser,
+      onAcceptInvite,
+      onDeclineInvite
+    }
+  ) {
+    const friendSet = new Set(friendIds || []);
+    const friendsList = (allUsers || []).filter((u) => friendSet.has(u.uid));
+    const onlinePlayers = (allUsers || []).filter((u) => u.online);
+
     viewport.innerHTML = `
       <div class="flex-1 w-full overflow-y-auto no-scrollbar p-3.5 space-y-3 crimson-bg">
         <div class="w-full max-w-2xl mx-auto space-y-3">
           <div class="flex items-center justify-between">
             <h2 class="font-lilita text-2xl text-amber-300">Friends & Private Rooms</h2>
-            <span class="text-xs font-bold text-emerald-300">${onlinePlayers.length} Online</span>
+            <span class="text-xs font-bold text-emerald-300">${friendsList.length} Friends • ${onlinePlayers.length} Online</span>
           </div>
 
+          <!-- Private Room Card -->
           <div class="wood-mini-card rounded-2xl p-3 space-y-2.5">
             <div class="text-xs font-extrabold text-amber-200">Play 1v1 with a Friend via Room Code</div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -654,10 +668,11 @@ export const UI = {
             </div>
           </div>
 
+          <!-- Incoming Match Challenges -->
           ${
             invites.length > 0
               ? `<div class="space-y-2">
-                  <div class="text-xs font-extrabold text-rose-300 uppercase tracking-wider">Incoming Challenges (${invites.length})</div>
+                  <div class="text-xs font-extrabold text-rose-300 uppercase tracking-wider">Incoming Match Challenges (${invites.length})</div>
                   ${invites
                     .map(
                       (inv) => `
@@ -681,29 +696,103 @@ export const UI = {
               : ""
           }
 
-          <input id="friend-search-input" type="text" placeholder="Search online players..." class="w-full px-3 py-2 rounded-xl bg-black/45 border border-amber-400/40 text-xs text-white focus:outline-none" />
+          <!-- Incoming Friend Requests -->
+          ${
+            friendRequests.length > 0
+              ? `<div class="space-y-2">
+                  <div class="text-xs font-extrabold text-amber-300 uppercase tracking-wider">Friend Requests (${friendRequests.length})</div>
+                  ${friendRequests
+                    .map(
+                      (req) => `
+                    <div class="rounded-2xl bg-black/50 border border-amber-400/50 p-2.5 flex items-center justify-between gap-2">
+                      <div class="flex items-center gap-2 min-w-0">
+                        <div class="w-9 h-9 rounded-xl p-0.5 ${req.fromFrame || "frame-default"} shrink-0">
+                          <img src="${getSafeAvatarSrc(req.fromAvatarSvg, req.fromName)}" class="w-full h-full rounded-[9px] object-cover" />
+                        </div>
+                        <div class="min-w-0">
+                          <div class="text-xs font-extrabold text-white truncate">${escapeHtml(req.fromName)}</div>
+                          <div class="text-[10px] text-amber-200/80">Lv.${req.fromLevel || 1} • Wants to be friends</div>
+                        </div>
+                      </div>
+                      <div class="flex gap-1.5 shrink-0">
+                        <button data-from-uid="${req.fromUid}" type="button" class="btn-accept-freq px-3 py-1.5 rounded-xl bg-emerald-500 text-white font-extrabold text-xs">Accept</button>
+                        <button data-from-uid="${req.fromUid}" type="button" class="btn-decline-freq px-2.5 py-1.5 rounded-xl bg-rose-600 text-white font-extrabold text-xs">✕</button>
+                      </div>
+                    </div>
+                  `
+                    )
+                    .join("")}
+                </div>`
+              : ""
+          }
 
-          <div id="friends-player-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            ${onlinePlayers
-              .map(
-                (u) => `
-              <div data-name="${escapeHtml(u.name.toLowerCase())}" class="friend-row wood-mini-card rounded-2xl p-2.5 flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2.5 min-w-0">
-                  <div class="w-10 h-10 rounded-xl p-0.5 ${u.avatarFrame || "frame-default"} shrink-0">
-                    <img src="${getSafeAvatarSrc(u.avatarSvg, u.name)}" class="w-full h-full rounded-[10px] object-cover" />
+          <!-- Friends List -->
+          <div class="space-y-2">
+            <div class="text-xs font-extrabold text-amber-200 uppercase tracking-wider">My Friends (${friendsList.length})</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              ${
+                friendsList
+                  .map(
+                    (f) => `
+                  <div class="wood-mini-card rounded-2xl p-2.5 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <div class="w-10 h-10 rounded-xl p-0.5 ${f.avatarFrame || "frame-default"} shrink-0">
+                        <img src="${getSafeAvatarSrc(f.avatarSvg, f.name)}" class="w-full h-full rounded-[10px] object-cover" />
+                      </div>
+                      <div class="min-w-0">
+                        <div class="text-xs font-extrabold text-white truncate">${escapeHtml(f.name)}</div>
+                        <div class="text-[10px] text-amber-200/80">Lv.${f.level || 1} • ${f.online ? "🟢 Online" : "⚪ Offline"}</div>
+                      </div>
+                    </div>
+                    <div class="flex gap-1 shrink-0">
+                      <button data-uid="${f.uid}" type="button" class="btn-challenge-user px-2.5 py-1.5 rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-700 border border-emerald-200 text-white font-extrabold text-[11px] active:scale-95">
+                        Duel
+                      </button>
+                      <button data-uid="${f.uid}" type="button" class="btn-remove-friend px-2 py-1.5 rounded-xl bg-white/10 text-rose-200 font-bold text-[11px] active:scale-95">
+                        ✕
+                      </button>
+                    </div>
                   </div>
-                  <div class="min-w-0">
-                    <div class="text-xs font-extrabold text-white truncate">${escapeHtml(u.name)}</div>
-                    <div class="text-[10px] text-amber-200/80">Lv.${u.level || 1} • ${u.online ? "🟢 Online" : "⚪ Offline"}</div>
+                `
+                  )
+                  .join("") || `<div class="col-span-full text-center text-xs text-amber-200/70 py-3 bg-black/25 rounded-xl">No friends added yet. Search players below and send a Friend Request!</div>`
+              }
+            </div>
+          </div>
+
+          <!-- Search & Discover Players -->
+          <div class="space-y-2 pt-1">
+            <div class="text-xs font-extrabold text-amber-200 uppercase tracking-wider">Discover & Search Players</div>
+            <input id="friend-search-input" type="text" placeholder="Search by name or @handle..." class="w-full px-3 py-2 rounded-xl bg-black/45 border border-amber-400/40 text-xs text-white focus:outline-none" />
+            <div id="friends-player-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              ${
+                (allUsers || [])
+                  .map((u) => {
+                    const isFriend = friendSet.has(u.uid);
+                    return `
+                  <div data-search="${escapeHtml(`${u.name} ${u.handle || ""}`.toLowerCase())}" class="friend-row wood-mini-card rounded-2xl p-2.5 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <div class="w-10 h-10 rounded-xl p-0.5 ${u.avatarFrame || "frame-default"} shrink-0">
+                        <img src="${getSafeAvatarSrc(u.avatarSvg, u.name)}" class="w-full h-full rounded-[10px] object-cover" />
+                      </div>
+                      <div class="min-w-0">
+                        <div class="text-xs font-extrabold text-white truncate">${escapeHtml(u.name)}</div>
+                        <div class="text-[10px] text-amber-200/80 truncate">Lv.${u.level || 1} • ${u.online ? "🟢 Online" : "⚪ Offline"}</div>
+                      </div>
+                    </div>
+                    <div class="flex gap-1 shrink-0">
+                      ${
+                        isFriend
+                          ? `<button data-uid="${u.uid}" type="button" class="btn-challenge-user px-3 py-1.5 rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-700 text-white font-extrabold text-[11px] active:scale-95">Challenge</button>`
+                          : `<button data-uid="${u.uid}" type="button" class="btn-add-friend px-3 py-1.5 rounded-xl gold-banner-btn text-[#3b1907] font-extrabold text-[11px] active:scale-95">+ Add</button>`
+                      }
+                    </div>
                   </div>
-                </div>
-                <button data-uid="${u.uid}" type="button" class="btn-challenge-user px-3.5 py-2 rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-700 border border-emerald-200 text-white font-extrabold text-xs active:scale-95 shrink-0">
-                  Challenge
-                </button>
-              </div>
-            `
-              )
-              .join("") || `<div class="col-span-full text-center text-xs text-amber-200/70 py-6">No other players online right now. Share a Private Room Code!</div>`}
+                `;
+                  })
+                  .join("") || `<div class="col-span-full text-center text-xs text-amber-200/70 py-4">No other players found.</div>`
+              }
+            </div>
           </div>
         </div>
       </div>
@@ -718,8 +807,24 @@ export const UI = {
     document.getElementById("friend-search-input")?.addEventListener("input", (e) => {
       const q = e.target.value.trim().toLowerCase();
       viewport.querySelectorAll(".friend-row").forEach((row) => {
-        row.classList.toggle("hidden", q && !row.dataset.name.includes(q));
+        row.classList.toggle("hidden", q && !row.dataset.search.includes(q));
       });
+    });
+
+    viewport.querySelectorAll(".btn-add-friend").forEach((btn) => {
+      btn.addEventListener("click", () => onSendFriendRequest(btn.dataset.uid));
+    });
+
+    viewport.querySelectorAll(".btn-accept-freq").forEach((btn) => {
+      btn.addEventListener("click", () => onAcceptFriendRequest(btn.dataset.fromUid));
+    });
+
+    viewport.querySelectorAll(".btn-decline-freq").forEach((btn) => {
+      btn.addEventListener("click", () => onDeclineFriendRequest(btn.dataset.fromUid));
+    });
+
+    viewport.querySelectorAll(".btn-remove-friend").forEach((btn) => {
+      btn.addEventListener("click", () => onRemoveFriend(btn.dataset.uid));
     });
 
     viewport.querySelectorAll(".btn-challenge-user").forEach((btn) => {
