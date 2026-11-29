@@ -17,7 +17,7 @@ export const BOARD_CONFIG = {
   powerMultiplier: 0.185,
   maxStrikerSpeed: 20.0,
   friction: 0.972,
-  minSpeed: 1.35,             // හිමින් යන්න පටන් ගත් විට එතැනම නතර වීමට
+  minSpeed: 1.35,
   restitution: 0.72,
   puckMass: 1.15,
   strikerMass: 1.45,
@@ -46,24 +46,30 @@ function snapIfSlow(obj, minSpeed) {
   return true;
 }
 
-export function createInitialDiscs(mode = "Disc Pool", puckCount = 6) {
+/**
+ * International Carrom 19-piece hexagonal rack:
+ * - 1 Red Queen at center
+ * - 6 inner ring discs (alternating p1 / p2)
+ * - 12 outer ring discs (6 corner + 6 mid-edge, total 18 discs = 9 p1 + 9 p2)
+ */
+export function createInitialDiscs(mode = "Carrom", puckCount = 18) {
   const cx = BOARD_CONFIG.size / 2;
   const cy = BOARD_CONFIG.size / 2;
   const r = BOARD_CONFIG.puckRadius;
-  const spacing = r * 2.12;
+  const d = r * 2.08;
   const discs = [];
 
   if (mode === "Freestyle") {
-    const total = Math.max(6, Math.min(19, Number(puckCount) || 9));
-    discs.push({ id: "q0", owner: "queen", x: cx, y: cy, vx: 0, vy: 0, spin: 0, r, active: true });
+    const total = Math.max(6, Math.min(19, Number(puckCount) || 19));
+    discs.push({ id: "queen", owner: "queen", x: cx, y: cy, vx: 0, vy: 0, spin: 0, r, active: true });
     const ring1 = Math.min(6, total - 1);
     for (let i = 0; i < ring1; i++) {
-      const a = (i * Math.PI * 2) / ring1;
+      const a = (i * Math.PI) / 3 - Math.PI / 2;
       discs.push({
         id: `f_${i}`,
         owner: i % 2 === 0 ? "p1" : "p2",
-        x: Number((cx + Math.cos(a) * spacing).toFixed(2)),
-        y: Number((cy + Math.sin(a) * spacing).toFixed(2)),
+        x: Number((cx + Math.cos(a) * d).toFixed(2)),
+        y: Number((cy + Math.sin(a) * d).toFixed(2)),
         vx: 0,
         vy: 0,
         spin: 0,
@@ -73,12 +79,12 @@ export function createInitialDiscs(mode = "Disc Pool", puckCount = 6) {
     }
     const rem = total - 1 - ring1;
     for (let i = 0; i < rem; i++) {
-      const a = (i * Math.PI * 2) / Math.max(1, rem) + Math.PI / 6;
+      const a = (i * Math.PI * 2) / Math.max(1, rem) - Math.PI / 2;
       discs.push({
         id: `f2_${i}`,
         owner: i % 2 === 0 ? "p2" : "p1",
-        x: Number((cx + Math.cos(a) * spacing * 1.95).toFixed(2)),
-        y: Number((cy + Math.sin(a) * spacing * 1.95).toFixed(2)),
+        x: Number((cx + Math.cos(a) * d * 1.9).toFixed(2)),
+        y: Number((cy + Math.sin(a) * d * 1.9).toFixed(2)),
         vx: 0,
         vy: 0,
         spin: 0,
@@ -89,18 +95,33 @@ export function createInitialDiscs(mode = "Disc Pool", puckCount = 6) {
     return discs;
   }
 
-  const perSide = Math.max(3, Math.min(9, Math.floor((Number(puckCount) || 6) / 2)));
-  if (mode === "Carrom") {
-    discs.push({ id: "queen", owner: "queen", x: cx, y: cy, vx: 0, vy: 0, spin: 0, r, active: true });
-  }
+  // International Carrom standard: 1 Queen + 9 P1 (White) + 9 P2 (Black) = 19 pieces
+  discs.push({
+    id: "queen",
+    owner: "queen",
+    x: cx,
+    y: cy,
+    vx: 0,
+    vy: 0,
+    spin: 0,
+    r,
+    active: true
+  });
 
-  for (let i = 0; i < perSide; i++) {
-    const angle = (i * Math.PI * 2) / perSide;
+  // Inner ring of 6 discs
+  const innerPattern = ["p1", "p2", "p1", "p2", "p1", "p2"];
+  let p1Idx = 0;
+  let p2Idx = 0;
+
+  for (let i = 0; i < 6; i++) {
+    const angle = (i * Math.PI) / 3 - Math.PI / 2;
+    const owner = innerPattern[i];
+    const id = owner === "p1" ? `p1_${p1Idx++}` : `p2_${p2Idx++}`;
     discs.push({
-      id: `p1_${i}`,
-      owner: "p1",
-      x: Number((cx + Math.cos(angle) * spacing).toFixed(2)),
-      y: Number((cy + Math.sin(angle) * spacing).toFixed(2)),
+      id,
+      owner,
+      x: Number((cx + Math.cos(angle) * d).toFixed(2)),
+      y: Number((cy + Math.sin(angle) * d).toFixed(2)),
       vx: 0,
       vy: 0,
       spin: 0,
@@ -109,13 +130,33 @@ export function createInitialDiscs(mode = "Disc Pool", puckCount = 6) {
     });
   }
 
-  for (let i = 0; i < perSide; i++) {
-    const angle = (i * Math.PI * 2) / perSide + Math.PI / perSide;
+  // Outer ring of 12 discs (6 vertices at 2*d + 6 midpoints at sqrt(3)*d)
+  const outerPoints = [];
+  for (let i = 0; i < 6; i++) {
+    const vAngle = (i * Math.PI) / 3 - Math.PI / 2;
+    outerPoints.push({
+      x: cx + Math.cos(vAngle) * (2 * d),
+      y: cy + Math.sin(vAngle) * (2 * d)
+    });
+
+    const mAngle = vAngle + Math.PI / 6;
+    const midDist = Math.sqrt(3) * d;
+    outerPoints.push({
+      x: cx + Math.cos(mAngle) * midDist,
+      y: cy + Math.sin(mAngle) * midDist
+    });
+  }
+
+  const outerPattern = ["p2", "p1", "p2", "p1", "p2", "p1", "p2", "p1", "p2", "p1", "p2", "p1"];
+  for (let i = 0; i < outerPoints.length; i++) {
+    const pt = outerPoints[i];
+    const owner = outerPattern[i];
+    const id = owner === "p1" ? `p1_${p1Idx++}` : `p2_${p2Idx++}`;
     discs.push({
-      id: `p2_${i}`,
-      owner: "p2",
-      x: Number((cx + Math.cos(angle) * spacing * 1.85).toFixed(2)),
-      y: Number((cy + Math.sin(angle) * spacing * 1.85).toFixed(2)),
+      id,
+      owner,
+      x: Number(pt.x.toFixed(2)),
+      y: Number(pt.y.toFixed(2)),
       vx: 0,
       vy: 0,
       spin: 0,
@@ -361,11 +402,13 @@ function findSafeCenterSpot(discs, radius = BOARD_CONFIG.puckRadius) {
   const cx = BOARD_CONFIG.size / 2;
   const cy = BOARD_CONFIG.size / 2;
   const isFree = (x, y) =>
-    !(discs || []).some((d) => d && d.active && Math.hypot(x - safeNum(d.x), y - safeNum(d.y)) < radius + safeNum(d.r, 14) + 3);
+    !(discs || []).some(
+      (d) => d && d.active && Math.hypot(x - safeNum(d.x), y - safeNum(d.y)) < radius + safeNum(d.r, 14) + 3
+    );
 
   if (isFree(cx, cy)) return { x: cx, y: cy };
 
-  for (let rStep = 6; rStep <= 120; rStep += 6) {
+  for (let rStep = 6; rStep <= 140; rStep += 6) {
     for (let i = 0; i < 16; i++) {
       const a = (i * Math.PI * 2) / 16;
       const nx = cx + Math.cos(a) * rStep;
@@ -377,8 +420,8 @@ function findSafeCenterSpot(discs, radius = BOARD_CONFIG.puckRadius) {
 }
 
 export function resolveTurnOutcome({
-  mode,
-  puckCount,
+  mode = "Carrom",
+  puckCount = 18,
   turnRole,
   discs,
   queenState,
@@ -404,11 +447,13 @@ export function resolveTurnOutcome({
   let nextQueen = {
     pocketedBy: queenState?.pocketedBy || null,
     needsCover: Boolean(queenState?.needsCover),
-    covered: Boolean(queenState?.covered)
+    covered: Boolean(queenState?.covered),
+    dueP1: Boolean(queenState?.dueP1),
+    dueP2: Boolean(queenState?.dueP2)
   };
   let toastMessage = null;
 
-  const returnQueenToCenter = () => {
+  const returnQueenToBoard = (msg = null) => {
     const q = nextDiscs.find((d) => d.owner === "queen");
     if (q) {
       const spot = findSafeCenterSpot(nextDiscs, q.r);
@@ -418,27 +463,67 @@ export function resolveTurnOutcome({
       q.vx = 0;
       q.vy = 0;
     }
-    nextQueen = { pocketedBy: null, needsCover: false, covered: false };
+    nextQueen.pocketedBy = null;
+    nextQueen.needsCover = false;
+    nextQueen.covered = false;
+    if (msg) toastMessage = msg;
   };
 
-  if (turnTracker.strikerFouled) {
-    toastMessage = "Striker Foul! Turn passed.";
-    if (turnTracker.turnPottedQueen && !nextQueen.covered) {
-      returnQueenToCenter();
+  const restoreDuePenaltyDisc = (roleToPenalize) => {
+    const potDisc = nextDiscs.find((d) => !d.active && d.owner === roleToPenalize);
+    if (potDisc) {
+      const spot = findSafeCenterSpot(nextDiscs, potDisc.r);
+      potDisc.active = true;
+      potDisc.x = spot.x;
+      potDisc.y = spot.y;
+      potDisc.vx = 0;
+      potDisc.vy = 0;
+      return true;
     }
-    if (nextQueen.needsCover && nextQueen.pocketedBy === turnRole) {
-      returnQueenToCenter();
+    if (roleToPenalize === "p1") nextQueen.dueP1 = true;
+    else nextQueen.dueP2 = true;
+    return false;
+  };
+
+  const applyPendingDueDiscs = () => {
+    if (nextQueen.dueP1) {
+      const pot = nextDiscs.find((d) => !d.active && d.owner === "p1");
+      if (pot) {
+        const spot = findSafeCenterSpot(nextDiscs, pot.r);
+        pot.active = true;
+        pot.x = spot.x;
+        pot.y = spot.y;
+        pot.vx = 0;
+        pot.vy = 0;
+        nextQueen.dueP1 = false;
+      }
+    }
+    if (nextQueen.dueP2) {
+      const pot = nextDiscs.find((d) => !d.active && d.owner === "p2");
+      if (pot) {
+        const spot = findSafeCenterSpot(nextDiscs, pot.r);
+        pot.active = true;
+        pot.x = spot.x;
+        pot.y = spot.y;
+        pot.vx = 0;
+        pot.vy = 0;
+        nextQueen.dueP2 = false;
+      }
+    }
+  };
+
+  // 1. Striker Foul (International Carrom Rule: foul + penalty due disc + turn switch)
+  if (turnTracker.strikerFouled) {
+    if (turnTracker.turnPottedQueen && !nextQueen.covered) {
+      returnQueenToBoard("Foul! Queen returned & penalty disc due.");
+    } else if (nextQueen.needsCover && nextQueen.pocketedBy === turnRole) {
+      returnQueenToBoard("Foul! Queen cover failed & penalty disc due.");
+    } else {
+      toastMessage = "Striker Foul! Penalty disc returned.";
     }
 
-    const penaltyDisc = nextDiscs.find((d) => !d.active && d.owner === turnRole);
-    if (penaltyDisc) {
-      const spot = findSafeCenterSpot(nextDiscs, penaltyDisc.r);
-      penaltyDisc.active = true;
-      penaltyDisc.x = spot.x;
-      penaltyDisc.y = spot.y;
-      penaltyDisc.vx = 0;
-      penaltyDisc.vy = 0;
-    }
+    restoreDuePenaltyDisc(turnRole);
+    applyPendingDueDiscs();
 
     const p1Score = nextDiscs.filter((d) => !d.active && d.owner === "p1").length;
     const p2Score = nextDiscs.filter((d) => !d.active && d.owner === "p2").length;
@@ -456,31 +541,39 @@ export function resolveTurnOutcome({
     };
   }
 
-  if (mode === "Carrom") {
+  // 2. Queen Pocket & Cover Rules (International Carrom)
+  if (mode !== "Disc Pool") {
     if (turnTracker.turnPottedQueen && !nextQueen.covered) {
-      nextQueen = { pocketedBy: turnRole, needsCover: true, covered: false };
+      nextQueen.pocketedBy = turnRole;
       if (turnTracker.turnPottedOwn > 0) {
         nextQueen.needsCover = false;
         nextQueen.covered = true;
         toastMessage = "Red Queen potted & covered!";
       } else {
-        toastMessage = "Red Queen pocketed! Pot your puck to cover.";
+        nextQueen.needsCover = true;
+        toastMessage = "Red Queen pocketed! Pot your disc to cover.";
       }
     } else if (nextQueen.needsCover && nextQueen.pocketedBy === turnRole) {
       if (turnTracker.turnPottedOwn > 0) {
         nextQueen.needsCover = false;
         nextQueen.covered = true;
         toastMessage = "Red Queen covered!";
+      } else if (turnTracker.turnPottedOpponent > 0) {
+        // Opponent disc pocketed while trying to cover Queen -> Queen returns, opponent gets disc
+        returnQueenToBoard("Opponent disc potted! Queen returned to center.");
       } else {
-        returnQueenToCenter();
-        toastMessage = "Queen not covered — returned to center.";
+        // Missed pot while trying to cover Queen -> Queen returns to center
+        returnQueenToBoard("Queen not covered — returned to center.");
       }
     }
   }
 
+  applyPendingDueDiscs();
+
   const p1Score = nextDiscs.filter((d) => !d.active && d.owner === "p1").length;
   const p2Score = nextDiscs.filter((d) => !d.active && d.owner === "p2").length;
-  const perSide = Math.max(3, Math.floor((Number(puckCount) || 6) / 2));
+  const totalP1 = nextDiscs.filter((d) => d.owner === "p1").length || Math.max(3, Math.floor((Number(puckCount) || 18) / 2));
+  const totalP2 = nextDiscs.filter((d) => d.owner === "p2").length || Math.max(3, Math.floor((Number(puckCount) || 18) / 2));
 
   let status = "playing";
   let winnerRole = null;
@@ -494,14 +587,22 @@ export function resolveTurnOutcome({
       winnerUid = winnerRole === "p1" ? p1Uid : p2Uid;
     }
   } else {
-    if (p1Score >= perSide) {
-      status = "finished";
-      winnerRole = "p1";
-      winnerUid = p1Uid;
-    } else if (p2Score >= perSide) {
-      status = "finished";
-      winnerRole = "p2";
-      winnerUid = p2Uid;
+    const p1ClearedAll = p1Score >= totalP1;
+    const p2ClearedAll = p2Score >= totalP2;
+
+    if (p1ClearedAll || p2ClearedAll) {
+      const candidateRole = p1ClearedAll ? "p1" : "p2";
+      const queenDisc = nextDiscs.find((d) => d.owner === "queen");
+      const queenStillOnBoard = Boolean(queenDisc && queenDisc.active);
+      const queenNeedsCoverByCandidate = nextQueen.needsCover && nextQueen.pocketedBy === candidateRole;
+
+      if (!queenStillOnBoard && !queenNeedsCoverByCandidate) {
+        status = "finished";
+        winnerRole = candidateRole;
+        winnerUid = candidateRole === "p1" ? p1Uid : p2Uid;
+      } else if (queenStillOnBoard && !toastMessage) {
+        toastMessage = "Pot & cover the Red Queen before finishing!";
+      }
     }
   }
 
@@ -512,7 +613,7 @@ export function resolveTurnOutcome({
     } else {
       keepTurn =
         turnTracker.turnPottedOwn > 0 ||
-        (turnTracker.turnPottedQueen && mode === "Carrom" && nextQueen.needsCover);
+        (turnTracker.turnPottedQueen && nextQueen.needsCover && nextQueen.pocketedBy === turnRole);
     }
   }
 
