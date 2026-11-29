@@ -32,7 +32,7 @@ export const PUCKS = [
 export const AVATAR_FRAMES = [
   { id: "frame-default", name: "Golden Crest", icon: "👑" },
   { id: "frame-royal", name: "Royal Ruby", icon: "💎" },
-  { id: "frame-emerald", name: "Jade Master", icon: "🍀" },
+  { id: "frame-emerald", name: "Jade Master", icon: "🏆" },
   { id: "frame-mythic", name: "Astral Prism", icon: "✨" }
 ];
 
