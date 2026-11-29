@@ -539,51 +539,34 @@ export const UI = {
     viewport,
     {
       allUsers,
-      friendIds,
-      friendRequests,
       invites,
-      onCreateRoom,
-      onJoinRoom,
-      onSendFriendRequest,
-      onAcceptFriendRequest,
-      onDeclineFriendRequest,
-      onRemoveFriend,
-      onChallengeUser,
+      onInviteUser,
       onAcceptInvite,
       onDeclineInvite
     }
   ) {
-    const friendSet = new Set(friendIds || []);
-    const friendsList = (allUsers || []).filter((u) => friendSet.has(u.uid));
-    const onlinePlayers = (allUsers || []).filter((u) => u.online);
+    // Sort players so currently online players always appear at the top
+    const sortedPlayers = [...(allUsers || [])].sort((a, b) => {
+      if (Boolean(a.online) !== Boolean(b.online)) {
+        return a.online ? -1 : 1;
+      }
+      return (b.level || 1) - (a.level || 1) || String(a.name || "").localeCompare(String(b.name || ""));
+    });
+
+    const onlineCount = sortedPlayers.filter((u) => u.online).length;
 
     viewport.innerHTML = `
       <div class="flex-1 w-full overflow-y-auto no-scrollbar p-3.5 space-y-3 crimson-bg">
         <div class="w-full max-w-2xl mx-auto space-y-3">
           <div class="flex items-center justify-between">
-            <h2 class="font-lilita text-2xl text-amber-300">Friends & Private Rooms</h2>
-            <span class="text-xs font-bold text-emerald-300">${friendsList.length} Friends • ${onlinePlayers.length} Online</span>
-          </div>
-
-          <div class="wood-mini-card rounded-2xl p-3 space-y-2.5">
-            <div class="text-xs font-extrabold text-amber-200">Play 1v1 with a Friend via Room Code</div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <button id="btn-create-private" type="button" class="py-2.5 rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-700 border border-emerald-200 text-white font-black text-xs shadow active:scale-95">
-                ➕ Create Room
-              </button>
-              <div class="flex gap-1.5">
-                <input id="input-join-code" type="text" maxlength="6" placeholder="CODE" class="w-full px-2.5 py-2 rounded-xl bg-black/50 border border-amber-400/40 text-xs font-black uppercase text-center text-amber-200 focus:outline-none" />
-                <button id="btn-join-private" type="button" class="px-4 rounded-xl gold-banner-btn text-[#3b1907] font-black text-xs active:scale-95 shrink-0">
-                  Join
-                </button>
-              </div>
-            </div>
+            <h2 class="font-lilita text-2xl text-amber-300">Friends & Players</h2>
+            <span class="text-xs font-bold text-emerald-300">${sortedPlayers.length} Players • ${onlineCount} Online</span>
           </div>
 
           ${
             invites.length > 0
               ? `<div class="space-y-2">
-                  <div class="text-xs font-extrabold text-rose-300 uppercase tracking-wider">Incoming Match Challenges (${invites.length})</div>
+                  <div class="text-xs font-extrabold text-rose-300 uppercase tracking-wider">Incoming Match Invites (${invites.length})</div>
                   ${invites
                     .map(
                       (inv) => `
@@ -592,41 +575,12 @@ export const UI = {
                         <img src="${getSafeAvatarSrc(inv.fromAvatarSvg, inv.fromName)}" class="w-10 h-10 rounded-xl border border-amber-300 object-cover shrink-0" />
                         <div class="min-w-0">
                           <div class="text-xs font-extrabold text-white truncate">${escapeHtml(inv.fromName)} (Lv.${inv.fromLevel || 1})</div>
-                          <div class="text-[10px] text-amber-300">${escapeHtml(inv.mode)} • ${escapeHtml(inv.stageName)}</div>
+                          <div class="text-[10px] text-amber-300">${escapeHtml(inv.mode)} • ${escapeHtml(inv.stageName)} • Entry ${formatSpacedNumber(inv.entryFee || 200)} 🪙</div>
                         </div>
                       </div>
                       <div class="flex gap-1.5 shrink-0">
-                        <button data-inv-id="${inv.inviteId}" type="button" class="btn-accept-inv px-3 py-1.5 rounded-xl bg-emerald-500 text-white font-extrabold text-xs">Accept</button>
-                        <button data-inv-id="${inv.inviteId}" type="button" class="btn-decline-inv px-2.5 py-1.5 rounded-xl bg-rose-600 text-white font-extrabold text-xs">✕</button>
-                      </div>
-                    </div>
-                  `
-                    )
-                    .join("")}
-                </div>`
-              : ""
-          }
-
-          ${
-            friendRequests.length > 0
-              ? `<div class="space-y-2">
-                  <div class="text-xs font-extrabold text-amber-300 uppercase tracking-wider">Friend Requests (${friendRequests.length})</div>
-                  ${friendRequests
-                    .map(
-                      (req) => `
-                    <div class="rounded-2xl bg-black/50 border border-amber-400/50 p-2.5 flex items-center justify-between gap-2">
-                      <div class="flex items-center gap-2 min-w-0">
-                        <div class="w-9 h-9 rounded-xl p-0.5 ${req.fromFrame || "frame-default"} shrink-0">
-                          <img src="${getSafeAvatarSrc(req.fromAvatarSvg, req.fromName)}" class="w-full h-full rounded-[9px] object-cover" />
-                        </div>
-                        <div class="min-w-0">
-                          <div class="text-xs font-extrabold text-white truncate">${escapeHtml(req.fromName)}</div>
-                          <div class="text-[10px] text-amber-200/80">Lv.${req.fromLevel || 1} • Wants to be friends</div>
-                        </div>
-                      </div>
-                      <div class="flex gap-1.5 shrink-0">
-                        <button data-from-uid="${req.fromUid}" type="button" class="btn-accept-freq px-3 py-1.5 rounded-xl bg-emerald-500 text-white font-extrabold text-xs">Accept</button>
-                        <button data-from-uid="${req.fromUid}" type="button" class="btn-decline-freq px-2.5 py-1.5 rounded-xl bg-rose-600 text-white font-extrabold text-xs">✕</button>
+                        <button data-inv-id="${inv.inviteId}" type="button" class="btn-accept-inv px-3 py-1.5 rounded-xl bg-emerald-500 text-white font-extrabold text-xs active:scale-95">Play</button>
+                        <button data-inv-id="${inv.inviteId}" type="button" class="btn-decline-inv px-2.5 py-1.5 rounded-xl bg-rose-600 text-white font-extrabold text-xs active:scale-95">✕</button>
                       </div>
                     </div>
                   `
@@ -637,68 +591,32 @@ export const UI = {
           }
 
           <div class="space-y-2">
-            <div class="text-xs font-extrabold text-amber-200 uppercase tracking-wider">My Friends (${friendsList.length})</div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              ${
-                friendsList
-                  .map(
-                    (f) => `
-                  <div class="wood-mini-card rounded-2xl p-2.5 flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-2.5 min-w-0">
-                      <div class="w-10 h-10 rounded-xl p-0.5 ${f.avatarFrame || "frame-default"} shrink-0">
-                        <img src="${getSafeAvatarSrc(f.avatarSvg, f.name)}" class="w-full h-full rounded-[10px] object-cover" />
-                      </div>
-                      <div class="min-w-0">
-                        <div class="text-xs font-extrabold text-white truncate">${escapeHtml(f.name)}</div>
-                        <div class="text-[10px] text-amber-200/80">Lv.${f.level || 1} • ${f.online ? "🟢 Online" : "⚪ Offline"}</div>
-                      </div>
-                    </div>
-                    <div class="flex gap-1 shrink-0">
-                      <button data-uid="${f.uid}" type="button" class="btn-challenge-user px-2.5 py-1.5 rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-700 border border-emerald-200 text-white font-extrabold text-[11px] active:scale-95">
-                        Duel
-                      </button>
-                      <button data-uid="${f.uid}" type="button" class="btn-remove-friend px-2 py-1.5 rounded-xl bg-white/10 text-rose-200 font-bold text-[11px] active:scale-95">
-                        ✕
-                      </button>
-                    </div>
-                  </div>
-                `
-                  )
-                  .join("") || `<div class="col-span-full text-center text-xs text-amber-200/70 py-3 bg-black/25 rounded-xl">No friends added yet. Search players below and send a Friend Request!</div>`
-              }
-            </div>
-          </div>
-
-          <div class="space-y-2 pt-1">
-            <div class="text-xs font-extrabold text-amber-200 uppercase tracking-wider">Discover & Search Players</div>
-            <input id="friend-search-input" type="text" placeholder="Search by name or @handle..." class="w-full px-3 py-2 rounded-xl bg-black/45 border border-amber-400/40 text-xs text-white focus:outline-none" />
+            <div class="text-xs font-extrabold text-amber-200 uppercase tracking-wider">All Players (Online First)</div>
             <div id="friends-player-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               ${
-                (allUsers || [])
-                  .map((u) => {
-                    const isFriend = friendSet.has(u.uid);
-                    return `
-                  <div data-search="${escapeHtml(`${u.name} ${u.handle || ""}`.toLowerCase())}" class="friend-row wood-mini-card rounded-2xl p-2.5 flex items-center justify-between gap-2">
+                sortedPlayers
+                  .map(
+                    (u) => `
+                  <div class="wood-mini-card rounded-2xl p-2.5 flex items-center justify-between gap-2 ${u.online ? "border-emerald-400/50" : ""}">
                     <div class="flex items-center gap-2.5 min-w-0">
-                      <div class="w-10 h-10 rounded-xl p-0.5 ${u.avatarFrame || "frame-default"} shrink-0">
+                      <div class="relative w-11 h-11 rounded-xl p-0.5 ${u.avatarFrame || "frame-default"} shrink-0">
                         <img src="${getSafeAvatarSrc(u.avatarSvg, u.name)}" class="w-full h-full rounded-[10px] object-cover" />
+                        <span class="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full border-2 border-[#3b1907] ${u.online ? "bg-emerald-400" : "bg-slate-500"}"></span>
                       </div>
                       <div class="min-w-0">
                         <div class="text-xs font-extrabold text-white truncate">${escapeHtml(u.name)}</div>
-                        <div class="text-[10px] text-amber-200/80 truncate">Lv.${u.level || 1} • ${u.online ? "🟢 Online" : "⚪ Offline"}</div>
+                        <div class="text-[10px] ${u.online ? "text-emerald-300 font-bold" : "text-amber-200/70"} truncate">
+                          ${u.online ? "🟢 Online Now" : "⚪ Offline"} • Lv.${u.level || 1}
+                        </div>
                       </div>
                     </div>
-                    <div class="flex gap-1 shrink-0">
-                      ${
-                        isFriend
-                          ? `<button data-uid="${u.uid}" type="button" class="btn-challenge-user px-3 py-1.5 rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-700 text-white font-extrabold text-[11px] active:scale-95">Challenge</button>`
-                          : `<button data-uid="${u.uid}" type="button" class="btn-add-friend px-3 py-1.5 rounded-xl gold-banner-btn text-[#3b1907] font-extrabold text-[11px] active:scale-95">+ Add</button>`
-                      }
-                    </div>
+                    <button data-uid="${u.uid}" type="button" class="btn-invite-user px-3 py-1.5 rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-700 border border-emerald-200 text-white font-extrabold text-[11px] shadow active:scale-95 shrink-0">
+                      Invite
+                    </button>
                   </div>
-                `;
-                  })
-                  .join("") || `<div class="col-span-full text-center text-xs text-amber-200/70 py-4">No other players found.</div>`
+                `
+                  )
+                  .join("") || `<div class="col-span-full text-center text-xs text-amber-200/70 py-6 bg-black/25 rounded-xl">No other player profiles found yet.</div>`
               }
             </div>
           </div>
@@ -706,37 +624,8 @@ export const UI = {
       </div>
     `;
 
-    document.getElementById("btn-create-private")?.addEventListener("click", onCreateRoom);
-    document.getElementById("btn-join-private")?.addEventListener("click", () => {
-      const code = document.getElementById("input-join-code")?.value || "";
-      onJoinRoom(code);
-    });
-
-    document.getElementById("friend-search-input")?.addEventListener("input", (e) => {
-      const q = e.target.value.trim().toLowerCase();
-      viewport.querySelectorAll(".friend-row").forEach((row) => {
-        row.classList.toggle("hidden", q && !row.dataset.search.includes(q));
-      });
-    });
-
-    viewport.querySelectorAll(".btn-add-friend").forEach((btn) => {
-      btn.addEventListener("click", () => onSendFriendRequest(btn.dataset.uid));
-    });
-
-    viewport.querySelectorAll(".btn-accept-freq").forEach((btn) => {
-      btn.addEventListener("click", () => onAcceptFriendRequest(btn.dataset.fromUid));
-    });
-
-    viewport.querySelectorAll(".btn-decline-freq").forEach((btn) => {
-      btn.addEventListener("click", () => onDeclineFriendRequest(btn.dataset.fromUid));
-    });
-
-    viewport.querySelectorAll(".btn-remove-friend").forEach((btn) => {
-      btn.addEventListener("click", () => onRemoveFriend(btn.dataset.uid));
-    });
-
-    viewport.querySelectorAll(".btn-challenge-user").forEach((btn) => {
-      btn.addEventListener("click", () => onChallengeUser(btn.dataset.uid));
+    viewport.querySelectorAll(".btn-invite-user").forEach((btn) => {
+      btn.addEventListener("click", () => onInviteUser(btn.dataset.uid));
     });
 
     viewport.querySelectorAll(".btn-accept-inv").forEach((btn) => {
