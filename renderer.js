@@ -15,8 +15,7 @@ export class BoardRenderer {
     const minSide = Math.min(wrapper.clientWidth - 8, wrapper.clientHeight - 8, 520);
     if (minSide > 160) {
       const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-      this.canvas.style.width = `${minSide}px`;
-      this.canvas.style.height = `${minSide}px`;
+      this.canvas.style.width = `${minSide}px`; this.canvas.style.height = `${minSide}px`;
       this.canvas.width = Math.round(BOARD_CONFIG.size * dpr);
       this.canvas.height = Math.round(BOARD_CONFIG.size * dpr);
       this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -227,7 +226,7 @@ export class BoardRenderer {
     drawBaseline(62, BOARD_CONFIG.minBaselineX, 62, BOARD_CONFIG.maxBaselineX, false);
     drawBaseline(S - 62, BOARD_CONFIG.minBaselineX, S - 62, BOARD_CONFIG.maxBaselineX, false);
 
-    // Render Discs (`myRole` discs rendered in local player's signature theme, opponent's in obsidian)
+    // Render Discs
     for (const d of discs) {
       if (!d.active) continue;
       const isMine = d.owner === myRole;
@@ -287,7 +286,7 @@ export class BoardRenderer {
       ctx.restore();
     }
 
-    // Aiming Guide Line & Power Arc (drawn in logical coordinates so it matches physics exactly)
+    // Aiming Guide Line & Power Arc
     if (isAiming && aimStart && aimCurrent && striker.active) {
       const dx = aimStart.x - aimCurrent.x;
       const dy = aimStart.y - aimCurrent.y;
@@ -308,8 +307,8 @@ export class BoardRenderer {
       ctx.beginPath();
       ctx.moveTo(striker.x, striker.y);
       ctx.lineTo(
-        striker.x + Math.cos(angle) * (pull * 2.1),
-        striker.y + Math.sin(angle) * (pull * 2.1)
+        striker.x + Math.cos(angle) * (pull * 1.9),
+        striker.y + Math.sin(angle) * (pull * 1.9)
       );
       ctx.strokeStyle = "#ffffff";
       ctx.lineWidth = 2.6;
@@ -368,7 +367,7 @@ export class BoardRenderer {
       ctx.restore();
     }
 
-    // Floating Texts (un-flipped so text always reads upright for p2)
+    // Floating Texts
     for (const ft of this.floatingTexts) {
       ctx.save();
       ctx.translate(ft.x, ft.y);
