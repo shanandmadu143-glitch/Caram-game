@@ -1,3 +1,4 @@
+// ui.js
 import { STRIKERS, PUCKS, AVATAR_FRAMES, getSafeAvatarSrc } from "./auth.js";
 
 export const ARENAS = [
@@ -106,6 +107,7 @@ export const SFX = new SoundEffects();
 
 export const UI = {
   toastTimer: null,
+  activeBannerTimer: null,
 
   showToast(msg) {
     const el = document.getElementById("toast-box");
@@ -114,6 +116,71 @@ export const UI = {
     el.classList.remove("hidden");
     clearTimeout(this.toastTimer);
     this.toastTimer = setTimeout(() => el.classList.add("hidden"), 2500);
+  },
+
+  showChallengeNotification(invite, { onAccept, onDecline, onViewAll }) {
+    let banner = document.getElementById("challenge-notif-banner");
+    if (!banner) {
+      banner = document.createElement("div");
+      banner.id = "challenge-notif-banner";
+      banner.className =
+        "fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[94%] max-w-md rounded-2xl bg-gradient-to-r from-[#5c250c] via-[#7c3412] to-[#5c250c] border-2 border-amber-400 p-3 shadow-[0_14px_30px_rgba(0,0,0,0.85)] text-white";
+      document.body.appendChild(banner);
+    }
+
+    banner.innerHTML = `
+      <div class="flex items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <img src="${getSafeAvatarSrc(invite.fromAvatarSvg, invite.fromName)}" alt="Challenger" class="w-11 h-11 rounded-xl border-2 border-amber-300 object-cover shrink-0 bg-amber-950" />
+          <div class="min-w-0">
+            <div class="text-[10px] font-black uppercase tracking-wider text-amber-300">⚔️ Friend Challenge</div>
+            <div class="text-xs font-extrabold text-white truncate">${escapeHtml(invite.fromName)} (Lv.${invite.fromLevel || 1})</div>
+            <div class="text-[10px] text-amber-100/85 truncate">${escapeHtml(invite.mode || "Disc Pool")} • ${escapeHtml(invite.stageName || "PARIS")} • Entry ${formatSpacedNumber(invite.entryFee || 200)} 🪙</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btn-notif-accept" type="button" class="px-3 py-1.5 rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-700 border border-emerald-200 text-white font-black text-xs shadow active:scale-95">
+            Accept
+          </button>
+          <button id="btn-notif-decline" type="button" class="px-2.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs shadow active:scale-95">
+            ✕
+          </button>
+        </div>
+      </div>
+      <div class="mt-1.5 flex items-center justify-between text-[10px] text-amber-200/80 px-0.5">
+        <span>Tap Accept to enter the same board!</span>
+        <button id="btn-notif-all" type="button" class="underline font-bold text-amber-300">Friends Tab</button>
+      </div>
+    `;
+
+    banner.classList.remove("hidden");
+    clearTimeout(this.activeBannerTimer);
+    this.activeBannerTimer = setTimeout(() => {
+      banner.classList.add("hidden");
+    }, 12000);
+
+    document.getElementById("btn-notif-accept")?.addEventListener("click", () => {
+      banner.classList.add("hidden");
+      clearTimeout(this.activeBannerTimer);
+      onAccept(invite);
+    });
+
+    document.getElementById("btn-notif-decline")?.addEventListener("click", () => {
+      banner.classList.add("hidden");
+      clearTimeout(this.activeBannerTimer);
+      onDecline(invite);
+    });
+
+    document.getElementById("btn-notif-all")?.addEventListener("click", () => {
+      banner.classList.add("hidden");
+      clearTimeout(this.activeBannerTimer);
+      onViewAll();
+    });
+  },
+
+  hideChallengeNotification() {
+    clearTimeout(this.activeBannerTimer);
+    document.getElementById("challenge-notif-banner")?.classList.add("hidden");
   },
 
   openModalHtml(html) {
@@ -148,9 +215,6 @@ export const UI = {
     if (frameIcon) frameIcon.textContent = frameObj.icon;
   },
 
-  /**
-   * Insufficient Coins Modal (replaces silent +2000 coins grant)
-   */
   showInsufficientCoinsModal({ stage, currentCoins, onClaimFree, onOpenChest, onGoShop }) {
     this.openModalHtml(`
       <div class="rounded-3xl bg-gradient-to-b from-[#6e3b1e] to-[#2e1206] border-[3px] border-amber-400 p-5 text-white text-center space-y-3.5 shadow-2xl">
@@ -530,7 +594,7 @@ export const UI = {
           ${escapeHtml(statusText)}
         </p>
         <button id="btn-cancel-mm" type="button" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs active:scale-95 transition">
-          Cancel Search
+          Cancel
         </button>
       </div>
     `);
@@ -544,9 +608,7 @@ export const UI = {
 
     viewport.innerHTML = `
       <div class="relative flex-1 w-full crimson-bg flex flex-col justify-between py-2.5 px-3 select-none overflow-hidden">
-        <!-- Top Match HUD -->
         <div class="w-full max-w-xl mx-auto flex items-center justify-between z-20 shrink-0 gap-1.5">
-          <!-- Local Player HUD -->
           <div class="flex items-center space-x-1.5 min-w-0 flex-1">
             <div id="hud-p1-frame" class="relative w-11 h-11 rounded-xl p-0.5 ${myFrameClass} ring-2 ring-emerald-400 shadow-lg shrink-0">
               <img id="hud-p1-avatar" src="${getSafeAvatarSrc(myMeta?.avatarSvg, myMeta?.name)}" alt="You" class="w-full h-full rounded-[10px] object-cover bg-amber-950" />
@@ -562,7 +624,6 @@ export const UI = {
             </div>
           </div>
 
-          <!-- Pot & Mode Pill -->
           <div class="flex flex-col items-center shrink-0 bg-black/45 backdrop-blur-sm px-2.5 py-1 rounded-2xl border border-amber-400/35 shadow-inner">
             <div class="flex items-center space-x-1">
               <span class="text-base leading-none drop-shadow">🪙</span>
@@ -571,7 +632,6 @@ export const UI = {
             <div class="text-[9px] font-extrabold text-amber-100/90 uppercase tracking-wider whitespace-nowrap">${escapeHtml(mode)}</div>
           </div>
 
-          <!-- Opponent HUD (with dynamic hud-p2-frame) -->
           <div class="flex items-center justify-end space-x-1.5 min-w-0 flex-1">
             <div class="text-right min-w-0">
               <div id="hud-p2-name" class="text-[11px] font-extrabold text-white drop-shadow truncate">${escapeHtml(oppMeta?.name || "Opponent")}</div>
@@ -588,13 +648,11 @@ export const UI = {
           </div>
         </div>
 
-        <!-- Board Canvas -->
         <div id="board-wrapper" class="relative mx-auto my-auto flex items-center justify-center w-full flex-1 min-h-0">
           <canvas id="carrom-canvas" class="rounded-[24px] shadow-[0_20px_42px_rgba(0,0,0,0.92)] touch-none max-w-full max-h-full aspect-square"></canvas>
           <div id="chat-bubble" class="hidden absolute top-2 left-4 bg-gradient-to-b from-white to-amber-50 text-gray-900 font-extrabold text-xs px-3.5 py-1.5 rounded-2xl shadow-xl border-2 border-amber-400 animate-bounce z-30"></div>
         </div>
 
-        <!-- Striker Horizontal Slider -->
         <div class="w-full max-w-[320px] mx-auto my-1.5 z-20 shrink-0">
           <div id="striker-slider-track" class="relative h-8 rounded-full bg-gradient-to-b from-[#3b1c0c] via-[#5c2f16] to-[#3b1c0c] border-2 border-amber-500/60 shadow-[inset_0_3px_8px_rgba(0,0,0,0.8)] flex items-center px-1 cursor-pointer touch-none">
             <div id="striker-slider-knob" class="w-7 h-7 rounded-full bg-gradient-to-tr from-[#ff2e4c] via-[#ff9f1a] to-[#fff5c0] border-2 border-white shadow-[0_0_10px_rgba(255,159,26,0.85)] flex items-center justify-center pointer-events-none transition-transform duration-75" style="transform: translateX(0px);">
@@ -605,7 +663,6 @@ export const UI = {
           </div>
         </div>
 
-        <!-- Bottom Action Bar -->
         <div class="w-full max-w-xl mx-auto flex items-center justify-between z-20 pt-1 shrink-0 gap-2">
           <button id="btn-game-chat" type="button" class="w-12 h-12 rounded-full bg-gradient-to-b from-[#fff0b3] via-[#f6b93b] to-[#d97706] border-2 border-white shadow-[0_0_16px_rgba(246,185,59,0.65)] flex items-center justify-center text-[#4a2305] font-black text-lg active:scale-90 transition shrink-0">
             💬
@@ -620,7 +677,6 @@ export const UI = {
           </button>
         </div>
 
-        <!-- Quick Chat Drawer -->
         <div id="chat-drawer" class="hidden absolute bottom-16 left-3 bg-[#3d1e0d]/95 backdrop-blur-md border-2 border-amber-400 rounded-2xl p-2.5 grid grid-cols-2 gap-1.5 z-30 shadow-2xl">
           ${["Well played!", "Nice shot! 🔥", "Oops! 😅", "Good luck!", "Cover Queen! 👑", "Thanks! 🙌"]
             .map(
@@ -638,10 +694,9 @@ export const UI = {
       <div class="flex-1 w-full overflow-y-auto p-3.5 space-y-3 crimson-bg">
         <div class="flex items-center justify-between">
           <h2 class="font-lilita text-2xl text-amber-300">Friends & Private Rooms</h2>
-          <span class="text-xs font-bold text-emerald-300">${onlinePlayers.length} Online</span>
+          <span class="text-xs font-bold text-emerald-300">${onlinePlayers.length} Players</span>
         </div>
 
-        <!-- Private Room Card -->
         <div class="wood-mini-card rounded-2xl p-3 space-y-2.5">
           <div class="text-xs font-extrabold text-amber-200">Play 1v1 with a Friend via Room Code</div>
           <div class="grid grid-cols-2 gap-2">
@@ -657,7 +712,6 @@ export const UI = {
           </div>
         </div>
 
-        <!-- Challenge Inbox -->
         ${
           invites.length > 0
             ? `<div class="space-y-2">
@@ -670,7 +724,7 @@ export const UI = {
                       <img src="${getSafeAvatarSrc(inv.fromAvatarSvg, inv.fromName)}" class="w-10 h-10 rounded-xl border border-amber-300 object-cover shrink-0" />
                       <div class="min-w-0">
                         <div class="text-xs font-extrabold text-white truncate">${escapeHtml(inv.fromName)} (Lv.${inv.fromLevel || 1})</div>
-                        <div class="text-[10px] text-amber-300">${escapeHtml(inv.mode)} • ${escapeHtml(inv.stageName)}</div>
+                        <div class="text-[10px] text-amber-300">${escapeHtml(inv.mode || "Disc Pool")} • ${escapeHtml(inv.stageName || "PARIS")} • Entry ${formatSpacedNumber(inv.entryFee || 200)} 🪙</div>
                       </div>
                     </div>
                     <div class="flex gap-1.5 shrink-0">
@@ -685,8 +739,7 @@ export const UI = {
             : ""
         }
 
-        <!-- Search & Online Players -->
-        <input id="friend-search-input" type="text" placeholder="Search online players..." class="w-full px-3 py-2 rounded-xl bg-black/45 border border-amber-400/40 text-xs text-white focus:outline-none" />
+        <input id="friend-search-input" type="text" placeholder="Search players..." class="w-full px-3 py-2 rounded-xl bg-black/45 border border-amber-400/40 text-xs text-white focus:outline-none" />
 
         <div id="friends-player-list" class="space-y-2">
           ${onlinePlayers
@@ -708,7 +761,7 @@ export const UI = {
             </div>
           `
             )
-            .join("") || `<div class="text-center text-xs text-amber-200/70 py-6">No other players online right now. Share a Private Room Code!</div>`}
+            .join("") || `<div class="text-center text-xs text-amber-200/70 py-6">No other players found. Open a second device or browser to challenge!</div>`}
         </div>
       </div>
     `;
