@@ -29,16 +29,8 @@ class CarromApp {
     this.currentTab = "lobby";
     this.selectedMode = "Carrom";
     this.invites = [];
-    this.friendIds = [];
-    this.friendRequests = [];
     this.settledMatchKeys = new Set();
     this.aiTurnTimer = null;
-    this.chests = [
-      { id: 0, type: "Wooden", coins: 750, color: "from-[#c58940] to-[#7a491d]", opened: false },
-      { id: 1, type: "Silver", coins: 1500, color: "from-[#dcdde1] to-[#7f8fa6]", opened: false },
-      { id: 2, type: "Wooden", coins: 750, color: "from-[#c58940] to-[#7a491d]", opened: false },
-      { id: 3, type: "Golden", coins: 3000, color: "from-[#f6b93b] to-[#b7791f]", opened: false }
-    ];
 
     this.m = null;
     this.animId = null;
@@ -70,19 +62,8 @@ class CarromApp {
           this.updateInviteBadges();
           if (this.currentTab === "friends" && !this.m) this.navigate("friends");
         });
-        MatchmakingService.subscribeFriends(p.uid, (ids) => {
-          this.friendIds = ids;
-          if (this.currentTab === "friends" && !this.m) this.navigate("friends");
-        });
-        MatchmakingService.subscribeFriendRequests(p.uid, (reqs) => {
-          this.friendRequests = reqs;
-          this.updateInviteBadges();
-          if (this.currentTab === "friends" && !this.m) this.navigate("friends");
-        });
       } else {
         MatchmakingService.detachInvitesListener();
-        MatchmakingService.detachFriendsListener();
-        MatchmakingService.detachRequestsListener();
       }
     });
 
@@ -110,7 +91,7 @@ class CarromApp {
   }
 
   updateInviteBadges() {
-    const count = (this.invites?.length || 0) + (this.friendRequests?.length || 0);
+    const count = this.invites?.length || 0;
     const dot = document.getElementById("topbar-invite-dot");
     const badge = document.getElementById("friends-badge-count");
     if (dot) dot.classList.toggle("hidden", count === 0);
@@ -211,18 +192,6 @@ class CarromApp {
     UI.showToast(`+${formatSpacedNumber(amount)} Coins Claimed! 🪙`);
   }
 
-  async openChest(chestId) {
-    const chest = this.chests.find((c) => c.id === chestId) || this.chests[0];
-    if (chest.opened) {
-      UI.showToast("Chest already opened! Claiming bonus +500 Coins.");
-      await this.claimFreeCoins(500);
-      return;
-    }
-    chest.opened = true;
-    await this.claimFreeCoins(chest.coins);
-    if (this.currentTab === "lobby") this.navigate("lobby");
-  }
-
   async navigate(tab) {
     const profile = AuthService.profile;
     if (!profile) {
@@ -241,14 +210,10 @@ class CarromApp {
 
     if (tab === "lobby") {
       UI.renderLobby(viewport, {
-        chests: this.chests,
         onSelectMode: (mode) => {
           this.selectedMode = mode;
           this.navigate("stages");
-        },
-        onClaimFree: () => this.claimFreeCoins(1000),
-        onOpenChest: (id) => this.openChest(id),
-        onNavigate: (nextTab) => this.navigate(nextTab)
+        }
       });
       return;
     }
@@ -263,17 +228,17 @@ class CarromApp {
     }
 
     if (tab === "friends") {
-      const [usersSnap, friendsSnap, reqsSnap] = await Promise.all([
+      const [usersSnap, publicSnap] = await Promise.all([
         get(ref(db, "users")).catch(() => null),
-        get(ref(db, `friends/${profile.uid}`)).catch(() => null),
-        get(ref(db, `friendRequests/${profile.uid}`)).catch(() => null)
+        get(ref(db, "publicProfiles")).catch(() => null)
       ]);
 
-      const allUsers = [];
-      if (usersSnap && usersSnap.exists()) {
-        Object.entries(usersSnap.val()).forEach(([uid, u]) => {
+      const mergedMap = new Map();
+
+      if (publicSnap && publicSnap.exists()) {
+        Object.entries(publicSnap.val()).forEach(([uid, u]) => {
           if (uid !== profile.uid && u && u.name) {
-            allUsers.push({
+            mergedMap.set(uid, {
               uid,
               name: u.name,
               handle: u.handle || "",
@@ -286,44 +251,31 @@ class CarromApp {
         });
       }
 
-      if (friendsSnap && friendsSnap.exists()) {
-        this.friendIds = Object.keys(friendsSnap.val()).filter((k) => Boolean(friendsSnap.val()[k]));
-      }
-      if (reqsSnap && reqsSnap.exists()) {
-        this.friendRequests = Object.values(reqsSnap.val());
+      if (usersSnap && usersSnap.exists()) {
+        Object.entries(usersSnap.val()).forEach(([uid, u]) => {
+          if (uid !== profile.uid && u && u.name) {
+            const existing = mergedMap.get(uid) || {};
+            mergedMap.set(uid, {
+              uid,
+              name: u.name || existing.name,
+              handle: u.handle || existing.handle || "",
+              level: Number(u.level || existing.level || 1),
+              avatarSvg: u.avatarSvg || existing.avatarSvg || "",
+              avatarFrame: u.avatarFrame || existing.avatarFrame || "frame-default",
+              online: Boolean(u.online || existing.online)
+            });
+          }
+        });
       }
 
       UI.renderFriendsScreen(viewport, {
-        allUsers,
-        friendIds: this.friendIds,
-        friendRequests: this.friendRequests,
+        allUsers: Array.from(mergedMap.values()),
         invites: this.invites,
-        onCreateRoom: () => this.handleCreatePrivateRoom(),
-        onJoinRoom: (code) => this.handleJoinPrivateRoom(code),
-        onSendFriendRequest: async (targetUid) => {
-          await MatchmakingService.sendFriendRequest(profile, targetUid);
-          UI.showToast("Friend request sent!");
-        },
-        onAcceptFriendRequest: async (fromUid) => {
-          await MatchmakingService.acceptFriendRequest(profile.uid, fromUid);
-          UI.showToast("Friend request accepted!");
-          this.navigate("friends");
-        },
-        onDeclineFriendRequest: async (fromUid) => {
-          await MatchmakingService.declineFriendRequest(profile.uid, fromUid);
-          UI.showToast("Friend request declined.");
-          this.navigate("friends");
-        },
-        onRemoveFriend: async (friendUid) => {
-          await MatchmakingService.removeFriend(profile.uid, friendUid);
-          UI.showToast("Friend removed.");
-          this.navigate("friends");
-        },
-        onChallengeUser: (targetUid) => this.handleChallengeFriend(targetUid),
+        onInviteUser: (targetUid) => this.handleInviteUser(targetUid),
         onAcceptInvite: (inv) => this.handleAcceptInvite(inv),
         onDeclineInvite: async (inv) => {
           await MatchmakingService.declineFriendInvite(profile.uid, inv);
-          UI.showToast("Challenge declined.");
+          UI.showToast("Invite declined.");
         }
       });
       return;
@@ -424,7 +376,7 @@ class CarromApp {
         stage,
         currentCoins: profile.coins,
         onClaimFree: () => this.claimFreeCoins(1000),
-        onOpenChest: () => this.openChest(0),
+        onOpenChest: () => this.claimFreeCoins(750),
         onGoShop: () => this.navigate("shop")
       });
       return;
@@ -471,62 +423,7 @@ class CarromApp {
     });
   }
 
-  async handleCreatePrivateRoom() {
-    const stage = ARENAS[0];
-    const mode = this.selectedMode || "Carrom";
-    this.verifyStageCoins(stage, async () => {
-      const profile = AuthService.profile;
-      const { roomId, roomCode } = await MatchmakingService.createPrivateRoom({
-        myProfile: profile,
-        stage,
-        mode
-      });
-
-      let startingMatch = false;
-
-      UI.renderMatchmakingOverlay({
-        stage,
-        mode,
-        roomCode,
-        statusText: "Waiting for friend to enter Room Code...",
-        onCancel: async () => {
-          if (startingMatch) return;
-          await MatchmakingService.cancelPrivateRoom(roomId, roomCode);
-          UI.closeModal();
-        }
-      });
-
-      MatchmakingService.subscribeRoom(roomId, async (updatedRoom) => {
-        if (updatedRoom.status === "playing" && updatedRoom.p2Uid && !startingMatch) {
-          startingMatch = true;
-          MatchmakingService.detachRoomListener();
-          UI.closeModal();
-          await AuthService.updateProfile({
-            coins: Math.max(0, Number(profile.coins || 0) - Number(stage.entry || 0))
-          });
-          await this.enterMultiplayerRoom(roomId, "p1", updatedRoom, false);
-        }
-      });
-    });
-  }
-
-  async handleJoinPrivateRoom(code) {
-    const profile = AuthService.profile;
-    try {
-      const { roomId, role, roomData } = await MatchmakingService.joinPrivateRoom({
-        roomCode: code,
-        myProfile: profile
-      });
-      await AuthService.updateProfile({
-        coins: Math.max(0, Number(profile.coins || 0) - Number(roomData.entryFee || 200))
-      });
-      await this.enterMultiplayerRoom(roomId, role, roomData, false);
-    } catch (err) {
-      UI.showToast(err.message || "Unable to join room.");
-    }
-  }
-
-  async handleChallengeFriend(targetUid) {
+  async handleInviteUser(targetUid) {
     const stage = ARENAS[0];
     const mode = this.selectedMode || "Carrom";
     this.verifyStageCoins(stage, async () => {
@@ -543,7 +440,7 @@ class CarromApp {
       UI.renderMatchmakingOverlay({
         stage,
         mode,
-        statusText: "Challenge sent! Waiting for opponent to accept...",
+        statusText: "Invite sent! Waiting for player to join & play...",
         onCancel: async () => {
           if (startingMatch) return;
           await MatchmakingService.cancelPrivateRoom(roomId, null);
@@ -556,7 +453,7 @@ class CarromApp {
         if (updatedRoom.status === "declined") {
           MatchmakingService.detachRoomListener();
           UI.closeModal();
-          UI.showToast("Friend declined your match challenge.");
+          UI.showToast("Player declined your invite.");
           return;
         }
         if (updatedRoom.status === "playing" && updatedRoom.p2Uid) {
@@ -575,7 +472,7 @@ class CarromApp {
   async handleAcceptInvite(invite) {
     const profile = AuthService.profile;
     if (Number(profile.coins || 0) < Number(invite.entryFee || 0)) {
-      UI.showToast("Not enough coins to accept this challenge!");
+      UI.showToast("Not enough coins to accept this invite!");
       return;
     }
     try {
