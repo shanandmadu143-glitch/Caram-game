@@ -33,44 +33,25 @@ class CarromApp {
     this.aiTurnTimer = null;
     this.friendsUnsub = null;
     this.splashDismissed = false;
-    this.hardFallbackTimer = null;
 
     this.m = null;
     this.animId = null;
     this.cleanupMatchListeners = [];
   }
 
-  setSplashStatus(text) {
-    const el = document.getElementById("splash-status-text");
-    if (el && !this.splashDismissed) {
-      el.textContent = text;
-    }
-  }
-
   dismissSplash(user, profile) {
     if (this.splashDismissed) return;
     this.splashDismissed = true;
 
-    if (this.hardFallbackTimer) {
-      clearTimeout(this.hardFallbackTimer);
-      this.hardFallbackTimer = null;
-    }
-
     const splash = document.getElementById("screen-splash");
     if (splash) {
       splash.style.opacity = "0";
-      setTimeout(() => {
-        splash.classList.add("hidden");
-        splash.style.display = "none";
-      }, 300);
+      setTimeout(() => splash.classList.add("hidden"), 350);
     }
 
-    const activeUser = user || AuthService.user;
-    const activeProfile = profile || AuthService.profile;
-
-    if (activeUser && activeProfile) {
+    if (user && profile) {
       this.showChrome(true);
-      UI.updateTopbar(activeProfile);
+      UI.updateTopbar(profile);
       this.navigate("lobby");
     } else {
       this.showChrome(false);
@@ -79,6 +60,7 @@ class CarromApp {
   }
 
   bindAutoFullscreen() {
+    triggerAutoFullscreen();
     const onFirstInteraction = () => {
       triggerAutoFullscreen();
       window.removeEventListener("pointerdown", onFirstInteraction, true);
@@ -91,20 +73,22 @@ class CarromApp {
   async init() {
     this.bindAutoFullscreen();
     this.bindGlobalNav();
-    this.setSplashStatus("Connecting to server...");
 
-    this.hardFallbackTimer = setTimeout(() => {
-      this.setSplashStatus("Opening lobby...");
+    // Hard guarantee that splash screen never stays stuck forever
+    const hardFallback = setTimeout(() => {
       this.dismissSplash(AuthService.user, AuthService.profile);
-    }, 2500);
+    }, 2800);
 
-    AuthService.onChange((u, p) => {
-      if (p) {
-        UI.updateTopbar(p);
-        if (!this.splashDismissed && u) {
-          this.dismissSplash(u, p);
-        }
-        try {
+    try {
+      const { user, profile } = await AuthService.init();
+
+      AuthService.onChange((u, p) => {
+        if (p) {
+          UI.updateTopbar(p);
+          if (!this.splashDismissed && u) {
+            clearTimeout(hardFallback);
+            this.dismissSplash(u, p);
+          }
           MatchmakingService.subscribeInvites(p.uid, (list) => {
             this.invites = list;
             this.updateInviteBadges();
@@ -112,21 +96,17 @@ class CarromApp {
               this.renderLiveFriendsList();
             }
           });
-        } catch (_) {}
-      } else {
-        try {
+        } else {
           MatchmakingService.detachInvitesListener();
-        } catch (_) {}
-      }
-    });
+        }
+      });
 
-    try {
-      const { user, profile } = await AuthService.init();
-      this.setSplashStatus(user && profile ? "Entering lobby..." : "Loading sign-in...");
+      clearTimeout(hardFallback);
       setTimeout(() => {
         this.dismissSplash(user || AuthService.user, profile || AuthService.profile);
-      }, 250);
+      }, 450);
     } catch (_) {
+      clearTimeout(hardFallback);
       this.dismissSplash(AuthService.user, AuthService.profile);
     }
   }
@@ -1244,16 +1224,7 @@ class CarromApp {
   }
 }
 
-function bootCarromApp() {
-  if (window.__carromAppBooted) return;
-  window.__carromAppBooted = true;
+window.addEventListener("DOMContentLoaded", () => {
   const app = new CarromApp();
-  window.carromApp = app;
   app.init();
-}
-
-if (document.readyState === "loading") {
-  window.addEventListener("DOMContentLoaded", bootCarromApp, { once: true });
-} else {
-  bootCarromApp();
-}
+});
