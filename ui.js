@@ -545,12 +545,11 @@ export const UI = {
       onDeclineInvite
     }
   ) {
-    // Sort players so currently online players always appear at the top
     const sortedPlayers = [...(allUsers || [])].sort((a, b) => {
       if (Boolean(a.online) !== Boolean(b.online)) {
         return a.online ? -1 : 1;
       }
-      return (b.level || 1) - (a.level || 1) || String(a.name || "").localeCompare(String(b.name || ""));
+      return (b.lastSeen || 0) - (a.lastSeen || 0) || String(a.name || "").localeCompare(String(b.name || ""));
     });
 
     const onlineCount = sortedPlayers.filter((u) => u.online).length;
@@ -616,7 +615,7 @@ export const UI = {
                   </div>
                 `
                   )
-                  .join("") || `<div class="col-span-full text-center text-xs text-amber-200/70 py-6 bg-black/25 rounded-xl">No other player profiles found yet.</div>`
+                  .join("") || `<div class="col-span-full text-center text-xs text-amber-200/70 py-6 bg-black/25 rounded-xl">No other player profiles created yet.</div>`
               }
             </div>
           </div>
