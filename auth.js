@@ -217,26 +217,22 @@ class AuthManager {
         async (user) => {
           this.user = user || null;
           if (user) {
-            const profile = await withTimeout(
-              this.ensureProfile(user),
-              4000,
-              this.profile || {
-                uid: user.uid,
-                name: user.displayName || (user.email ? user.email.split("@")[0] : `Player_${user.uid.slice(0, 4)}`),
-                coins: 5000,
-                gems: 50,
-                level: 1,
-                xp: 0,
-                nextLevelXp: 1000,
-                gamesPlayed: 0,
-                gamesWon: 0,
-                winStreak: 0,
-                avatarFrame: "frame-default",
-                equippedStriker: "redline",
-                equippedPuck: "candy",
-                avatarSvg: buildDefaultAvatarSvg(user.displayName || "Player")
-              }
-            );
+            const profile = await withTimeout(this.ensureProfile(user), 4000, this.profile || {
+              uid: user.uid,
+              name: user.displayName || (user.email ? user.email.split("@")[0] : `Player_${user.uid.slice(0, 4)}`),
+              coins: 5000,
+              gems: 50,
+              level: 1,
+              xp: 0,
+              nextLevelXp: 1000,
+              gamesPlayed: 0,
+              gamesWon: 0,
+              winStreak: 0,
+              avatarFrame: "frame-default",
+              equippedStriker: "redline",
+              equippedPuck: "candy",
+              avatarSvg: buildDefaultAvatarSvg(user.displayName || "Player")
+            });
             this.profile = profile;
             this.emit();
             finish({ user, profile });
