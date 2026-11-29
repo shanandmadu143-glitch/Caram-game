@@ -17,12 +17,6 @@ class CarromApp {
     this.selectedMode = "Disc Pool";
     this.invites = [];
     this.seenInviteIds = new Set();
-    this.chests = [
-      { id: 0, type: "Wooden", coins: 750, color: "from-[#c58940] to-[#7a491d]", opened: false },
-      { id: 1, type: "Silver", coins: 1500, color: "from-[#dcdde1] to-[#7f8fa6]", opened: false },
-      { id: 2, type: "Wooden", coins: 750, color: "from-[#c58940] to-[#7a491d]", opened: false },
-      { id: 3, type: "Golden", coins: 3000, color: "from-[#f6b93b] to-[#b7791f]", opened: false }
-    ];
 
     this.m = null;
     this.animId = null;
@@ -134,7 +128,6 @@ class CarromApp {
     document.getElementById("btn-nav-profile")?.addEventListener("click", () => this.navigate("profile"));
     document.getElementById("btn-open-inbox")?.addEventListener("click", () => this.navigate("friends"));
     document.getElementById("btn-topbar-add-coins")?.addEventListener("click", () => this.navigate("shop"));
-    document.getElementById("btn-topbar-add-gems")?.addEventListener("click", () => this.navigate("shop"));
 
     document.getElementById("btn-open-settings")?.addEventListener("click", () => {
       UI.openModalHtml(`
@@ -215,18 +208,6 @@ class CarromApp {
     UI.showToast(`+${formatSpacedNumber(amount)} Coins Claimed! 🪙`);
   }
 
-  async openChest(chestId) {
-    const chest = this.chests.find((c) => c.id === chestId) || this.chests[0];
-    if (chest.opened) {
-      UI.showToast("Chest already opened! Claiming bonus +500 Coins.");
-      await this.claimFreeCoins(500);
-      return;
-    }
-    chest.opened = true;
-    await this.claimFreeCoins(chest.coins);
-    if (this.currentTab === "lobby") this.navigate("lobby");
-  }
-
   async navigate(tab) {
     const profile = AuthService.profile;
     if (!profile) {
@@ -245,14 +226,10 @@ class CarromApp {
 
     if (tab === "lobby") {
       UI.renderLobby(viewport, {
-        chests: this.chests,
         onSelectMode: (mode) => {
           this.selectedMode = mode;
           this.navigate("stages");
-        },
-        onClaimFree: () => this.claimFreeCoins(1000),
-        onOpenChest: (id) => this.openChest(id),
-        onNavigate: (nextTab) => this.navigate(nextTab)
+        }
       });
       return;
     }
@@ -287,8 +264,6 @@ class CarromApp {
       UI.renderFriendsScreen(viewport, {
         onlinePlayers,
         invites: this.invites,
-        onCreateRoom: () => this.handleCreatePrivateRoom(),
-        onJoinRoom: (code) => this.handleJoinPrivateRoom(code),
         onChallengeUser: (targetUid) => this.handleChallengeFriend(targetUid),
         onAcceptInvite: (inv) => this.handleAcceptInvite(inv),
         onDeclineInvite: async (invId) => {
@@ -351,10 +326,6 @@ class CarromApp {
         onAddCoins: async (amt) => {
           await AuthService.updateProfile({ coins: Number(profile.coins || 0) + amt });
           UI.showToast(`+${formatSpacedNumber(amt)} Coins added!`);
-        },
-        onAddGems: async (amt) => {
-          await AuthService.updateProfile({ gems: Number(profile.gems || 0) + amt });
-          UI.showToast(`+${formatSpacedNumber(amt)} Gems added!`);
         }
       });
     }
@@ -395,7 +366,6 @@ class CarromApp {
         stage,
         currentCoins: profile.coins,
         onClaimFree: () => this.claimFreeCoins(1000),
-        onOpenChest: () => this.openChest(0),
         onGoShop: () => this.navigate("shop")
       });
       return;
@@ -441,61 +411,6 @@ class CarromApp {
     });
   }
 
-  async handleCreatePrivateRoom() {
-    const stage = ARENAS[0];
-    const mode = "Disc Pool";
-    this.verifyStageCoins(stage, async () => {
-      const profile = AuthService.profile;
-      const { roomId, roomCode, roomData } = await MatchmakingService.createPrivateRoom({
-        myProfile: profile,
-        stage,
-        mode
-      });
-
-      UI.renderMatchmakingOverlay({
-        stage,
-        mode,
-        roomCode,
-        statusText: "Waiting for friend to enter Room Code...",
-        onCancel: () => {
-          MatchmakingService.detachRoomListener();
-          UI.closeModal();
-        }
-      });
-
-      MatchmakingService.subscribeRoom(roomId, async (updatedRoom) => {
-        if (updatedRoom.status === "playing" && updatedRoom.p2Uid) {
-          MatchmakingService.detachRoomListener();
-          UI.closeModal();
-          await AuthService.updateProfile({
-            coins: Math.max(0, Number(profile.coins || 0) - Number(stage.entry || 0))
-          });
-          await this.enterMultiplayerRoom(roomId, "p1", updatedRoom);
-        }
-      });
-    });
-  }
-
-  async handleJoinPrivateRoom(code) {
-    const profile = AuthService.profile;
-    try {
-      const { roomId, role, roomData } = await MatchmakingService.joinPrivateRoom({
-        roomCode: code,
-        myProfile: profile
-      });
-      await AuthService.updateProfile({
-        coins: Math.max(0, Number(profile.coins || 0) - Number(roomData.entryFee || 200))
-      });
-      await this.enterMultiplayerRoom(roomId, role, roomData);
-    } catch (err) {
-      UI.showToast(err.message || "Unable to join room.");
-    }
-  }
-
-  /**
-   * Sends friend challenge and keeps a dedicated watcher on `rooms/{roomId}`
-   * so `p1` (sender) automatically enters the exact same room once `p2` accepts.
-   */
   async handleChallengeFriend(targetUid) {
     const stage = ARENAS[0];
     const mode = this.selectedMode || "Disc Pool";
@@ -685,7 +600,6 @@ class CarromApp {
     MatchmakingService.subscribeRoom(roomId, async (room) => {
       if (!this.m || this.m.settled) return;
 
-      // Sync p2Meta if opponent joined just as room opened
       if (this.m.role === "p1" && room.p2Uid && !this.m.p2Uid) {
         this.m.p2Uid = room.p2Uid;
         this.m.oppMeta = room.p2Meta || this.m.oppMeta;
