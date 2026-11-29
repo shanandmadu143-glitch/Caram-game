@@ -10,9 +10,11 @@ export const BOARD_CONFIG = {
   minBaselineX: 112,
   maxBaselineX: 488,
   maxPullDist: 115,
-  powerMultiplier: 0.17,
-  maxStrikerSpeed: 18.5,
-  friction: 0.976,
+  // Disc (striker) speed & travel distance increased while keeping pucks smooth & controlled
+  powerMultiplier: 0.25,
+  maxStrikerSpeed: 27,
+  strikerFriction: 0.985,
+  puckFriction: 0.974,
   stopSpeedThreshold: 0.08
 };
 
@@ -27,7 +29,8 @@ export function getPockets() {
   ];
 }
 
-export function createInitialDiscs(mode = "Disc Pool", puckCount = 6) {
+// International Carrom rack: 1 Queen (center) + 6 inner ring + 12 outer ring = 19 discs (9 P1, 9 P2, 1 Queen)
+export function createInitialDiscs(mode = "Carrom", puckCount = 18) {
   const cx = BOARD_CONFIG.size / 2;
   const cy = BOARD_CONFIG.size / 2;
   const discs = [];
@@ -45,12 +48,12 @@ export function createInitialDiscs(mode = "Disc Pool", puckCount = 6) {
     });
   }
 
-  const perSide = Math.max(3, Math.floor(Number(puckCount || 6) / 2));
+  const totalSidePucks = Math.max(6, Math.min(9, Math.floor(Number(puckCount || 18) / 2)));
   const ring1Count = 6;
-  const ring1Radius = 30;
+  const ring1Radius = 29;
 
   for (let i = 0; i < ring1Count; i++) {
-    const angle = (i * Math.PI * 2) / ring1Count;
+    const angle = (i * Math.PI * 2) / ring1Count - Math.PI / 2;
     const owner = i % 2 === 0 ? "p1" : "p2";
     discs.push({
       id: `disc_${idCounter++}`,
@@ -63,22 +66,21 @@ export function createInitialDiscs(mode = "Disc Pool", puckCount = 6) {
     });
   }
 
-  const extraNeeded = Math.max(0, perSide * 2 - ring1Count);
-  if (extraNeeded > 0) {
-    const ring2Radius = 56;
-    for (let i = 0; i < extraNeeded; i++) {
-      const angle = (i * Math.PI * 2) / extraNeeded + Math.PI / 6;
-      const owner = i % 2 === 0 ? "p1" : "p2";
-      discs.push({
-        id: `disc_${idCounter++}`,
-        owner,
-        x: Number((cx + Math.cos(angle) * ring2Radius).toFixed(2)),
-        y: Number((cy + Math.sin(angle) * ring2Radius).toFixed(2)),
-        vx: 0,
-        vy: 0,
-        active: true
-      });
-    }
+  // Outer ring of 12 (6 P1 + 6 P2 => total 9 P1 + 9 P2)
+  const outerTotal = (totalSidePucks - 3) * 2;
+  const ring2Radius = 56;
+  for (let i = 0; i < outerTotal; i++) {
+    const angle = (i * Math.PI * 2) / outerTotal - Math.PI / 2;
+    const owner = i % 2 === 0 ? "p2" : "p1";
+    discs.push({
+      id: `disc_${idCounter++}`,
+      owner,
+      x: Number((cx + Math.cos(angle) * ring2Radius).toFixed(2)),
+      y: Number((cy + Math.sin(angle) * ring2Radius).toFixed(2)),
+      vx: 0,
+      vy: 0,
+      active: true
+    });
   }
 
   return discs;
@@ -103,7 +105,7 @@ export function findValidStrikerX(desiredX, baselineY, discs = []) {
   return Number(x.toFixed(2));
 }
 
-function resolveCirclePair(a, ra, ma, b, rb, mb, onImpact) {
+function resolveCirclePair(a, ra, ma, b, rb, mb, restitution, onImpact) {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
   const dist = Math.hypot(dx, dy);
@@ -125,7 +127,6 @@ function resolveCirclePair(a, ra, ma, b, rb, mb, onImpact) {
   const velAlongNormal = rvx * nx + rvy * ny;
   if (velAlongNormal > 0) return;
 
-  const restitution = 0.72;
   const impulse = (-(1 + restitution) * velAlongNormal) / (1 / ma + 1 / mb);
   const ix = impulse * nx;
   const iy = impulse * ny;
@@ -140,25 +141,24 @@ function resolveCirclePair(a, ra, ma, b, rb, mb, onImpact) {
   }
 }
 
-function bounceWalls(body, radius) {
+function bounceWalls(body, radius, restitution = 0.78) {
   const minB = BOARD_CONFIG.surfaceMin + radius;
   const maxB = BOARD_CONFIG.surfaceMax - radius;
-  const wallRestitution = 0.74;
 
   if (body.x < minB) {
     body.x = minB;
-    body.vx = Math.abs(body.vx) * wallRestitution;
+    body.vx = Math.abs(body.vx) * restitution;
   } else if (body.x > maxB) {
     body.x = maxB;
-    body.vx = -Math.abs(body.vx) * wallRestitution;
+    body.vx = -Math.abs(body.vx) * restitution;
   }
 
   if (body.y < minB) {
     body.y = minB;
-    body.vy = Math.abs(body.vy) * wallRestitution;
+    body.vy = Math.abs(body.vy) * restitution;
   } else if (body.y > maxB) {
     body.y = maxB;
-    body.vy = -Math.abs(body.vy) * wallRestitution;
+    body.vy = -Math.abs(body.vy) * restitution;
   }
 }
 
@@ -171,7 +171,7 @@ export function stepPhysicsFrame({ striker, discs, turnRole, turnTracker, callba
     if (striker && striker.active) {
       striker.x += striker.vx / subSteps;
       striker.y += striker.vy / subSteps;
-      bounceWalls(striker, BOARD_CONFIG.strikerRadius);
+      bounceWalls(striker, BOARD_CONFIG.strikerRadius, 0.84);
 
       for (const pk of pockets) {
         if (Math.hypot(striker.x - pk.x, striker.y - pk.y) < BOARD_CONFIG.pocketRadius - 2) {
@@ -191,7 +191,7 @@ export function stepPhysicsFrame({ striker, discs, turnRole, turnTracker, callba
       if (!d.active) continue;
       d.x += d.vx / subSteps;
       d.y += d.vy / subSteps;
-      bounceWalls(d, BOARD_CONFIG.puckRadius);
+      bounceWalls(d, BOARD_CONFIG.puckRadius, 0.72);
 
       for (const pk of pockets) {
         if (Math.hypot(d.x - pk.x, d.y - pk.y) < BOARD_CONFIG.pocketRadius - 1) {
@@ -227,21 +227,24 @@ export function stepPhysicsFrame({ striker, discs, turnRole, turnTracker, callba
         resolveCirclePair(
           a,
           BOARD_CONFIG.puckRadius,
-          1.15,
+          1.2,
           b,
           BOARD_CONFIG.puckRadius,
-          1.15,
+          1.2,
+          0.68,
           callbacks.onCollision
         );
       }
       if (striker && striker.active) {
+        // Striker has higher momentum/distance while pucks move slower & steadily
         resolveCirclePair(
           striker,
           BOARD_CONFIG.strikerRadius,
-          1.85,
+          2.2,
           a,
           BOARD_CONFIG.puckRadius,
-          1.15,
+          1.25,
+          0.74,
           callbacks.onCollision
         );
       }
@@ -249,8 +252,8 @@ export function stepPhysicsFrame({ striker, discs, turnRole, turnTracker, callba
   }
 
   if (striker && striker.active) {
-    striker.vx *= BOARD_CONFIG.friction;
-    striker.vy *= BOARD_CONFIG.friction;
+    striker.vx *= BOARD_CONFIG.strikerFriction;
+    striker.vy *= BOARD_CONFIG.strikerFriction;
     if (Math.hypot(striker.vx, striker.vy) < BOARD_CONFIG.stopSpeedThreshold) {
       striker.vx = 0;
       striker.vy = 0;
@@ -261,8 +264,8 @@ export function stepPhysicsFrame({ striker, discs, turnRole, turnTracker, callba
 
   for (const d of discs) {
     if (!d.active) continue;
-    d.vx *= BOARD_CONFIG.friction;
-    d.vy *= BOARD_CONFIG.friction;
+    d.vx *= BOARD_CONFIG.puckFriction;
+    d.vy *= BOARD_CONFIG.puckFriction;
     if (Math.hypot(d.vx, d.vy) < BOARD_CONFIG.stopSpeedThreshold) {
       d.vx = 0;
       d.vy = 0;
@@ -280,7 +283,7 @@ function returnDiscToCenter(discs, ownerFilter) {
   const targetDisc = discs.find((d) => !d.active && ownerFilter(d));
   if (!targetDisc) return false;
 
-  for (let r = 0; r <= 90; r += 16) {
+  for (let r = 0; r <= 96; r += 16) {
     for (let a = 0; a < Math.PI * 2; a += Math.PI / 4) {
       const tx = cx + Math.cos(a) * r;
       const ty = cy + Math.sin(a) * r;
@@ -330,44 +333,50 @@ export function resolveTurnOutcome({
 
   let toastMessage = null;
 
+  // International Rule: Striker foul returns a pocketed disc (due/penalty) & ends turn
   if (foul) {
     nextPenalties[turnRole] += 1;
-    const returned = returnDiscToCenter(nextDiscs, (d) => d.owner === turnRole);
-    toastMessage = returned
-      ? `Striker foul! Penalty puck returned (${turnRole.toUpperCase()}).`
-      : `Striker foul! Turn passed.`;
+    const returnedOwn = returnDiscToCenter(nextDiscs, (d) => !d.active && d.owner === turnRole);
+    const returnedAny = returnedOwn || returnDiscToCenter(nextDiscs, (d) => !d.active && d.owner !== "queen");
+    toastMessage = returnedAny
+      ? `Foul! Striker pocketed — penalty disc returned to center.`
+      : `Foul! Striker pocketed — turn passed.`;
   }
 
+  // International Rule: Queen pocketed & covered
   if (pottedQueen && mode !== "Disc Pool") {
     if (foul) {
       returnDiscToCenter(nextDiscs, (d) => d.owner === "queen");
       nextQueen.pocketedBy = null;
       nextQueen.needsCover = false;
       nextQueen.covered = false;
-      toastMessage = "Queen returned due to striker foul!";
+      toastMessage = "Queen returned to center due to striker foul.";
     } else if (pottedOwn > 0) {
       nextQueen.pocketedBy = turnRole;
       nextQueen.needsCover = false;
       nextQueen.covered = true;
+      nextQueen.coverWindowShots = 0;
       toastMessage = "Red Queen pocketed & covered! (+3 Bonus)";
     } else {
       nextQueen.pocketedBy = turnRole;
       nextQueen.needsCover = true;
       nextQueen.covered = false;
       nextQueen.coverWindowShots = 1;
-      toastMessage = "Red Queen pocketed! Pot a puck now to cover it.";
+      toastMessage = "Red Queen pocketed! Pot your disc now to cover.";
     }
   } else if (nextQueen.needsCover && nextQueen.pocketedBy === turnRole) {
     if (!foul && pottedOwn > 0) {
       nextQueen.needsCover = false;
       nextQueen.covered = true;
-      toastMessage = "Queen covered! Bonus locked.";
+      nextQueen.coverWindowShots = 0;
+      toastMessage = "Red Queen covered! (+3 Bonus)";
     } else {
       returnDiscToCenter(nextDiscs, (d) => d.owner === "queen");
       nextQueen.pocketedBy = null;
       nextQueen.needsCover = false;
       nextQueen.covered = false;
-      toastMessage = "Failed to cover Queen — returned to center.";
+      nextQueen.coverWindowShots = 0;
+      toastMessage = "Queen not covered — returned to center.";
     }
   }
 
@@ -382,20 +391,32 @@ export function resolveTurnOutcome({
   const p1Remaining = nextDiscs.filter((d) => d.active && d.owner === "p1").length;
   const p2Remaining = nextDiscs.filter((d) => d.active && d.owner === "p2").length;
 
+  // International Rule: Cannot finish on final disc while Queen needs cover; if Queen uncovered, return Queen
   let status = "playing";
   let winnerRole = null;
   let winnerUid = null;
 
   if (p1Remaining === 0 && !nextQueen.needsCover) {
-    status = "finished";
-    winnerRole = "p1";
-    winnerUid = p1Uid || null;
+    if (mode === "Carrom" && !nextQueen.covered && nextDiscs.some((d) => d.owner === "queen")) {
+      returnDiscToCenter(nextDiscs, (d) => d.owner === "queen");
+      toastMessage = "Queen must be covered before finishing — returned to center!";
+    } else {
+      status = "finished";
+      winnerRole = "p1";
+      winnerUid = p1Uid || null;
+    }
   } else if (p2Remaining === 0 && !nextQueen.needsCover) {
-    status = "finished";
-    winnerRole = "p2";
-    winnerUid = p2Uid || null;
+    if (mode === "Carrom" && !nextQueen.covered && nextDiscs.some((d) => d.owner === "queen")) {
+      returnDiscToCenter(nextDiscs, (d) => d.owner === "queen");
+      toastMessage = "Queen must be covered before finishing — returned to center!";
+    } else {
+      status = "finished";
+      winnerRole = "p2";
+      winnerUid = p2Uid || null;
+    }
   }
 
+  // International Rule: Keep turn if legal pot occurred (own disc or Queen) without striker foul
   let nextTurn = oppRole;
   if (!foul && (pottedOwn > 0 || (mode === "Freestyle" && pottedOpp > 0) || pottedQueen)) {
     nextTurn = turnRole;
