@@ -1,4 +1,5 @@
-import { BOARD_CONFIG, getPockets } from "./physics.js";
+// renderer.js
+import { BOARD_CONFIG, POCKETS } from "./physics.js";
 import { STRIKERS, PUCKS } from "./auth.js";
 
 export class BoardRenderer {
@@ -71,15 +72,12 @@ export class BoardRenderer {
     }
   }
 
-  /**
-   * Renders the board in logical coordinates, rotating 180° around center when `flipBoard === true` (for `p2`)
-   */
   render({ discs, striker, isAiming, aimStart, aimCurrent, flipBoard, myRole, p1StrikerId, p1PuckId }) {
     const ctx = this.ctx;
     if (!ctx) return;
 
     const S = BOARD_CONFIG.size;
-    const F = BOARD_CONFIG.frameWidth;
+    const F = BOARD_CONFIG.wallLeft;
     const strikerTheme = STRIKERS.find((s) => s.id === p1StrikerId) || STRIKERS[0];
     const puckTheme = PUCKS.find((p) => p.id === p1PuckId) || PUCKS[0];
 
@@ -143,7 +141,7 @@ export class BoardRenderer {
     }
 
     // Corner pockets
-    getPockets().forEach((pk) => {
+    POCKETS.forEach((pk) => {
       const pGrad = ctx.createRadialGradient(pk.x - 3, pk.y - 3, 2, pk.x, pk.y, BOARD_CONFIG.pocketRadius);
       pGrad.addColorStop(0, "#2b2b2b");
       pGrad.addColorStop(0.7, "#0c0c0c");
@@ -224,10 +222,10 @@ export class BoardRenderer {
 
     drawBaseline(BOARD_CONFIG.minBaselineX, BOARD_CONFIG.p2BaselineY, BOARD_CONFIG.maxBaselineX, BOARD_CONFIG.p2BaselineY, true);
     drawBaseline(BOARD_CONFIG.minBaselineX, BOARD_CONFIG.p1BaselineY, BOARD_CONFIG.maxBaselineX, BOARD_CONFIG.p1BaselineY, true);
-    drawBaseline(62, BOARD_CONFIG.minBaselineX, 62, BOARD_CONFIG.maxBaselineX, false);
-    drawBaseline(S - 62, BOARD_CONFIG.minBaselineX, S - 62, BOARD_CONFIG.maxBaselineX, false);
+    drawBaseline(82, BOARD_CONFIG.minBaselineX, 82, BOARD_CONFIG.maxBaselineX, false);
+    drawBaseline(S - 82, BOARD_CONFIG.minBaselineX, S - 82, BOARD_CONFIG.maxBaselineX, false);
 
-    // Render Discs (`myRole` discs rendered in local player's signature theme, opponent's in obsidian)
+    // Render Discs
     for (const d of discs) {
       if (!d.active) continue;
       const isMine = d.owner === myRole;
@@ -287,7 +285,7 @@ export class BoardRenderer {
       ctx.restore();
     }
 
-    // Aiming Guide Line & Power Arc (drawn in logical coordinates so it matches physics exactly)
+    // Aiming Guide Line & Power Arc
     if (isAiming && aimStart && aimCurrent && striker.active) {
       const dx = aimStart.x - aimCurrent.x;
       const dy = aimStart.y - aimCurrent.y;
@@ -368,7 +366,7 @@ export class BoardRenderer {
       ctx.restore();
     }
 
-    // Floating Texts (un-flipped so text always reads upright for p2)
+    // Floating Texts
     for (const ft of this.floatingTexts) {
       ctx.save();
       ctx.translate(ft.x, ft.y);
