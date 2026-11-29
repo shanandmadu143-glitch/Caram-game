@@ -122,9 +122,6 @@ class MatchmakingManager {
     }
   }
 
-  /**
-   * Quick matchmaking with RTDB pairing + AI fallback when no human pairs in time.
-   */
   async findQuickMatch({ myProfile, stage, mode, onStatus, fallbackDelayMs = 6000 }) {
     this.cancelled = false;
     const queueKey = `${mode.toLowerCase().replace(/\s+/g, "_")}_${stage.id}`;
@@ -169,13 +166,21 @@ class MatchmakingManager {
         resolve(result);
       };
 
+      const fetchRoomWithRetry = async (roomId, attempts = 5) => {
+        for (let i = 0; i < attempts; i++) {
+          const snap = await get(ref(db, `rooms/${roomId}`));
+          if (snap.exists()) return snap.val();
+          await new Promise((r) => setTimeout(r, 150));
+        }
+        return null;
+      };
+
       const onMyEntryChange = async (snap) => {
         if (settled || this.cancelled) return;
         const val = snap.val();
         if (val && val.roomId) {
-          const roomSnap = await get(ref(db, `rooms/${val.roomId}`));
-          if (roomSnap.exists()) {
-            const roomData = roomSnap.val();
+          const roomData = await fetchRoomWithRetry(val.roomId);
+          if (roomData && !settled && !this.cancelled) {
             const role = roomData.p1Uid === uidA ? "p1" : "p2";
             await finish({ roomId: val.roomId, role, roomData, isBotMatch: false });
           }
@@ -214,6 +219,17 @@ class MatchmakingManager {
           const oppRef = ref(db, `matchmaking/${queueKey}/${opponent.uid}`);
           const newRoomRef = push(ref(db, "rooms"));
           const roomId = newRoomRef.key;
+          const roomPayload = this.buildRoomPayload({
+            roomId,
+            stage,
+            mode,
+            p1Profile: myProfile,
+            p2Profile: opponent,
+            isBotMatch: false
+          });
+
+          // Create the room document first so p2 never reads a missing room
+          await set(newRoomRef, roomPayload);
 
           const txResult = await runTransaction(oppRef, (currentOpp) => {
             if (!currentOpp || currentOpp.roomId) {
@@ -227,18 +243,10 @@ class MatchmakingManager {
           });
 
           if (txResult.committed && txResult.snapshot.exists()) {
-            const roomPayload = this.buildRoomPayload({
-              roomId,
-              stage,
-              mode,
-              p1Profile: myProfile,
-              p2Profile: opponent,
-              isBotMatch: false
-            });
-
-            await set(newRoomRef, roomPayload);
             await update(myQueueRef, { roomId, role: "p1" });
             await finish({ roomId, role: "p1", roomData: roomPayload, isBotMatch: false });
+          } else {
+            await remove(newRoomRef).catch(() => {});
           }
         } catch (err) {
           if (!settled) {
@@ -259,7 +267,6 @@ class MatchmakingManager {
         tryPairOpponent();
       }, 1000);
 
-      // AI Fallback when no human pairs within fallbackDelayMs
       const fallbackTimer = setTimeout(async () => {
         if (settled || this.cancelled) return;
         if (onStatus) onStatus("No online opponent found — matching with AI Striker...");
@@ -284,10 +291,6 @@ class MatchmakingManager {
       }, fallbackDelayMs);
     });
   }
-
-  // =========================================================================
-  // FRIENDS & FRIEND REQUESTS (`/friends`, `/friendRequests`, `/invites`)
-  // =========================================================================
 
   subscribeFriends(myUid, callback) {
     this.detachFriendsListener();
@@ -410,6 +413,16 @@ class MatchmakingManager {
     return { roomId, roomCode, roomData: payload };
   }
 
+  async cancelPrivateRoom(roomId, roomCode) {
+    this.detachRoomListener();
+    if (roomCode) {
+      await remove(ref(db, `roomCodes/${roomCode}`)).catch(() => {});
+    }
+    if (roomId) {
+      await remove(ref(db, `rooms/${roomId}`)).catch(() => {});
+    }
+  }
+
   async joinPrivateRoom({ roomCode, myProfile }) {
     const cleanCode = String(roomCode || "").trim().toUpperCase();
     if (cleanCode.length < 4) throw new Error("Enter a valid room code.");
@@ -419,17 +432,6 @@ class MatchmakingManager {
 
     const { roomId } = codeSnap.val();
     const roomRef = ref(db, `rooms/${roomId}`);
-    const roomSnap = await get(roomRef);
-    if (!roomSnap.exists()) throw new Error("Room no longer exists.");
-
-    const roomData = roomSnap.val();
-    if (roomData.status !== "waiting" || roomData.p2Uid) {
-      throw new Error("Room is already full or in progress.");
-    }
-    if (roomData.p1Uid === myProfile.uid) {
-      throw new Error("You cannot join your own room.");
-    }
-
     const p2Meta = {
       uid: myProfile.uid,
       name: myProfile.name,
@@ -440,18 +442,31 @@ class MatchmakingManager {
       equippedPuck: myProfile.equippedPuck || "candy"
     };
 
-    await update(roomRef, {
-      p2Uid: myProfile.uid,
-      p2Meta,
-      status: "playing",
-      ts: Date.now()
+    let joinedRoom = null;
+    const tx = await runTransaction(roomRef, (current) => {
+      if (!current) return;
+      if (current.status !== "waiting" || current.p2Uid) return;
+      if (current.p1Uid === myProfile.uid) return;
+      joinedRoom = {
+        ...current,
+        p2Uid: myProfile.uid,
+        p2Meta,
+        status: "playing",
+        ts: Date.now()
+      };
+      return joinedRoom;
     });
+
+    if (!tx.committed || !joinedRoom) {
+      throw new Error("Room is already full, expired, or invalid.");
+    }
+
     await remove(ref(db, `roomCodes/${cleanCode}`)).catch(() => {});
 
     return {
       roomId,
       role: "p2",
-      roomData: { ...roomData, p2Uid: myProfile.uid, p2Meta, status: "playing" }
+      roomData: joinedRoom
     };
   }
 
@@ -552,9 +567,15 @@ class MatchmakingManager {
     };
   }
 
-  async declineFriendInvite(myUid, inviteId) {
-    if (!myUid || !inviteId) return;
-    await remove(ref(db, `invites/${myUid}/${inviteId}`)).catch(() => {});
+  async declineFriendInvite(myUid, invite) {
+    const inviteId = typeof invite === "string" ? invite : invite?.inviteId;
+    const roomId = typeof invite === "object" ? invite?.roomId : null;
+    if (roomId) {
+      await update(ref(db, `rooms/${roomId}`), { status: "declined", ts: Date.now() }).catch(() => {});
+    }
+    if (myUid && inviteId) {
+      await remove(ref(db, `invites/${myUid}/${inviteId}`)).catch(() => {});
+    }
   }
 
   subscribeInvites(myUid, callback) {
