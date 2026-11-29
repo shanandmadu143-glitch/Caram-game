@@ -1,5 +1,5 @@
 // main.js
-import { db, ref, get } from "./firebase.js";
+import { db, ref, get, update, onValue, off } from "./firebase.js";
 import { AuthService, buildDefaultAvatarSvg } from "./auth.js";
 import { MatchmakingService } from "./matchmaking.js";
 import {
@@ -28,6 +28,16 @@ class CarromApp {
     this.animId = null;
     this.cleanupMatchListeners = [];
     this.splashDismissed = false;
+    this.challengeWatchRef = null;
+    this.challengeWatchCb = null;
+  }
+
+  clearChallengeWatcher() {
+    if (this.challengeWatchRef && this.challengeWatchCb) {
+      off(this.challengeWatchRef, "value", this.challengeWatchCb);
+    }
+    this.challengeWatchRef = null;
+    this.challengeWatchCb = null;
   }
 
   hideSplashAndRoute(user, profile) {
@@ -482,11 +492,16 @@ class CarromApp {
     }
   }
 
+  /**
+   * Sends friend challenge and keeps a dedicated watcher on `rooms/{roomId}`
+   * so `p1` (sender) automatically enters the exact same room once `p2` accepts.
+   */
   async handleChallengeFriend(targetUid) {
     const stage = ARENAS[0];
     const mode = this.selectedMode || "Disc Pool";
     this.verifyStageCoins(stage, async () => {
       const profile = AuthService.profile;
+      this.clearChallengeWatcher();
       let enteringMatch = false;
 
       const { roomId } = await MatchmakingService.sendFriendChallenge({
@@ -501,18 +516,20 @@ class CarromApp {
         mode,
         statusText: "Challenge sent! Waiting for friend to accept...",
         onCancel: async () => {
-          MatchmakingService.detachRoomListener();
+          this.clearChallengeWatcher();
           UI.closeModal();
           await update(ref(db, `rooms/${roomId}`), { status: "cancelled", ts: Date.now() }).catch(() => {});
         }
       });
 
-      MatchmakingService.subscribeRoom(roomId, async (updatedRoom) => {
-        if (enteringMatch) return;
+      const watchRef = ref(db, `rooms/${roomId}`);
+      const watchCb = async (snap) => {
+        if (!snap.exists() || enteringMatch) return;
+        const updatedRoom = snap.val();
 
         if (updatedRoom.status === "playing" && updatedRoom.p2Uid) {
           enteringMatch = true;
-          MatchmakingService.detachRoomListener();
+          this.clearChallengeWatcher();
           UI.closeModal();
           await AuthService.updateProfile({
             coins: Math.max(0, Number(profile.coins || 0) - Number(updatedRoom.entryFee ?? stage.entry ?? 200))
@@ -522,11 +539,15 @@ class CarromApp {
         }
 
         if (updatedRoom.status === "declined") {
-          MatchmakingService.detachRoomListener();
+          this.clearChallengeWatcher();
           UI.closeModal();
           UI.showToast("Friend declined your challenge.");
         }
-      });
+      };
+
+      this.challengeWatchRef = watchRef;
+      this.challengeWatchCb = watchCb;
+      onValue(watchRef, watchCb);
     });
   }
 
@@ -556,6 +577,7 @@ class CarromApp {
   }
 
   teardownMatch() {
+    this.clearChallengeWatcher();
     if (this.animId) {
       cancelAnimationFrame(this.animId);
       this.animId = null;
@@ -573,6 +595,7 @@ class CarromApp {
   async enterMultiplayerRoom(roomId, role, initialRoomData) {
     this.teardownMatch();
     UI.hideChallengeNotification();
+    UI.closeModal();
     this.showChrome(false);
 
     const viewport = document.getElementById("main-viewport");
@@ -659,8 +682,18 @@ class CarromApp {
     this.updateMatchHud();
     this.bindGameControls();
 
-    MatchmakingService.subscribeRoom(roomId, (room) => {
+    MatchmakingService.subscribeRoom(roomId, async (room) => {
       if (!this.m || this.m.settled) return;
+
+      // Sync p2Meta if opponent joined just as room opened
+      if (this.m.role === "p1" && room.p2Uid && !this.m.p2Uid) {
+        this.m.p2Uid = room.p2Uid;
+        this.m.oppMeta = room.p2Meta || this.m.oppMeta;
+        const nameEl = document.getElementById("hud-p2-name");
+        const avEl = document.getElementById("hud-p2-avatar");
+        if (nameEl && this.m.oppMeta?.name) nameEl.textContent = this.m.oppMeta.name;
+        if (avEl && this.m.oppMeta?.avatarSvg) avEl.src = this.m.oppMeta.avatarSvg;
+      }
 
       if (room.shot && room.shot.by !== this.m.role && room.shot.ts !== this.m.lastShotTs) {
         this.m.lastShotTs = room.shot.ts;
