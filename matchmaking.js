@@ -334,6 +334,10 @@ class MatchmakingManager {
     return { roomId, inviteId: inviteRef.key, roomData: waitingRoom };
   }
 
+  /**
+   * Atomically claims the challenge room (`p2Uid`) via transaction so `p1` and `p2`
+   * both enter the exact same room (`roomId`) with `status: "playing"`.
+   */
   async acceptFriendInvite({ myProfile, invite }) {
     const roomRef = ref(db, `rooms/${invite.roomId}`);
     const snap = await get(roomRef);
@@ -342,10 +346,10 @@ class MatchmakingManager {
       throw new Error("Match invite expired.");
     }
 
-    const roomData = snap.val();
-    if (roomData.status === "cancelled" || roomData.status === "finished") {
+    const currentSnapData = snap.val();
+    if (currentSnapData.status === "cancelled" || currentSnapData.status === "finished" || currentSnapData.status === "declined") {
       await remove(ref(db, `invites/${myProfile.uid}/${invite.inviteId}`)).catch(() => {});
-      throw new Error("Sender cancelled the challenge.");
+      throw new Error("Challenge is no longer available.");
     }
 
     const p2Meta = {
@@ -358,26 +362,47 @@ class MatchmakingManager {
       equippedPuck: myProfile.equippedPuck || "candy"
     };
 
-    const nextRoomData = {
-      ...roomData,
-      p2Uid: myProfile.uid,
-      p2Meta,
-      status: "playing",
-      ts: Date.now()
-    };
-
-    await update(roomRef, {
-      p2Uid: myProfile.uid,
-      p2Meta,
-      status: "playing",
-      ts: nextRoomData.ts
+    const joinTs = Date.now();
+    const txResult = await runTransaction(roomRef, (room) => {
+      if (!room) return room;
+      if (room.status === "cancelled" || room.status === "finished" || room.status === "declined") {
+        return room;
+      }
+      if (!room.p2Uid || room.p2Uid === myProfile.uid) {
+        return {
+          ...room,
+          p2Uid: myProfile.uid,
+          p2Meta,
+          status: "playing",
+          ts: joinTs
+        };
+      }
+      return room;
     });
+
     await remove(ref(db, `invites/${myProfile.uid}/${invite.inviteId}`)).catch(() => {});
+
+    const finalRoom = txResult.snapshot?.exists()
+      ? txResult.snapshot.val()
+      : { ...currentSnapData, p2Uid: myProfile.uid, p2Meta, status: "playing", ts: joinTs };
+
+    if (finalRoom.status === "cancelled" || finalRoom.status === "finished" || finalRoom.status === "declined") {
+      throw new Error("Challenge was cancelled or declined.");
+    }
+
+    if (finalRoom.p2Uid && finalRoom.p2Uid !== myProfile.uid) {
+      throw new Error("Another player already joined this room.");
+    }
 
     return {
       roomId: invite.roomId,
       role: "p2",
-      roomData: nextRoomData
+      roomData: {
+        ...finalRoom,
+        p2Uid: myProfile.uid,
+        p2Meta: finalRoom.p2Meta || p2Meta,
+        status: "playing"
+      }
     };
   }
 
