@@ -14,14 +14,14 @@ export const BOARD_CONFIG = {
   minBaselineX: 132,
   maxBaselineX: 468,
   maxPullDist: 115,
-  powerMultiplier: 0.165,     // Striker shot power අඩු කර ඇත
-  maxStrikerSpeed: 18.5,      // උපරිම striker වේගය සීමා කර ඇත
-  friction: 0.982,            // සාමාන්‍ය දුරක් ගමන් කර නතර වීමට friction වැඩි කර ඇත
-  minSpeed: 0.065,            // ඉක්මනින් සම්පූර්ණයෙන් නතර වීමට minSpeed වැඩි කර ඇත
-  restitution: 0.72,          // බිත්ති සහ discs අතර bounce වීම අඩු කර ඇත
-  puckMass: 1.15,             // Discs පහසුවෙන් විසි නොවීමට mass වැඩි කර ඇත
-  strikerMass: 1.45,          // Striker හා disc අතර අසමතුලිතතාව අඩු කර ඇත
-  discHitTransfer: 0.62       // Striker වැදී disc එකකට යන වේගය අඩු කර ඇත
+  powerMultiplier: 0.185,     // සාමාන්‍ය පහර වේගය
+  maxStrikerSpeed: 20.0,      // උපරිම වේගය
+  friction: 0.976,            // Slow motion නැතිව සාමාන්‍ය දුරක් ගමන් කිරීමට
+  minSpeed: 0.55,             // සෙමින් ඇදී යාම (slow motion tail) නතර කිරීමට
+  restitution: 0.75,
+  puckMass: 1.15,
+  strikerMass: 1.45,
+  discHitTransfer: 0.65
 };
 
 export const POCKETS = [
@@ -181,7 +181,6 @@ function resolveCircleCollision(a, massA, b, massB, hitScale = 1.0) {
   const ix = impulse * nx;
   const iy = impulse * ny;
 
-  // ගැටීමේදී දෙදෙනාගේම විසිවෙන වේගය සාමාන්‍ය මට්ටමකට පාලනය කිරීම
   a.vx = safeNum(a.vx - (ix / massA) * 0.72, 0);
   a.vy = safeNum(a.vy - (iy / massA) * 0.72, 0);
   b.vx = safeNum(b.vx + (ix / massB) * hitScale * 0.85, 0);
@@ -201,7 +200,7 @@ function checkPocketed(obj) {
 
 export function stepPhysicsFrame({ striker, discs, turnRole, turnTracker, callbacks = {} }) {
   let anyMoving = false;
-  const subSteps = 4;
+  const subSteps = 3;
 
   striker.x = safeNum(striker.x, BOARD_CONFIG.size / 2);
   striker.y = safeNum(striker.y, BOARD_CONFIG.p1BaselineY);
@@ -254,7 +253,7 @@ export function stepPhysicsFrame({ striker, discs, turnRole, turnTracker, callba
       if (!d || !d.active) continue;
       d.x += d.vx / subSteps;
       d.y += d.vy / subSteps;
-      d.spin = (d.spin + (Math.hypot(d.vx, d.vy) * 0.012) / subSteps) % (Math.PI * 2);
+      d.spin = (d.spin + (Math.hypot(d.vx, d.vy) * 0.015) / subSteps) % (Math.PI * 2);
 
       if (d.x - d.r < BOARD_CONFIG.wallLeft) {
         d.x = BOARD_CONFIG.wallLeft + d.r;
