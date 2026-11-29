@@ -12,7 +12,7 @@ export const ARENAS = [
     prizeCoins: 400,
     entry: 200,
     cp: 30,
-    puckCount: 6
+    puckCount: 18
   },
   {
     id: "delhi",
@@ -25,7 +25,7 @@ export const ARENAS = [
     prizeCoins: 1000,
     entry: 500,
     cp: 30,
-    puckCount: 6
+    puckCount: 18
   },
   {
     id: "london",
@@ -38,7 +38,7 @@ export const ARENAS = [
     prizeCoins: 5000,
     entry: 2500,
     cp: 30,
-    puckCount: 9
+    puckCount: 18
   }
 ];
 
@@ -301,9 +301,9 @@ export const UI = {
     });
   },
 
-  renderLobby(viewport, { chests, onSelectMode, onClaimFree, onOpenChest, onNavigate }) {
+  renderLobby(viewport, { onSelectMode, onClaimFree, onNavigate }) {
     viewport.innerHTML = `
-      <div class="relative flex-1 w-full skyline-bg flex flex-col justify-between px-3 py-2.5 overflow-y-auto no-scrollbar">
+      <div class="relative flex-1 w-full skyline-bg flex flex-col justify-between px-3 py-3 overflow-y-auto no-scrollbar">
         <div class="relative z-10 w-full max-w-xl mx-auto grid grid-cols-3 gap-2">
           <button id="lobby-free-reward" type="button" class="wood-mini-card rounded-xl p-2 flex flex-col items-center justify-center relative active:scale-95 transition">
             <span class="absolute -top-1.5 -right-1 bg-[#e84118] text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center border border-white shadow">!</span>
@@ -325,114 +325,61 @@ export const UI = {
           </button>
         </div>
 
-        <div class="relative z-10 w-full max-w-xl mx-auto flex items-center justify-between my-auto py-2 gap-1.5">
-          <div class="flex flex-col space-y-2.5 w-14 sm:w-16 shrink-0">
-            <button id="lobby-side-gift" type="button" class="relative flex flex-col items-center active:scale-90 transition">
-              <span class="text-2xl drop-shadow">🎁</span>
-              <span class="text-[9px] font-bold text-amber-200">Bonus</span>
-            </button>
-            <button id="lobby-side-events" type="button" class="flex flex-col items-center bg-[#5c1911]/85 border border-orange-400 rounded-lg py-1.5 px-1 active:scale-90">
-              <span class="text-[8px] font-bold text-yellow-300 leading-tight text-center">STRIKERS<br>Fever</span>
-            </button>
-            <button id="lobby-side-equip" type="button" class="flex flex-col items-center bg-[#1e3799]/85 border border-cyan-400 rounded-lg py-1.5 px-1 active:scale-90">
-              <span class="text-[8px] font-bold text-cyan-200 leading-tight text-center">GEAR<br>Upgrade</span>
-            </button>
-          </div>
+        <div class="relative z-10 w-full max-w-sm mx-auto my-auto py-4 flex flex-col space-y-3.5">
+          <button id="lobby-collect-banner" type="button" class="gold-banner-btn w-full py-2.5 px-3 rounded-xl flex items-center justify-center space-x-2 active:translate-y-0.5 transition">
+            <span class="w-6 h-6 rounded-md bg-[#4834d4] border border-white flex items-center justify-center text-xs shadow shrink-0">🛡️</span>
+            <span class="font-bold text-sm sm:text-base text-[#4a2305] truncate">Collect Daily Rewards</span>
+          </button>
 
-          <div class="flex-1 max-w-sm px-1.5 sm:px-2.5 flex flex-col space-y-3 min-w-0">
-            <button id="lobby-collect-banner" type="button" class="gold-banner-btn w-full py-2.5 px-3 rounded-xl flex items-center justify-center space-x-2 active:translate-y-0.5 transition">
-              <span class="w-6 h-6 rounded-md bg-[#4834d4] border border-white flex items-center justify-center text-xs shadow shrink-0">🛡️</span>
-              <span class="font-bold text-sm sm:text-base text-[#4a2305] truncate">Collect Daily Rewards</span>
-            </button>
-
-            <button data-mode="Disc Pool" type="button" class="lobby-mode-btn mode-btn-frame w-full text-left active:scale-95 transition">
-              <div class="mode-btn-blue rounded-xl px-3.5 sm:px-4 py-3 flex items-center justify-between gap-2">
-                <div class="min-w-0">
-                  <div class="text-xs font-extrabold text-sky-200 uppercase">1v1 Online</div>
-                  <div class="text-lg sm:text-xl font-extrabold text-white drop-shadow leading-tight truncate">Play Disc Pool</div>
-                </div>
-                <div class="w-12 h-10 rounded-lg bg-[#d4a373] border-2 border-[#5c3219] transform -rotate-6 shadow-md flex items-center justify-center shrink-0">
-                  <div class="w-3.5 h-3.5 rounded-full bg-blue-500 border border-white"></div>
-                  <div class="w-3.5 h-3.5 rounded-full bg-slate-900 border border-white ml-1"></div>
-                </div>
+          <button data-mode="Disc Pool" type="button" class="lobby-mode-btn mode-btn-frame w-full text-left active:scale-95 transition">
+            <div class="mode-btn-blue rounded-xl px-4 py-3.5 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold text-sky-200 uppercase">1v1 Online</div>
+                <div class="text-lg sm:text-xl font-extrabold text-white drop-shadow leading-tight truncate">Play Disc Pool</div>
               </div>
-            </button>
-
-            <button data-mode="Carrom" type="button" class="lobby-mode-btn mode-btn-frame w-full text-left active:scale-95 transition">
-              <div class="mode-btn-green rounded-xl px-3.5 sm:px-4 py-3 flex items-center justify-between gap-2">
-                <div class="min-w-0">
-                  <div class="text-xs font-extrabold text-emerald-200 uppercase">Red Queen Rules</div>
-                  <div class="text-lg sm:text-xl font-extrabold text-white drop-shadow leading-tight truncate">Play Carrom</div>
-                </div>
-                <div class="w-12 h-10 rounded-lg bg-[#d4a373] border-2 border-[#5c3219] transform -rotate-6 shadow-md flex items-center justify-center shrink-0">
-                  <div class="w-3.5 h-3.5 rounded-full bg-rose-600 border border-amber-200"></div>
-                </div>
+              <div class="w-12 h-10 rounded-lg bg-[#d4a373] border-2 border-[#5c3219] transform -rotate-6 shadow-md flex items-center justify-center shrink-0">
+                <div class="w-3.5 h-3.5 rounded-full bg-blue-500 border border-white"></div>
+                <div class="w-3.5 h-3.5 rounded-full bg-slate-900 border border-white ml-1"></div>
               </div>
-            </button>
+            </div>
+          </button>
 
-            <button data-mode="Freestyle" type="button" class="lobby-mode-btn mode-btn-frame w-full text-left active:scale-95 transition">
-              <div class="mode-btn-gold rounded-xl px-3.5 sm:px-4 py-3 flex items-center justify-between gap-2">
-                <div class="min-w-0">
-                  <div class="text-xs font-extrabold text-amber-950 uppercase">Any Puck Points</div>
-                  <div class="text-lg sm:text-xl font-extrabold text-white drop-shadow leading-tight truncate">Play Freestyle</div>
-                </div>
-                <div class="w-12 h-10 rounded-lg bg-[#d4a373] border-2 border-[#5c3219] transform -rotate-6 shadow-md flex items-center justify-center shrink-0">
-                  <span class="bg-rose-600 text-white text-[9px] font-black px-1 rounded border border-white">+3</span>
-                </div>
+          <button data-mode="Carrom" type="button" class="lobby-mode-btn mode-btn-frame w-full text-left active:scale-95 transition">
+            <div class="mode-btn-green rounded-xl px-4 py-3.5 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold text-emerald-200 uppercase">Red Queen Rules</div>
+                <div class="text-lg sm:text-xl font-extrabold text-white drop-shadow leading-tight truncate">Play Carrom</div>
               </div>
-            </button>
-          </div>
+              <div class="w-12 h-10 rounded-lg bg-[#d4a373] border-2 border-[#5c3219] transform -rotate-6 shadow-md flex items-center justify-center shrink-0">
+                <div class="w-3.5 h-3.5 rounded-full bg-rose-600 border border-amber-200"></div>
+              </div>
+            </div>
+          </button>
 
-          <div class="flex flex-col space-y-2.5 w-14 sm:w-16 shrink-0">
-            <button id="lobby-side-shop" type="button" class="flex flex-col items-center bg-black/45 border border-amber-400/50 rounded-lg py-1.5 px-1 active:scale-90">
-              <span class="text-sm">💠</span>
-              <span class="text-[8px] font-bold text-amber-200 leading-tight text-center">ROYAL<br>SHOP</span>
-            </button>
-            <button id="lobby-side-friends" type="button" class="flex flex-col items-center bg-[#1e3799]/85 border border-amber-400 rounded-lg py-1.5 px-1 active:scale-90">
-              <span class="text-sm">⚔️</span>
-              <span class="text-[8px] font-black text-amber-200">1v1 DUEL</span>
-            </button>
-          </div>
+          <button data-mode="Freestyle" type="button" class="lobby-mode-btn mode-btn-frame w-full text-left active:scale-95 transition">
+            <div class="mode-btn-gold rounded-xl px-4 py-3.5 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold text-amber-950 uppercase">Any Puck Points</div>
+                <div class="text-lg sm:text-xl font-extrabold text-white drop-shadow leading-tight truncate">Play Freestyle</div>
+              </div>
+              <div class="w-12 h-10 rounded-lg bg-[#d4a373] border-2 border-[#5c3219] transform -rotate-6 shadow-md flex items-center justify-center shrink-0">
+                <span class="bg-rose-600 text-white text-[9px] font-black px-1 rounded border border-white">+3</span>
+              </div>
+            </div>
+          </button>
         </div>
 
-        <div class="relative z-10 w-full max-w-xl mx-auto grid grid-cols-4 gap-2 pt-1">
-          ${chests
-            .map(
-              (c) => `
-            <button data-chest="${c.id}" type="button" class="lobby-chest-btn chest-slot rounded-xl overflow-hidden flex flex-col items-center active:scale-95 transition">
-              <div class="w-full bg-gradient-to-b ${c.opened ? "from-slate-600 to-slate-800" : "from-[#2980b9] to-[#1c5980]"} py-1 text-center border-b border-[#74b9ff]">
-                <div class="text-[9px] font-extrabold text-white leading-tight">${c.opened ? "Opened" : "Tap to<br>Open"}</div>
-              </div>
-              <div class="py-2 flex items-center justify-center">
-                <div class="w-11 h-8 rounded bg-gradient-to-b ${c.color} border-2 border-[#f6b93b] shadow-md flex items-center justify-center">
-                  <span class="text-xs">${c.opened ? "✓" : "🧰"}</span>
-                </div>
-              </div>
-              <div class="pb-1.5 text-[10px] font-bold text-gray-200">${c.type}</div>
-            </button>
-          `
-            )
-            .join("")}
-        </div>
+        <div class="h-1"></div>
       </div>
     `;
 
     document.getElementById("lobby-free-reward")?.addEventListener("click", onClaimFree);
-    document.getElementById("lobby-side-gift")?.addEventListener("click", onClaimFree);
     document.getElementById("lobby-collect-banner")?.addEventListener("click", onClaimFree);
     document.getElementById("lobby-quick-carrom")?.addEventListener("click", () => onSelectMode("Carrom"));
     document.getElementById("lobby-private-room")?.addEventListener("click", () => onNavigate("friends"));
-    document.getElementById("lobby-side-events")?.addEventListener("click", () => onNavigate("events"));
-    document.getElementById("lobby-side-equip")?.addEventListener("click", () => onNavigate("equipment"));
-    document.getElementById("lobby-side-shop")?.addEventListener("click", () => onNavigate("shop"));
-    document.getElementById("lobby-side-friends")?.addEventListener("click", () => onNavigate("friends"));
 
     viewport.querySelectorAll(".lobby-mode-btn").forEach((btn) => {
       btn.addEventListener("click", () => onSelectMode(btn.dataset.mode));
-    });
-
-    viewport.querySelectorAll(".lobby-chest-btn").forEach((btn) => {
-      btn.addEventListener("click", () => onOpenChest(Number(btn.dataset.chest)));
     });
   },
 
@@ -541,9 +488,7 @@ export const UI = {
 
     viewport.innerHTML = `
       <div class="relative flex-1 w-full crimson-bg flex flex-col justify-between py-2 px-3 select-none overflow-hidden">
-        <!-- Top Players & Center Coin Prize Stack -->
         <div class="w-full max-w-xl mx-auto flex items-center justify-between z-20 shrink-0 gap-1.5">
-          <!-- Left Player (You) -->
           <div class="flex items-center space-x-2 min-w-0 flex-1">
             <div id="hud-p1-frame" class="relative w-12 h-12 rounded-xl p-0.5 ${myFrameClass} ring-2 ring-amber-400 shadow-lg shrink-0">
               <img id="hud-p1-avatar" src="${getSafeAvatarSrc(myMeta?.avatarSvg, myMeta?.name)}" alt="You" class="w-full h-full rounded-[10px] object-cover bg-amber-950" />
@@ -559,7 +504,6 @@ export const UI = {
             </div>
           </div>
 
-          <!-- Center Coin Stack & Prize -->
           <div class="flex flex-col items-center shrink-0 px-2">
             <div class="text-2xl leading-none drop-shadow-[0_4px_6px_rgba(0,0,0,0.65)]">🪙</div>
             <div class="text-sm font-black text-amber-300 tracking-wide drop-shadow-[0_2px_3px_rgba(0,0,0,0.9)] mt-0.5 whitespace-nowrap">
@@ -567,7 +511,6 @@ export const UI = {
             </div>
           </div>
 
-          <!-- Right Player (Opponent) -->
           <div class="flex items-center justify-end space-x-2 min-w-0 flex-1">
             <div class="text-right min-w-0">
               <div id="hud-p2-name" class="text-xs font-extrabold text-white drop-shadow truncate">${escapeHtml(oppMeta?.name || "Opponent")}</div>
@@ -584,16 +527,14 @@ export const UI = {
           </div>
         </div>
 
-        <!-- Center Carrom Board -->
         <div id="board-wrapper" class="relative mx-auto my-auto flex items-center justify-center w-full flex-1 min-h-0 py-1">
           <canvas id="carrom-canvas" class="rounded-[24px] shadow-[0_18px_38px_rgba(0,0,0,0.88)] touch-none max-w-full max-h-full aspect-square"></canvas>
           <div id="chat-bubble" class="hidden absolute top-2 left-4 bg-gradient-to-b from-white to-amber-50 text-gray-900 font-extrabold text-xs px-3.5 py-1.5 rounded-2xl shadow-xl border-2 border-amber-400 animate-bounce z-30"></div>
         </div>
 
-        <!-- Bottom Striker Position Track & Controls -->
         <div class="w-full max-w-md mx-auto flex flex-col items-center space-y-2 z-20 shrink-0">
           <div id="striker-slider-track" class="relative w-[82%] max-w-[330px] h-7 rounded-full bg-gradient-to-b from-[#6e3b1e] via-[#8c4d27] to-[#4d250f] border-2 border-[#a86236] shadow-[inset_0_3px_7px_rgba(0,0,0,0.75)] flex items-center px-1 cursor-pointer touch-none">
-            <div id="striker-slider-knob" class="w-6 h-6 rounded-full bg-gradient-to-tr from-[#ff2e4c] via-[#ff9f1a] to-[#fff5c0] border-2 border-white shadow-[0_0_8px_rgba(255,159,26,0.85)] flex items-center justify-center pointer-events-none transition-transform duration-75" style="transform: translateX(0px);">
+            <div id="striker-slider-knob" class="w-6 h-6 rounded-full bg-gradient-to-tr from-[#ff2e4c] via-[#ff9f1a] to-[#fff5c0] border-2 border-white shadow-[0_0_8px_rgba(255,159,16,0.85)] flex items-center justify-center pointer-events-none transition-transform duration-75" style="transform: translateX(0px);">
               <div class="w-3 h-3 rounded-full bg-slate-900 border border-amber-200 flex items-center justify-center">
                 <div class="w-1 h-1 rounded-full bg-amber-400"></div>
               </div>
