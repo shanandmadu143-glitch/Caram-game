@@ -14,11 +14,11 @@ export const BOARD_CONFIG = {
   minBaselineX: 132,
   maxBaselineX: 468,
   maxPullDist: 115,
-  powerMultiplier: 0.185,     // සාමාන්‍ය පහර වේගය
-  maxStrikerSpeed: 20.0,      // උපරිම වේගය
-  friction: 0.976,            // Slow motion නැතිව සාමාන්‍ය දුරක් ගමන් කිරීමට
-  minSpeed: 0.55,             // සෙමින් ඇදී යාම (slow motion tail) නතර කිරීමට
-  restitution: 0.75,
+  powerMultiplier: 0.185,
+  maxStrikerSpeed: 20.0,
+  friction: 0.972,
+  minSpeed: 1.35,             // හිමින් යන්න පටන් ගත් විට එතැනම නතර වීමට
+  restitution: 0.72,
   puckMass: 1.15,
   strikerMass: 1.45,
   discHitTransfer: 0.65
@@ -34,6 +34,16 @@ export const POCKETS = [
 function safeNum(val, fallback = 0) {
   const n = Number(val);
   return Number.isFinite(n) ? n : fallback;
+}
+
+function snapIfSlow(obj, minSpeed) {
+  const speed = Math.hypot(obj.vx, obj.vy);
+  if (!Number.isFinite(speed) || speed < minSpeed) {
+    obj.vx = 0;
+    obj.vy = 0;
+    return false;
+  }
+  return true;
 }
 
 export function createInitialDiscs(mode = "Disc Pool", puckCount = 6) {
@@ -186,6 +196,9 @@ function resolveCircleCollision(a, massA, b, massB, hitScale = 1.0) {
   b.vx = safeNum(b.vx + (ix / massB) * hitScale * 0.85, 0);
   b.vy = safeNum(b.vy + (iy / massB) * hitScale * 0.85, 0);
 
+  snapIfSlow(a, BOARD_CONFIG.minSpeed);
+  snapIfSlow(b, BOARD_CONFIG.minSpeed);
+
   return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, impact: Math.abs(velAlongNormal) };
 }
 
@@ -327,10 +340,7 @@ export function stepPhysicsFrame({ striker, discs, turnRole, turnTracker, callba
   if (striker.active) {
     striker.vx *= frictionStep;
     striker.vy *= frictionStep;
-    if (!Number.isFinite(striker.vx) || !Number.isFinite(striker.vy) || Math.hypot(striker.vx, striker.vy) < BOARD_CONFIG.minSpeed) {
-      striker.vx = 0;
-      striker.vy = 0;
-    } else {
+    if (snapIfSlow(striker, BOARD_CONFIG.minSpeed)) {
       anyMoving = true;
     }
   }
@@ -339,10 +349,7 @@ export function stepPhysicsFrame({ striker, discs, turnRole, turnTracker, callba
     if (!d || !d.active) continue;
     d.vx *= frictionStep;
     d.vy *= frictionStep;
-    if (!Number.isFinite(d.vx) || !Number.isFinite(d.vy) || Math.hypot(d.vx, d.vy) < BOARD_CONFIG.minSpeed) {
-      d.vx = 0;
-      d.vy = 0;
-    } else {
+    if (snapIfSlow(d, BOARD_CONFIG.minSpeed)) {
       anyMoving = true;
     }
   }
