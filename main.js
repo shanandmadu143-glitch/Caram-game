@@ -24,6 +24,8 @@ class CarromApp {
     this.splashDismissed = false;
     this.challengeWatchRef = null;
     this.challengeWatchCb = null;
+    this.privateWatchRef = null;
+    this.privateWatchCb = null;
   }
 
   clearChallengeWatcher() {
@@ -32,6 +34,12 @@ class CarromApp {
     }
     this.challengeWatchRef = null;
     this.challengeWatchCb = null;
+
+    if (this.privateWatchRef && this.privateWatchCb) {
+      off(this.privateWatchRef, "value", this.privateWatchCb);
+    }
+    this.privateWatchRef = null;
+    this.privateWatchCb = null;
   }
 
   hideSplashAndRoute(user, profile) {
@@ -128,6 +136,7 @@ class CarromApp {
     document.getElementById("btn-nav-profile")?.addEventListener("click", () => this.navigate("profile"));
     document.getElementById("btn-open-inbox")?.addEventListener("click", () => this.navigate("friends"));
     document.getElementById("btn-topbar-add-coins")?.addEventListener("click", () => this.navigate("shop"));
+    document.getElementById("btn-topbar-add-gems")?.addEventListener("click", () => this.navigate("shop"));
 
     document.getElementById("btn-open-settings")?.addEventListener("click", () => {
       UI.openModalHtml(`
@@ -264,6 +273,8 @@ class CarromApp {
       UI.renderFriendsScreen(viewport, {
         onlinePlayers,
         invites: this.invites,
+        onCreateRoom: () => this.handleCreatePrivateRoom(),
+        onJoinRoom: (code) => this.handleJoinPrivateRoom(code),
         onChallengeUser: (targetUid) => this.handleChallengeFriend(targetUid),
         onAcceptInvite: (inv) => this.handleAcceptInvite(inv),
         onDeclineInvite: async (invId) => {
@@ -365,12 +376,86 @@ class CarromApp {
       UI.showInsufficientCoinsModal({
         stage,
         currentCoins: profile.coins,
-        onClaimFree: () => this.claimFreeCoins(1000),
-        onGoShop: () => this.navigate("shop")
+        onClaimFree: () => this.claimFreeCoins(1000)
       });
       return;
     }
     onSufficient();
+  }
+
+  async handleCreatePrivateRoom() {
+    const stage = ARENAS[0];
+    const mode = this.selectedMode || "Disc Pool";
+    this.verifyStageCoins(stage, async () => {
+      const profile = AuthService.profile;
+      this.clearChallengeWatcher();
+      let enteringMatch = false;
+
+      try {
+        const { roomId, roomCode } = await MatchmakingService.createPrivateRoom({
+          myProfile: profile,
+          stage,
+          mode
+        });
+
+        UI.renderMatchmakingOverlay({
+          stage,
+          mode,
+          roomCode,
+          statusText: "Waiting for opponent to join with code...",
+          onCancel: async () => {
+            this.clearChallengeWatcher();
+            UI.closeModal();
+            await update(ref(db, `rooms/${roomId}`), { status: "cancelled", ts: Date.now() }).catch(() => {});
+          }
+        });
+
+        const watchRef = ref(db, `rooms/${roomId}`);
+        const watchCb = async (snap) => {
+          if (!snap.exists() || enteringMatch) return;
+          const roomData = snap.val();
+          if (roomData.status === "playing" && roomData.p2Uid) {
+            enteringMatch = true;
+            this.clearChallengeWatcher();
+            UI.closeModal();
+            await AuthService.updateProfile({
+              coins: Math.max(0, Number(profile.coins || 0) - Number(roomData.entryFee ?? stage.entry ?? 200))
+            });
+            await this.enterMultiplayerRoom(roomId, "p1", roomData);
+          }
+        };
+
+        this.privateWatchRef = watchRef;
+        this.privateWatchCb = watchCb;
+        onValue(watchRef, watchCb);
+      } catch (err) {
+        UI.closeModal();
+        UI.showToast(err.message || "Could not create room.");
+      }
+    });
+  }
+
+  async handleJoinPrivateRoom(roomCode) {
+    const clean = String(roomCode || "").trim().toUpperCase();
+    if (!clean) {
+      UI.showToast("Please enter a room code.");
+      return;
+    }
+    const profile = AuthService.profile;
+    try {
+      const res = await MatchmakingService.joinPrivateRoom({ roomCode: clean, myProfile: profile });
+      const fee = Number(res.roomData?.entryFee ?? 200);
+      if (Number(profile.coins || 0) < fee) {
+        UI.showToast(`Need ${formatSpacedNumber(fee)} Coins to join!`);
+        return;
+      }
+      await AuthService.updateProfile({
+        coins: Math.max(0, Number(profile.coins || 0) - fee)
+      });
+      await this.enterMultiplayerRoom(res.roomId, res.role, res.roomData);
+    } catch (err) {
+      UI.showToast(err.message || "Could not join room.");
+    }
   }
 
   async startQuickMatchFlow(stage, mode) {
