@@ -1,5 +1,6 @@
+// main.js
 import { db, ref, get } from "./firebase.js";
-import { AuthService, buildDefaultAvatarSvg, getSafeAvatarSrc } from "./auth.js";
+import { AuthService, buildDefaultAvatarSvg } from "./auth.js";
 import { MatchmakingService } from "./matchmaking.js";
 import {
   BOARD_CONFIG,
@@ -22,45 +23,61 @@ class CarromApp {
       { id: 3, type: "Golden", coins: 3000, color: "from-[#f6b93b] to-[#b7791f]", opened: false }
     ];
 
-    // Active multiplayer match state `m`
     this.m = null;
     this.animId = null;
     this.cleanupMatchListeners = [];
+    this.splashDismissed = false;
+  }
+
+  hideSplashAndRoute(user, profile) {
+    if (!this.splashDismissed) {
+      this.splashDismissed = true;
+      const splash = document.getElementById("screen-splash");
+      if (splash) {
+        splash.style.opacity = "0";
+        setTimeout(() => splash.classList.add("hidden"), 350);
+      }
+    }
+
+    if (user && profile) {
+      this.showChrome(true);
+      UI.updateTopbar(profile);
+      this.navigate(this.currentTab || "lobby");
+    } else {
+      this.showChrome(false);
+      this.showAuthView();
+    }
   }
 
   async init() {
     this.bindGlobalNav();
 
-    const { user, profile } = await AuthService.init();
-
     AuthService.onChange((u, p) => {
       if (p) {
         UI.updateTopbar(p);
-        MatchmakingService.subscribeInvites(p.uid, (list) => {
-          this.invites = list;
-          this.updateInviteBadges();
-        });
+        try {
+          MatchmakingService.subscribeInvites(p.uid, (list) => {
+            this.invites = list;
+            this.updateInviteBadges();
+          });
+        } catch (_) {}
       } else {
         MatchmakingService.detachInvitesListener();
       }
     });
 
-    setTimeout(() => {
-      const splash = document.getElementById("screen-splash");
-      if (splash) {
-        splash.style.opacity = "0";
-        setTimeout(() => splash.classList.add("hidden"), 450);
-      }
+    const hardTimeout = setTimeout(() => {
+      this.hideSplashAndRoute(AuthService.user, AuthService.profile);
+    }, 3500);
 
-      if (user && profile) {
-        this.showChrome(true);
-        UI.updateTopbar(profile);
-        this.navigate("lobby");
-      } else {
-        this.showChrome(false);
-        this.showAuthView();
-      }
-    }, 1000);
+    try {
+      const { user, profile } = await AuthService.init();
+      clearTimeout(hardTimeout);
+      this.hideSplashAndRoute(user, profile);
+    } catch (_) {
+      clearTimeout(hardTimeout);
+      this.hideSplashAndRoute(null, null);
+    }
   }
 
   showChrome(visible) {
@@ -337,9 +354,6 @@ class CarromApp {
     document.getElementById("btn-cancel-name")?.addEventListener("click", () => UI.closeModal());
   }
 
-  /**
-   * Validates coin balance before entering a stage. Shows prompt modal if `coins < stage.entry`.
-   */
   verifyStageCoins(stage, onSufficient) {
     const profile = AuthService.profile;
     if (!profile) return;
@@ -383,7 +397,6 @@ class CarromApp {
         });
 
         UI.closeModal();
-        // Deduct entry fee upon confirmed match entry
         await AuthService.updateProfile({
           coins: Math.max(0, Number(profile.coins || 0) - Number(stage.entry || 0))
         });
@@ -501,10 +514,6 @@ class CarromApp {
     }
   }
 
-  // =========================================================================
-  // REAL-TIME AUTHORITATIVE MULTIPLAYER ENGINE (`p1` vs `p2`)
-  // =========================================================================
-
   teardownMatch() {
     if (this.animId) {
       cancelAnimationFrame(this.animId);
@@ -527,7 +536,6 @@ class CarromApp {
     const viewport = document.getElementById("main-viewport");
     const myProfile = AuthService.profile;
 
-    // Fetch live opponent profile so `hud-p2-frame` and avatar are always accurate
     const oppUid = role === "p1" ? initialRoomData.p2Uid : initialRoomData.p1Uid;
     let oppMeta = role === "p1" ? initialRoomData.p2Meta : initialRoomData.p1Meta;
     if (oppUid) {
@@ -552,7 +560,6 @@ class CarromApp {
       prizeCoins: initialRoomData.prizeCoins || 400
     });
 
-    // Explicitly apply opponent avatar frame class to `hud-p2-frame`
     const oppFrameEl = document.getElementById("hud-p2-frame");
     if (oppFrameEl) {
       oppFrameEl.className = `relative w-11 h-11 rounded-xl p-0.5 ${oppMeta?.avatarFrame || "frame-default"} shadow-lg shrink-0`;
@@ -568,7 +575,7 @@ class CarromApp {
 
     this.m = {
       roomId,
-      role, // "p1" or "p2"
+      role,
       flipBoard: role === "p2",
       mode: initialRoomData.mode || "Disc Pool",
       puckCount: Number(initialRoomData.puckCount || 6),
@@ -610,11 +617,9 @@ class CarromApp {
     this.updateMatchHud();
     this.bindGameControls();
 
-    // Subscribe to `/rooms/{roomId}` for real-time shots, board resolutions, and match end
     MatchmakingService.subscribeRoom(roomId, (room) => {
       if (!this.m || this.m.settled) return;
 
-      // 1. Handle remote shot animation when non-active player sees a new shot
       if (room.shot && room.shot.by !== this.m.role && room.shot.ts !== this.m.lastShotTs) {
         this.m.lastShotTs = room.shot.ts;
         this.m.isMoving = true;
@@ -631,7 +636,6 @@ class CarromApp {
         return;
       }
 
-      // 2. Handle authoritative board resolution written by the shot-taker
       if (!room.shot && room.ts && room.ts > this.m.lastResolvedTs && room.lastResolvedBy) {
         this.m.lastResolvedTs = room.ts;
         this.m.isMoving = false;
@@ -644,7 +648,6 @@ class CarromApp {
         this.updateMatchHud();
       }
 
-      // 3. Handle match end once for both players
       if (room.status === "finished" && !this.m.settled) {
         this.handleMatchFinished(room);
       }
@@ -683,10 +686,6 @@ class CarromApp {
     this.syncSliderUI();
   }
 
-  /**
-   * Converts pointer client coordinates into canonical logical board coordinates,
-   * automatically un-rotating 180° when `m.flipBoard === true` (`p2`).
-   */
   pointerToLogical(e) {
     const canvas = document.getElementById("carrom-canvas");
     const rect = canvas.getBoundingClientRect();
@@ -815,7 +814,6 @@ class CarromApp {
       window.removeEventListener("pointercancel", onWindowUp);
     });
 
-    // Chat & Match Menu buttons
     document.getElementById("btn-game-chat")?.addEventListener("click", () => {
       document.getElementById("chat-drawer")?.classList.toggle("hidden");
     });
@@ -887,7 +885,6 @@ class CarromApp {
       if (!anyMoving) {
         m.isMoving = false;
 
-        // Only the active shooter resolves rules and writes the authoritative board snapshot
         if (m.turn === m.role) {
           const outcome = resolveTurnOutcome({
             mode: m.mode,
