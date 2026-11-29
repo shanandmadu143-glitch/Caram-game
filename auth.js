@@ -45,6 +45,13 @@ export function getSafeAvatarSrc(avatarSvg, fallbackName = "Player") {
   return buildDefaultAvatarSvg(fallbackName);
 }
 
+function withTimeout(promise, ms = 3500, fallbackValue = null) {
+  return Promise.race([
+    promise.catch(() => fallbackValue),
+    new Promise((resolve) => setTimeout(() => resolve(fallbackValue), ms))
+  ]);
+}
+
 class AuthManager {
   constructor() {
     this.user = null;
@@ -60,7 +67,9 @@ class AuthManager {
 
   emit() {
     for (const cb of this.listeners) {
-      cb(this.user, this.profile);
+      try {
+        cb(this.user, this.profile);
+      } catch (_) {}
     }
   }
 
@@ -80,12 +89,15 @@ class AuthManager {
   async syncPresence(p) {
     if (!p?.uid) return;
     const publicPayload = this.buildPublicPayload(p);
-    await update(ref(db, `users/${p.uid}`), {
-      online: true,
-      lastSeen: Date.now()
-    }).catch(() => {});
+    await withTimeout(
+      update(ref(db, `users/${p.uid}`), {
+        online: true,
+        lastSeen: Date.now()
+      }),
+      2500
+    );
 
-    await set(ref(db, `publicProfiles/${p.uid}`), publicPayload).catch(() => {});
+    await withTimeout(set(ref(db, `publicProfiles/${p.uid}`), publicPayload), 2500);
 
     try {
       onDisconnect(ref(db, `users/${p.uid}/online`)).set(false);
@@ -98,7 +110,6 @@ class AuthManager {
   async ensureProfile(firebaseUser, preferredName = "") {
     const uid = firebaseUser.uid;
     const userRef = ref(db, `users/${uid}`);
-    const snap = await get(userRef);
 
     const baseName =
       preferredName.trim() ||
@@ -128,45 +139,60 @@ class AuthManager {
       createdAt: Date.now()
     };
 
-    if (!snap.exists()) {
-      await set(userRef, defaultProfile);
+    const snap = await withTimeout(get(userRef), 3500, null);
+
+    if (!snap || !snap.exists()) {
       this.profile = defaultProfile;
+      await withTimeout(set(userRef, defaultProfile), 3000);
     } else {
-      const existing = snap.val();
+      const existing = snap.val() || {};
       const merged = {
         ...defaultProfile,
         ...existing,
         uid,
+        coins: Math.max(0, Number(existing.coins ?? defaultProfile.coins)),
+        gems: Math.max(0, Number(existing.gems ?? defaultProfile.gems)),
         name: preferredName.trim() || existing.name || defaultProfile.name,
         avatarSvg: getSafeAvatarSrc(existing.avatarSvg, preferredName.trim() || existing.name || baseName),
         online: true,
         lastSeen: Date.now()
       };
-      await update(userRef, {
-        name: merged.name,
-        handle: merged.handle,
-        avatarSvg: merged.avatarSvg,
-        avatarFrame: merged.avatarFrame,
-        online: true,
-        lastSeen: Date.now()
-      });
       this.profile = merged;
+      await withTimeout(
+        update(userRef, {
+          name: merged.name,
+          handle: merged.handle,
+          avatarSvg: merged.avatarSvg,
+          avatarFrame: merged.avatarFrame,
+          online: true,
+          lastSeen: Date.now()
+        }),
+        3000
+      );
     }
 
     await this.syncPresence(this.profile);
 
     if (this.profileUnsub) {
-      this.profileUnsub();
+      try {
+        this.profileUnsub();
+      } catch (_) {}
       this.profileUnsub = null;
     }
 
-    this.profileUnsub = onValue(userRef, async (liveSnap) => {
-      if (liveSnap.exists()) {
-        this.profile = { ...this.profile, ...liveSnap.val(), uid };
-        await set(ref(db, `publicProfiles/${uid}`), this.buildPublicPayload(this.profile)).catch(() => {});
-        this.emit();
-      }
-    });
+    try {
+      this.profileUnsub = onValue(
+        userRef,
+        (liveSnap) => {
+          if (liveSnap.exists()) {
+            this.profile = { ...this.profile, ...liveSnap.val(), uid };
+            withTimeout(set(ref(db, `publicProfiles/${uid}`), this.buildPublicPayload(this.profile)), 2500);
+            this.emit();
+          }
+        },
+        () => {}
+      );
+    } catch (_) {}
 
     return this.profile;
   }
@@ -174,28 +200,58 @@ class AuthManager {
   init() {
     return new Promise((resolve) => {
       let resolved = false;
-      onAuthStateChanged(auth, async (user) => {
-        this.user = user || null;
-        if (user) {
-          const profile = await this.ensureProfile(user);
-          this.emit();
-          if (!resolved) {
-            resolved = true;
-            resolve({ user, profile });
-          }
-        } else {
-          if (this.profileUnsub) {
-            this.profileUnsub();
-            this.profileUnsub = null;
-          }
-          this.profile = null;
-          this.emit();
-          if (!resolved) {
-            resolved = true;
-            resolve({ user: null, profile: null });
-          }
+      const finish = (payload) => {
+        if (!resolved) {
+          resolved = true;
+          clearTimeout(safetyTimer);
+          resolve(payload);
         }
-      });
+      };
+
+      const safetyTimer = setTimeout(() => {
+        finish({ user: this.user || null, profile: this.profile || null });
+      }, 4500);
+
+      onAuthStateChanged(
+        auth,
+        async (user) => {
+          this.user = user || null;
+          if (user) {
+            const profile = await withTimeout(this.ensureProfile(user), 4000, this.profile || {
+              uid: user.uid,
+              name: user.displayName || (user.email ? user.email.split("@")[0] : `Player_${user.uid.slice(0, 4)}`),
+              coins: 5000,
+              gems: 50,
+              level: 1,
+              xp: 0,
+              nextLevelXp: 1000,
+              gamesPlayed: 0,
+              gamesWon: 0,
+              winStreak: 0,
+              avatarFrame: "frame-default",
+              equippedStriker: "redline",
+              equippedPuck: "candy",
+              avatarSvg: buildDefaultAvatarSvg(user.displayName || "Player")
+            });
+            this.profile = profile;
+            this.emit();
+            finish({ user, profile });
+          } else {
+            if (this.profileUnsub) {
+              try {
+                this.profileUnsub();
+              } catch (_) {}
+              this.profileUnsub = null;
+            }
+            this.profile = null;
+            this.emit();
+            finish({ user: null, profile: null });
+          }
+        },
+        () => {
+          finish({ user: null, profile: null });
+        }
+      );
     });
   }
 
@@ -231,9 +287,9 @@ class AuthManager {
       ...patch,
       lastSeen: Date.now()
     };
-    await update(ref(db, `users/${this.user.uid}`), patch);
-    await set(ref(db, `publicProfiles/${this.user.uid}`), this.buildPublicPayload(next));
     this.profile = next;
+    await withTimeout(update(ref(db, `users/${this.user.uid}`), patch), 3000);
+    await withTimeout(set(ref(db, `publicProfiles/${this.user.uid}`), this.buildPublicPayload(next)), 3000);
     this.emit();
     return this.profile;
   }
@@ -252,7 +308,7 @@ class AuthManager {
     }
 
     const patch = {
-      coins: won ? Number(p.coins || 0) + Number(prizeCoins || 0) : Number(p.coins || 0),
+      coins: Math.max(0, won ? Number(p.coins || 0) + Number(prizeCoins || 0) : Number(p.coins || 0)),
       gamesPlayed: Number(p.gamesPlayed || 0) + 1,
       gamesWon: won ? Number(p.gamesWon || 0) + 1 : Number(p.gamesWon || 0),
       winStreak: won ? Number(p.winStreak || 0) + 1 : 0,
@@ -266,22 +322,24 @@ class AuthManager {
 
   async fetchUserPublicProfile(uid) {
     if (!uid) return null;
-    const pubSnap = await get(ref(db, `publicProfiles/${uid}`)).catch(() => null);
+    const pubSnap = await withTimeout(get(ref(db, `publicProfiles/${uid}`)), 2500, null);
     if (pubSnap && pubSnap.exists()) return pubSnap.val();
-    const snap = await get(ref(db, `users/${uid}`)).catch(() => null);
+    const snap = await withTimeout(get(ref(db, `users/${uid}`)), 2500, null);
     return snap && snap.exists() ? snap.val() : null;
   }
 
   async logout() {
     if (this.user?.uid) {
-      await update(ref(db, `users/${this.user.uid}`), { online: false, lastSeen: Date.now() }).catch(() => {});
-      await update(ref(db, `publicProfiles/${this.user.uid}`), { online: false, lastSeen: Date.now() }).catch(() => {});
+      await withTimeout(update(ref(db, `users/${this.user.uid}`), { online: false, lastSeen: Date.now() }), 2000);
+      await withTimeout(update(ref(db, `publicProfiles/${this.user.uid}`), { online: false, lastSeen: Date.now() }), 2000);
     }
     if (this.profileUnsub) {
-      this.profileUnsub();
+      try {
+        this.profileUnsub();
+      } catch (_) {}
       this.profileUnsub = null;
     }
-    await signOut(auth);
+    await signOut(auth).catch(() => {});
     this.user = null;
     this.profile = null;
     this.emit();
