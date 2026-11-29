@@ -1,268 +1,423 @@
-export const BOARD_SIZE = 600;
-export const RAIL_W = 36;
-export const PLAY_MIN = RAIL_W;
-export const PLAY_MAX = BOARD_SIZE - RAIL_W;
-export const POCKET_R = 25;
-export const PUCK_R = 15.5;
-export const STRIKER_R = 20.5;
-export const BASELINE_Y_BOTTOM = 478;
-export const BASELINE_Y_TOP = 122;
-export const BASELINE_X_MIN = 132;
-export const BASELINE_X_MAX = 468;
+export const BOARD_CONFIG = {
+  size: 360,
+  frameWidth: 24,
+  pocketRadius: 19.5,
+  puckRadius: 10.5,
+  strikerRadius: 14,
+  minBaselineX: 76,
+  maxBaselineX: 284,
+  p1BaselineY: 360 - 62, // 298 (bottom in logical coords)
+  p2BaselineY: 62,       // 62  (top in logical coords)
+  maxPullDist: 95,
+  powerMultiplier: 0.135,
+  maxStrikerSpeed: 14.2,
+  impactDamping: 0.78,
+  surfaceFriction: 0.945,
+  lowSpeedDrag: 0.86,
+  wallRestitution: 0.58,
+  puckRestitution: 0.54,
+  stopSpeedThreshold: 0.22
+};
 
-export const POCKETS = [
-  { x: PLAY_MIN + 18, y: PLAY_MIN + 18 },
-  { x: PLAY_MAX - 18, y: PLAY_MIN + 18 },
-  { x: PLAY_MIN + 18, y: PLAY_MAX - 18 },
-  { x: PLAY_MAX - 18, y: PLAY_MAX - 18 }
-];
-
-export function buildInitialRack(mode, stage) {
-  const cx = 300;
-  const cy = 300;
-  const discs = [];
-  const countPerSide = mode === "disc" ? (stage?.piecesDisc || 6) : 9;
-  const includeQueen = mode !== "disc";
-
-  if (includeQueen) {
-    discs.push({ id: "queen", type: "queen", x: cx, y: cy, vx: 0, vy: 0, r: PUCK_R, pocketed: false });
-  }
-
-  const ring1Dist = PUCK_R * 2.06;
-  const ring2Dist = PUCK_R * 4.12;
-  let p1Added = 0;
-  let p2Added = 0;
-
-  for (let i = 0; i < 6; i++) {
-    if (p1Added >= countPerSide && p2Added >= countPerSide) break;
-    const ang = (i * Math.PI) / 3;
-    const type = i % 2 === 0 && p1Added < countPerSide ? "p1" : p2Added < countPerSide ? "p2" : "p1";
-    if (type === "p1") p1Added++;
-    else p2Added++;
-    discs.push({
-      id: `r1_${i}`,
-      type,
-      x: cx + Math.cos(ang) * ring1Dist,
-      y: cy + Math.sin(ang) * ring1Dist,
-      vx: 0,
-      vy: 0,
-      r: PUCK_R,
-      pocketed: false
-    });
-  }
-
-  for (let i = 0; i < 12; i++) {
-    if (p1Added >= countPerSide && p2Added >= countPerSide) break;
-    const ang = (i * Math.PI) / 6;
-    const type = i % 2 === 0 && p1Added < countPerSide ? "p1" : p2Added < countPerSide ? "p2" : "p1";
-    if (type === "p1") p1Added++;
-    else p2Added++;
-    discs.push({
-      id: `r2_${i}`,
-      type,
-      x: cx + Math.cos(ang) * ring2Dist,
-      y: cy + Math.sin(ang) * ring2Dist,
-      vx: 0,
-      vy: 0,
-      r: PUCK_R,
-      pocketed: false
-    });
-  }
-
-  return { discs, totalPerPlayer: countPerSide };
+export function getPockets() {
+  const minB = BOARD_CONFIG.frameWidth;
+  const maxB = BOARD_CONFIG.size - BOARD_CONFIG.frameWidth;
+  return [
+    { x: minB + 11, y: minB + 11 },
+    { x: maxB - 11, y: minB + 11 },
+    { x: minB + 11, y: maxB - 11 },
+    { x: maxB - 11, y: maxB - 11 }
+  ];
 }
 
-export function stepMatchPhysics(m, sfx) {
-  if (!m || m.phase !== "moving") return { settled: false };
+/**
+ * Generates canonical initial discs with owner roles: "p1" | "p2" | "queen"
+ */
+export function createInitialDiscs(mode = "Disc Pool", puckCountPerSide = 6) {
+  const discs = [];
+  const cx = BOARD_CONFIG.size / 2;
+  const cy = BOARD_CONFIG.size / 2;
+  const ring1R = BOARD_CONFIG.puckRadius * 2.12;
+  const ring2R = ring1R * 1.96;
 
-  const subSteps = 6;
-  const friction = Math.pow(0.9905, 1 / subSteps);
-  const bodies = [...m.discs.filter((d) => !d.pocketed), m.striker];
+  if (mode !== "Disc Pool") {
+    discs.push({
+      id: "queen",
+      owner: "queen",
+      x: cx,
+      y: cy,
+      vx: 0,
+      vy: 0,
+      active: true,
+      spin: 0
+    });
+  }
 
-  for (let s = 0; s < subSteps; s++) {
+  const totalPucks = puckCountPerSide * 2;
+  const innerCount = Math.min(6, totalPucks);
+
+  for (let i = 0; i < innerCount; i++) {
+    const angle = (i * Math.PI * 2) / innerCount;
+    const owner = i % 2 === 0 ? "p1" : "p2";
+    discs.push({
+      id: `d_${i}`,
+      owner,
+      x: Number((cx + Math.cos(angle) * ring1R).toFixed(2)),
+      y: Number((cy + Math.sin(angle) * ring1R).toFixed(2)),
+      vx: 0,
+      vy: 0,
+      active: true,
+      spin: 0
+    });
+  }
+
+  const outerCount = Math.max(0, totalPucks - innerCount);
+  for (let i = 0; i < outerCount; i++) {
+    const angle = (i * Math.PI * 2) / outerCount + 0.25;
+    const owner = i % 2 === 0 ? "p1" : "p2";
+    discs.push({
+      id: `d_${innerCount + i}`,
+      owner,
+      x: Number((cx + Math.cos(angle) * ring2R).toFixed(2)),
+      y: Number((cy + Math.sin(angle) * ring2R).toFixed(2)),
+      vx: 0,
+      vy: 0,
+      active: true,
+      spin: 0
+    });
+  }
+
+  return discs;
+}
+
+export function canPlaceStrikerAt(x, y, discs) {
+  for (const d of discs) {
+    if (!d.active) continue;
+    if (Math.hypot(d.x - x, d.y - y) < BOARD_CONFIG.puckRadius + BOARD_CONFIG.strikerRadius + 1.5) {
+      return false;
+    }
+  }
+  return true;
+}
+
+export function findValidStrikerX(preferredX, y, discs) {
+  let clamped = Math.max(BOARD_CONFIG.minBaselineX, Math.min(BOARD_CONFIG.maxBaselineX, preferredX));
+  if (canPlaceStrikerAt(clamped, y, discs)) return clamped;
+
+  for (let offset = 6; offset <= 110; offset += 6) {
+    const right = clamped + offset;
+    if (right <= BOARD_CONFIG.maxBaselineX && canPlaceStrikerAt(right, y, discs)) return right;
+    const left = clamped - offset;
+    if (left >= BOARD_CONFIG.minBaselineX && canPlaceStrikerAt(left, y, discs)) return left;
+  }
+  return clamped;
+}
+
+export function returnDiscToCenter(disc, allDiscs) {
+  const cx = BOARD_CONFIG.size / 2;
+  const cy = BOARD_CONFIG.size / 2;
+  for (let radius = 0; radius <= 75; radius += 7) {
+    for (let ang = 0; ang < Math.PI * 2; ang += Math.PI / 4) {
+      const tx = cx + Math.cos(ang) * radius;
+      const ty = cy + Math.sin(ang) * radius;
+      const blocked = allDiscs.some(
+        (other) =>
+          other !== disc &&
+          other.active &&
+          Math.hypot(other.x - tx, other.y - ty) < BOARD_CONFIG.puckRadius * 2.1
+      );
+      if (!blocked) {
+        disc.active = true;
+        disc.x = Number(tx.toFixed(2));
+        disc.y = Number(ty.toFixed(2));
+        disc.vx = 0;
+        disc.vy = 0;
+        return;
+      }
+    }
+  }
+  disc.active = true;
+  disc.x = cx;
+  disc.y = cy;
+  disc.vx = 0;
+  disc.vy = 0;
+}
+
+/**
+ * Advances one frame (3 substeps) of Carrom physics and returns events
+ */
+export function stepPhysicsFrame({ striker, discs, turnRole, turnTracker, callbacks }) {
+  const minBound = BOARD_CONFIG.frameWidth;
+  const maxBound = BOARD_CONFIG.size - BOARD_CONFIG.frameWidth;
+  const subSteps = 3;
+  const stepFriction = Math.pow(BOARD_CONFIG.surfaceFriction, 1 / subSteps);
+  const stepLowDrag = Math.pow(BOARD_CONFIG.lowSpeedDrag, 1 / subSteps);
+  const pockets = getPockets();
+
+  const bodies = [
+    ...(striker.active ? [{ obj: striker, r: BOARD_CONFIG.strikerRadius, isStriker: true }] : []),
+    ...discs.filter((d) => d.active).map((d) => ({ obj: d, r: BOARD_CONFIG.puckRadius, isStriker: false }))
+  ];
+
+  for (let step = 0; step < subSteps; step++) {
     for (const b of bodies) {
-      b.x += b.vx / subSteps;
-      b.y += b.vy / subSteps;
-      b.vx *= friction;
-      b.vy *= friction;
+      if (!b.obj.active) continue;
 
-      if (b.x - b.r < PLAY_MIN) {
-        b.x = PLAY_MIN + b.r;
-        b.vx = Math.abs(b.vx) * 0.86;
-      } else if (b.x + b.r > PLAY_MAX) {
-        b.x = PLAY_MAX - b.r;
-        b.vx = -Math.abs(b.vx) * 0.86;
+      if (b.isStriker) {
+        const curSpd = Math.hypot(b.obj.vx, b.obj.vy);
+        if (curSpd > BOARD_CONFIG.maxStrikerSpeed) {
+          const s = BOARD_CONFIG.maxStrikerSpeed / curSpd;
+          b.obj.vx *= s;
+          b.obj.vy *= s;
+        }
       }
 
-      if (b.y - b.r < PLAY_MIN) {
-        b.y = PLAY_MIN + b.r;
-        b.vy = Math.abs(b.vy) * 0.86;
-      } else if (b.y + b.r > PLAY_MAX) {
-        b.y = PLAY_MAX - b.r;
-        b.vy = -Math.abs(b.vy) * 0.86;
+      b.obj.x += b.obj.vx / subSteps;
+      b.obj.y += b.obj.vy / subSteps;
+
+      const speed = Math.hypot(b.obj.vx, b.obj.vy);
+      const drag = speed < 2.2 ? stepLowDrag : stepFriction;
+      b.obj.vx *= drag;
+      b.obj.vy *= drag;
+
+      if (!b.isStriker) {
+        b.obj.spin = (b.obj.spin || 0) + speed * 0.012;
+      }
+
+      if (b.obj.x - b.r < minBound) {
+        b.obj.x = minBound + b.r;
+        b.obj.vx = Math.abs(b.obj.vx) * BOARD_CONFIG.wallRestitution;
+      } else if (b.obj.x + b.r > maxBound) {
+        b.obj.x = maxBound - b.r;
+        b.obj.vx = -Math.abs(b.obj.vx) * BOARD_CONFIG.wallRestitution;
+      }
+
+      if (b.obj.y - b.r < minBound) {
+        b.obj.y = minBound + b.r;
+        b.obj.vy = Math.abs(b.obj.vy) * BOARD_CONFIG.wallRestitution;
+      } else if (b.obj.y + b.r > maxBound) {
+        b.obj.y = maxBound - b.r;
+        b.obj.vy = -Math.abs(b.obj.vy) * BOARD_CONFIG.wallRestitution;
       }
     }
 
+    // Circle-to-Circle Elastic Collisions
     for (let i = 0; i < bodies.length; i++) {
       for (let j = i + 1; j < bodies.length; j++) {
-        const a = bodies[i];
-        const b = bodies[j];
-        const dx = b.x - a.x;
-        const dy = b.y - a.y;
-        const dist = Math.hypot(dx, dy);
-        const minDist = a.r + b.r;
+        const A = bodies[i];
+        const B = bodies[j];
+        if (!A.obj.active || !B.obj.active) continue;
 
-        if (dist > 0 && dist < minDist) {
+        const dx = B.obj.x - A.obj.x;
+        const dy = B.obj.y - A.obj.y;
+        const dist = Math.hypot(dx, dy);
+        const minDist = A.r + B.r;
+
+        if (dist < minDist && dist > 0.0001) {
           const nx = dx / dist;
           const ny = dy / dist;
-          const overlap = (minDist - dist) * 0.5;
-          a.x -= nx * overlap;
-          a.y -= ny * overlap;
-          b.x += nx * overlap;
-          b.y += ny * overlap;
+          const overlap = (minDist - dist) / 2;
 
-          const rvx = b.vx - a.vx;
-          const rvy = b.vy - a.vy;
+          A.obj.x -= nx * overlap;
+          A.obj.y -= ny * overlap;
+          B.obj.x += nx * overlap;
+          B.obj.y += ny * overlap;
+
+          const rvx = B.obj.vx - A.obj.vx;
+          const rvy = B.obj.vy - A.obj.vy;
           const velAlongNormal = rvx * nx + rvy * ny;
 
           if (velAlongNormal < 0) {
-            const restitution = 0.95;
-            const massA = a === m.striker ? 1.55 : 1.0;
-            const massB = b === m.striker ? 1.55 : 1.0;
-            const imp = (-(1 + restitution) * velAlongNormal) / (1 / massA + 1 / massB);
+            const massA = A.isStriker ? 1.45 : 1.15;
+            const massB = B.isStriker ? 1.45 : 1.15;
+            const impulse =
+              (-(1 + BOARD_CONFIG.puckRestitution) * velAlongNormal) / (1 / massA + 1 / massB);
 
-            a.vx -= (imp / massA) * nx;
-            a.vy -= (imp / massA) * ny;
-            b.vx += (imp / massB) * nx;
-            b.vy += (imp / massB) * ny;
+            A.obj.vx -= (impulse / massA) * nx * BOARD_CONFIG.impactDamping;
+            A.obj.vy -= (impulse / massA) * ny * BOARD_CONFIG.impactDamping;
+            B.obj.vx += (impulse / massB) * nx * BOARD_CONFIG.impactDamping;
+            B.obj.vy += (impulse / massB) * ny * BOARD_CONFIG.impactDamping;
 
-            if (s === 0 && Math.abs(velAlongNormal) > 2.2 && sfx) {
-              sfx.playCollision(Math.min(1, Math.abs(velAlongNormal) / 22));
+            if (callbacks?.onCollision) {
+              callbacks.onCollision((A.obj.x + B.obj.x) / 2, (A.obj.y + B.obj.y) / 2);
             }
           }
         }
       }
     }
-  }
 
-  for (const p of POCKETS) {
-    for (const d of m.discs) {
-      if (!d.pocketed && Math.hypot(d.x - p.x, d.y - p.y) < POCKET_R - 2) {
-        d.pocketed = true;
-        d.vx = 0;
-        d.vy = 0;
-        if (sfx) sfx.playPocket();
-        recordPottedDisc(m, d);
+    // Pocket Detection
+    for (const pk of pockets) {
+      if (striker.active && Math.hypot(striker.x - pk.x, striker.y - pk.y) < BOARD_CONFIG.pocketRadius) {
+        striker.active = false;
+        striker.vx = 0;
+        striker.vy = 0;
+        turnTracker.strikerFouled = true;
+        if (callbacks?.onStrikerFoul) callbacks.onStrikerFoul(pk.x, pk.y);
+      }
+
+      for (const d of discs) {
+        if (d.active && Math.hypot(d.x - pk.x, d.y - pk.y) < BOARD_CONFIG.pocketRadius) {
+          d.active = false;
+          d.vx = 0;
+          d.vy = 0;
+
+          if (d.owner === "queen") {
+            turnTracker.turnPottedQueen = true;
+          } else if (d.owner === turnRole) {
+            turnTracker.turnPottedOwn += 1;
+          } else {
+            turnTracker.turnPottedOpponent += 1;
+          }
+
+          if (callbacks?.onDiscPocketed) callbacks.onDiscPocketed(d, pk.x, pk.y);
+        }
       }
     }
-    if (m.striker.x > 0 && Math.hypot(m.striker.x - p.x, m.striker.y - p.y) < POCKET_R - 1) {
-      m.striker.vx = 0;
-      m.striker.vy = 0;
-      m.striker.x = -200;
-      m.strikerFouledThisTurn = true;
-      if (sfx) sfx.playPocket();
+  }
+
+  for (const b of bodies) {
+    if (b.obj.active && Math.hypot(b.obj.vx, b.obj.vy) < BOARD_CONFIG.stopSpeedThreshold) {
+      b.obj.vx = 0;
+      b.obj.vy = 0;
     }
   }
 
-  const anyMoving = bodies.some((b) => Math.hypot(b.vx, b.vy) > 0.14);
-  if (!anyMoving) {
-    for (const b of bodies) {
-      b.vx = 0;
-      b.vy = 0;
-    }
-    return { settled: true };
-  }
-
-  return { settled: false };
+  const anyMoving = bodies.some(
+    (b) => b.obj.active && (Math.abs(b.obj.vx) > 0 || Math.abs(b.obj.vy) > 0)
+  );
+  return { anyMoving };
 }
 
-function recordPottedDisc(m, disc) {
-  const activeTurn = m.turn; // "p1" or "p2"
-  if (m.mode === "freestyle") {
-    const pts = disc.type === "queen" ? 50 : disc.type === "p1" ? 20 : 10;
-    if (activeTurn === "p1") m.p1Score += pts;
-    else m.p2Score += pts;
-    m.turnPottedOwn = true;
-  } else if (disc.type === "queen") {
-    m.queenPendingCoverBy = activeTurn;
-    m.turnPottedQueen = true;
-  } else if (disc.type === "p1") {
-    m.p1Score++;
-    if (activeTurn === "p1") {
-      m.turnPottedOwn = true;
-      if (m.queenPendingCoverBy === "p1") {
-        m.queenPendingCoverBy = null;
-        m.p1Score += 2;
-      }
+/**
+ * Authoritative Turn & Score Evaluation for active role (`p1` or `p2`)
+ */
+export function resolveTurnOutcome({
+  mode,
+  puckCount,
+  turnRole,
+  discs,
+  queenState,
+  turnTracker,
+  p1Uid,
+  p2Uid
+}) {
+  const opponentRole = turnRole === "p1" ? "p2" : "p1";
+  const nextQueen = {
+    pocketedBy: queenState?.pocketedBy || null,
+    needsCover: Boolean(queenState?.needsCover),
+    covered: Boolean(queenState?.covered)
+  };
+
+  let keepTurn = false;
+  let toastMessage = null;
+
+  const pottedValidPuck =
+    mode === "Freestyle"
+      ? turnTracker.turnPottedOwn + turnTracker.turnPottedOpponent > 0
+      : turnTracker.turnPottedOwn > 0;
+
+  if (turnTracker.strikerFouled) {
+    toastMessage = "FOUL! Striker pocketed — penalty puck returned.";
+    const ownPocketedDisc = discs.find((d) => !d.active && d.owner === turnRole);
+    if (ownPocketedDisc) {
+      returnDiscToCenter(ownPocketedDisc, discs);
+    }
+    if (turnTracker.turnPottedQueen || (nextQueen.needsCover && nextQueen.pocketedBy === turnRole)) {
+      const q = discs.find((d) => d.owner === "queen");
+      if (q) returnDiscToCenter(q, discs);
+      nextQueen.pocketedBy = null;
+      nextQueen.needsCover = false;
+      nextQueen.covered = false;
+    }
+    keepTurn = false;
+  } else if (turnTracker.turnPottedQueen && mode !== "Disc Pool") {
+    nextQueen.pocketedBy = turnRole;
+    if (pottedValidPuck) {
+      nextQueen.needsCover = false;
+      nextQueen.covered = true;
+      keepTurn = true;
+      toastMessage = "Queen Pocketed & Covered! 👑";
     } else {
-      m.turnPottedOpponent = true;
+      nextQueen.needsCover = true;
+      nextQueen.covered = false;
+      keepTurn = true;
+      toastMessage = "Queen Pocketed! Pot a puck to cover it!";
     }
-  } else if (disc.type === "p2") {
-    m.p2Score++;
-    if (activeTurn === "p2") {
-      m.turnPottedOwn = true;
-      if (m.queenPendingCoverBy === "p2") {
-        m.queenPendingCoverBy = null;
-        m.p2Score += 2;
-      }
-    } else {
-      m.turnPottedOpponent = true;
-    }
-  }
-}
-
-export function resolveShotOutcome(m) {
-  const activeTurn = m.turn;
-  const otherTurn = activeTurn === "p1" ? "p2" : "p1";
-
-  if (m.queenPendingCoverBy === activeTurn && !m.turnPottedOwn) {
-    const q = m.discs.find((d) => d.type === "queen");
-    if (q) {
-      q.pocketed = false;
-      q.x = 300;
-      q.y = 300;
-      q.vx = 0;
-      q.vy = 0;
-    }
-    m.queenPendingCoverBy = null;
-  }
-
-  if (m.strikerFouledThisTurn) {
-    const pottedOwn = m.discs.find((d) => d.type === activeTurn && d.pocketed);
-    if (pottedOwn) {
-      pottedOwn.pocketed = false;
-      pottedOwn.x = 300;
-      pottedOwn.y = 300;
-      pottedOwn.vx = 0;
-      pottedOwn.vy = 0;
-      if (activeTurn === "p1") m.p1Score = Math.max(0, m.p1Score - 1);
-      else m.p2Score = Math.max(0, m.p2Score - 1);
-    }
-  }
-
-  const p1Left = m.discs.filter((d) => d.type === "p1" && !d.pocketed).length;
-  const p2Left = m.discs.filter((d) => d.type === "p2" && !d.pocketed).length;
-
-  let winnerRole = null;
-  if (m.mode === "freestyle") {
-    if (m.p1Score >= 160 || (p1Left === 0 && p2Left === 0 && m.p1Score >= m.p2Score)) {
-      winnerRole = "p1";
-    } else if (m.p2Score >= 160 || (p1Left === 0 && p2Left === 0 && m.p2Score > m.p1Score)) {
-      winnerRole = "p2";
+  } else if (pottedValidPuck) {
+    keepTurn = true;
+    if (nextQueen.needsCover && nextQueen.pocketedBy === turnRole) {
+      nextQueen.needsCover = false;
+      nextQueen.covered = true;
+      toastMessage = "Queen Covered! 👑";
     }
   } else {
-    if (p1Left === 0) winnerRole = "p1";
-    else if (p2Left === 0) winnerRole = "p2";
+    if (nextQueen.needsCover && nextQueen.pocketedBy === turnRole) {
+      const q = discs.find((d) => d.owner === "queen");
+      if (q) returnDiscToCenter(q, discs);
+      nextQueen.pocketedBy = null;
+      nextQueen.needsCover = false;
+      nextQueen.covered = false;
+      toastMessage = "Queen not covered — returned to center.";
+    }
+    keepTurn = false;
   }
 
-  const keptTurn = !m.strikerFouledThisTurn && (m.turnPottedOwn || m.turnPottedQueen);
-  const nextTurn = keptTurn ? activeTurn : otherTurn;
+  // Recompute authoritative scores from board state
+  const p1Remaining = discs.filter((d) => d.active && d.owner === "p1").length;
+  const p2Remaining = discs.filter((d) => d.active && d.owner === "p2").length;
+  const queenBonusP1 = nextQueen.covered && nextQueen.pocketedBy === "p1" ? (mode === "Freestyle" ? 3 : 1) : 0;
+  const queenBonusP2 = nextQueen.covered && nextQueen.pocketedBy === "p2" ? (mode === "Freestyle" ? 3 : 1) : 0;
+
+  let p1Score = Math.max(0, puckCount - p1Remaining) + queenBonusP1;
+  let p2Score = Math.max(0, puckCount - p2Remaining) + queenBonusP2;
+
+  // Check match end conditions
+  let status = "playing";
+  let winnerRole = null;
+  let winnerUid = null;
+
+  if (mode === "Freestyle") {
+    if (p1Remaining + p2Remaining === 0 && !nextQueen.needsCover) {
+      status = "finished";
+      winnerRole = p1Score >= p2Score ? "p1" : "p2";
+      winnerUid = winnerRole === "p1" ? p1Uid : p2Uid;
+    }
+  } else {
+    if (p1Remaining === 0 && !nextQueen.needsCover) {
+      status = "finished";
+      winnerRole = "p1";
+      winnerUid = p1Uid;
+    } else if (p2Remaining === 0 && !nextQueen.needsCover) {
+      status = "finished";
+      winnerRole = "p2";
+      winnerUid = p2Uid;
+    }
+  }
+
+  const nextTurn = status === "finished" ? turnRole : keepTurn ? turnRole : opponentRole;
+
+  const sanitizedDiscs = discs.map((d) => ({
+    id: d.id,
+    owner: d.owner,
+    x: Number(d.x.toFixed(2)),
+    y: Number(d.y.toFixed(2)),
+    vx: 0,
+    vy: 0,
+    active: Boolean(d.active),
+    spin: Number((d.spin || 0).toFixed(2))
+  }));
 
   return {
+    discs: sanitizedDiscs,
+    p1Score,
+    p2Score,
+    turn: nextTurn,
+    queenState: nextQueen,
+    status,
     winnerRole,
-    nextTurn,
-    discs: m.discs,
-    p1Score: m.p1Score,
-    p2Score: m.p2Score
+    winnerUid,
+    lastResolvedBy: turnRole,
+    toastMessage
   };
 }
