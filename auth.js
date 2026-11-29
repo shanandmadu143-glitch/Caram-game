@@ -1,55 +1,67 @@
-import { auth, db, ref, set, get, update, onValue, onDisconnect } from "./firebase.js";
 import {
+  auth,
+  db,
+  onAuthStateChanged,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   signInAnonymously,
+  EmailAuthProvider,
+  linkWithCredential,
   signOut,
-  onAuthStateChanged
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  ref,
+  get,
+  set,
+  update,
+  onDisconnect,
+  serverTimestamp
+} from "./firebase.js";
 
 export const STRIKERS = [
-  { id: "redline", name: "Crimson Striker", rarity: "Starter", force: 78, aim: 76, color1: "#b71c1c", color2: "#ff5252" },
-  { id: "sapphire", name: "Sapphire Pro", rarity: "Rare", force: 86, aim: 85, color1: "#0d47a1", color2: "#40c4ff" },
-  { id: "royal", name: "Royal Sovereign", rarity: "Epic", force: 94, aim: 93, color1: "#7f4f00", color2: "#ffd54f" }
+  { id: "redline", name: "Redline", rarity: "LEGENDARY", force: 9, aim: 9, time: 9, color1: "#ff4757", color2: "#ffa502" },
+  { id: "astro", name: "Astro", rarity: "MYTHIC", force: 10, aim: 9, time: 10, color1: "#8c7ae6", color2: "#e84118" },
+  { id: "vortex", name: "Vortex", rarity: "EPIC", force: 8, aim: 8, time: 8, color1: "#00a8ff", color2: "#0097e6" }
 ];
 
 export const PUCKS = [
-  { id: "candy", name: "Classic Carrom", rarity: "Starter", primary: "#f5deb3", secondary: "#263238" },
-  { id: "neon", name: "Cyber Mint", rarity: "Rare", primary: "#64ffda", secondary: "#1a237e" },
-  { id: "gold", name: "Imperial Gold", rarity: "Epic", primary: "#ffe082", secondary: "#4e260e" }
+  { id: "candy", name: "Candy", rarity: "EPIC", primary: "#1e90ff", secondary: "#fde047" },
+  { id: "indigo", name: "Indigo", rarity: "RARE", primary: "#3b82f6", secondary: "#93c5fd" },
+  { id: "crimson", name: "Crimson", rarity: "LEGENDARY", primary: "#ef4444", secondary: "#fca5a5" }
 ];
 
 export const AVATAR_FRAMES = [
-  { id: "frame-default", name: "Classic Gold", icon: "👑" },
-  { id: "frame-emerald", name: "Emerald Arena", icon: "💎" },
-  { id: "frame-crimson", name: "Crimson Striker", icon: "🔥" },
-  { id: "frame-royal", name: "Royal Crown", icon: "⚡" }
+  { id: "frame-default", name: "Golden Crest", icon: "👑" },
+  { id: "frame-royal", name: "Royal Ruby", icon: "🔥" },
+  { id: "frame-emerald", name: "Jade Master", icon: "🍀" },
+  { id: "frame-mythic", name: "Astral Prism", icon: "⚡" }
 ];
 
-export function buildDefaultAvatarSvg(name = "Player") {
-  const initial = String(name || "P").trim().charAt(0).toUpperCase() || "P";
-  const palette = ["#e67e22", "#16a085", "#2980b9", "#8e44ad", "#c0392b", "#d35400"];
-  let hash = 0;
-  for (let i = 0; i < name.length; i++) {
-    hash = (hash * 31 + name.charCodeAt(i)) % palette.length;
-  }
-  const bg = palette[Math.abs(hash) % palette.length];
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="28" fill="${bg}"/><circle cx="60" cy="46" r="22" fill="#ffe0bd"/><path d="M24 108c0-20 16-34 36-34s36 14 36 34" fill="#fff3e0"/><text x="96" y="26" font-family="Arial,sans-serif" font-size="18" font-weight="bold" fill="#fff" text-anchor="middle">${initial}</text></svg>`;
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+export function buildDefaultAvatarSvg(seed = "Player") {
+  const hue = [...String(seed)].reduce((acc, ch) => acc + ch.charCodeAt(0), 0) % 360;
+  return (
+    "data:image/svg+xml;utf8," +
+    encodeURIComponent(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+        <rect width="100" height="100" fill="hsl(${hue}, 45%, 18%)"/>
+        <circle cx="50" cy="54" r="26" fill="#f5cd79"/>
+        <path d="M18 36 Q50 12 82 36 L75 44 Q50 28 25 44 Z" fill="#1e272e" stroke="#f6b93b" stroke-width="3"/>
+        <circle cx="50" cy="27" r="5" fill="#f6b93b"/>
+        <path d="M26 46 Q20 75 28 90 L38 85 Q32 65 34 48 Z" fill="#c44569"/>
+        <path d="M74 46 Q80 75 72 90 L62 85 Q68 65 66 48 Z" fill="#c44569"/>
+        <circle cx="41" cy="53" r="3" fill="#2d3436"/>
+        <circle cx="59" cy="53" r="3" fill="#2d3436"/>
+        <path d="M44 66 Q50 71 56 66" stroke="#b33939" stroke-width="3" fill="none" stroke-linecap="round"/>
+      </svg>
+    `)
+  );
 }
 
-export function getSafeAvatarSrc(avatarSvg, fallbackName = "Player") {
-  if (typeof avatarSvg === "string" && avatarSvg.startsWith("data:image/svg+xml")) {
-    return avatarSvg;
+export function getSafeAvatarSrc(avatarValue, fallbackName = "Player") {
+  if (!avatarValue) return buildDefaultAvatarSvg(fallbackName);
+  const trimmed = String(avatarValue).trim();
+  if (trimmed.startsWith("<svg")) {
+    return "data:image/svg+xml;utf8," + encodeURIComponent(trimmed);
   }
-  return buildDefaultAvatarSvg(fallbackName);
-}
-
-function withTimeout(promise, ms = 3500, fallbackValue = null) {
-  return Promise.race([
-    promise.catch(() => fallbackValue),
-    new Promise((resolve) => setTimeout(() => resolve(fallbackValue), ms))
-  ]);
+  return trimmed;
 }
 
 class AuthManager {
@@ -57,292 +69,260 @@ class AuthManager {
     this.user = null;
     this.profile = null;
     this.listeners = new Set();
-    this.profileUnsub = null;
   }
 
   onChange(cb) {
     this.listeners.add(cb);
+    if (this.profile) cb(this.user, this.profile);
     return () => this.listeners.delete(cb);
   }
 
-  emit() {
+  notify() {
     for (const cb of this.listeners) {
-      try {
-        cb(this.user, this.profile);
-      } catch (_) {}
+      cb(this.user, this.profile);
     }
-  }
-
-  buildPublicPayload(p) {
-    return {
-      uid: p.uid,
-      name: p.name || "Player",
-      handle: p.handle || `player_${String(p.uid || "").slice(0, 6)}`,
-      level: Number(p.level || 1),
-      avatarSvg: getSafeAvatarSrc(p.avatarSvg, p.name),
-      avatarFrame: p.avatarFrame || "frame-default",
-      online: true,
-      lastSeen: Date.now()
-    };
-  }
-
-  async syncPresence(p) {
-    if (!p?.uid) return;
-    const publicPayload = this.buildPublicPayload(p);
-    await withTimeout(
-      update(ref(db, `users/${p.uid}`), {
-        online: true,
-        lastSeen: Date.now()
-      }),
-      2500
-    );
-
-    await withTimeout(set(ref(db, `publicProfiles/${p.uid}`), publicPayload), 2500);
-
-    try {
-      onDisconnect(ref(db, `users/${p.uid}/online`)).set(false);
-      onDisconnect(ref(db, `users/${p.uid}/lastSeen`)).set(Date.now());
-      onDisconnect(ref(db, `publicProfiles/${p.uid}/online`)).set(false);
-      onDisconnect(ref(db, `publicProfiles/${p.uid}/lastSeen`)).set(Date.now());
-    } catch (_) {}
-  }
-
-  async ensureProfile(firebaseUser, preferredName = "") {
-    const uid = firebaseUser.uid;
-    const userRef = ref(db, `users/${uid}`);
-
-    const baseName =
-      preferredName.trim() ||
-      firebaseUser.displayName?.trim() ||
-      (firebaseUser.email ? firebaseUser.email.split("@")[0] : `Player_${uid.slice(0, 4)}`);
-
-    const defaultProfile = {
-      uid,
-      name: baseName,
-      handle: `${baseName.toLowerCase().replace(/[^a-z0-9]/g, "") || "player"}_${uid.slice(0, 5)}`,
-      email: firebaseUser.email || "",
-      isGuest: Boolean(firebaseUser.isAnonymous),
-      coins: 5000,
-      gems: 50,
-      level: 1,
-      xp: 0,
-      nextLevelXp: 1000,
-      gamesPlayed: 0,
-      gamesWon: 0,
-      winStreak: 0,
-      avatarFrame: "frame-default",
-      equippedStriker: "redline",
-      equippedPuck: "candy",
-      avatarSvg: buildDefaultAvatarSvg(baseName),
-      online: true,
-      lastSeen: Date.now(),
-      createdAt: Date.now()
-    };
-
-    const snap = await withTimeout(get(userRef), 3500, null);
-
-    if (!snap || !snap.exists()) {
-      this.profile = defaultProfile;
-      await withTimeout(set(userRef, defaultProfile), 3000);
-    } else {
-      const existing = snap.val() || {};
-      const merged = {
-        ...defaultProfile,
-        ...existing,
-        uid,
-        coins: Math.max(0, Number(existing.coins ?? defaultProfile.coins)),
-        gems: Math.max(0, Number(existing.gems ?? defaultProfile.gems)),
-        name: preferredName.trim() || existing.name || defaultProfile.name,
-        avatarSvg: getSafeAvatarSrc(existing.avatarSvg, preferredName.trim() || existing.name || baseName),
-        online: true,
-        lastSeen: Date.now()
-      };
-      this.profile = merged;
-      await withTimeout(
-        update(userRef, {
-          name: merged.name,
-          handle: merged.handle,
-          avatarSvg: merged.avatarSvg,
-          avatarFrame: merged.avatarFrame,
-          online: true,
-          lastSeen: Date.now()
-        }),
-        3000
-      );
-    }
-
-    await this.syncPresence(this.profile);
-
-    if (this.profileUnsub) {
-      try {
-        this.profileUnsub();
-      } catch (_) {}
-      this.profileUnsub = null;
-    }
-
-    try {
-      this.profileUnsub = onValue(
-        userRef,
-        (liveSnap) => {
-          if (liveSnap.exists()) {
-            this.profile = { ...this.profile, ...liveSnap.val(), uid };
-            withTimeout(set(ref(db, `publicProfiles/${uid}`), this.buildPublicPayload(this.profile)), 2500);
-            this.emit();
-          }
-        },
-        () => {}
-      );
-    } catch (_) {}
-
-    return this.profile;
   }
 
   init() {
     return new Promise((resolve) => {
       let resolved = false;
-      const finish = (payload) => {
+      onAuthStateChanged(auth, async (user) => {
+        this.user = user;
+        if (user) {
+          await this.loadOrCreateProfile(user);
+          this.registerPresence(user.uid);
+        } else {
+          this.profile = null;
+        }
+        this.notify();
         if (!resolved) {
           resolved = true;
-          clearTimeout(safetyTimer);
-          resolve(payload);
+          resolve({ user: this.user, profile: this.profile });
         }
-      };
-
-      const safetyTimer = setTimeout(() => {
-        finish({ user: this.user || null, profile: this.profile || null });
-      }, 4500);
-
-      onAuthStateChanged(
-        auth,
-        async (user) => {
-          this.user = user || null;
-          if (user) {
-            const profile = await withTimeout(this.ensureProfile(user), 4000, this.profile || {
-              uid: user.uid,
-              name: user.displayName || (user.email ? user.email.split("@")[0] : `Player_${user.uid.slice(0, 4)}`),
-              coins: 5000,
-              gems: 50,
-              level: 1,
-              xp: 0,
-              nextLevelXp: 1000,
-              gamesPlayed: 0,
-              gamesWon: 0,
-              winStreak: 0,
-              avatarFrame: "frame-default",
-              equippedStriker: "redline",
-              equippedPuck: "candy",
-              avatarSvg: buildDefaultAvatarSvg(user.displayName || "Player")
-            });
-            this.profile = profile;
-            this.emit();
-            finish({ user, profile });
-          } else {
-            if (this.profileUnsub) {
-              try {
-                this.profileUnsub();
-              } catch (_) {}
-              this.profileUnsub = null;
-            }
-            this.profile = null;
-            this.emit();
-            finish({ user: null, profile: null });
-          }
-        },
-        () => {
-          finish({ user: null, profile: null });
-        }
-      );
+      });
     });
+  }
+
+  registerPresence(uid) {
+    if (!uid) return;
+    const onlineRef = ref(db, `users/${uid}/online`);
+    const lastSeenRef = ref(db, `users/${uid}/lastSeen`);
+    set(onlineRef, true).catch(() => {});
+    onDisconnect(onlineRef).set(false).catch(() => {});
+    onDisconnect(lastSeenRef).set(serverTimestamp()).catch(() => {});
+  }
+
+  async loadOrCreateProfile(user) {
+    const userRef = ref(db, `users/${user.uid}`);
+    const snap = await get(userRef);
+
+    const defaultName = user.isAnonymous
+      ? `Guest_${user.uid.slice(0, 4)}`
+      : (user.displayName || user.email?.split("@")[0] || "Striker");
+
+    if (snap.exists()) {
+      const data = snap.val();
+      this.profile = {
+        uid: user.uid,
+        name: data.name || defaultName,
+        handle: data.handle || `${(data.name || defaultName).toLowerCase().replace(/[^a-z0-9]/g, "")}_${user.uid.slice(0, 5)}`,
+        email: user.email || data.email || "",
+        isGuest: Boolean(user.isAnonymous),
+        country: data.country || "LK",
+        rank: data.rank || "Guru",
+        level: Number(data.level ?? 1),
+        xp: Number(data.xp ?? 0),
+        nextLevelXp: Number(data.nextLevelXp ?? 1000),
+        coins: Number(data.coins ?? 2500),
+        gems: Number(data.gems ?? 120),
+        gamesWon: Number(data.gamesWon ?? 0),
+        gamesPlayed: Number(data.gamesPlayed ?? 0),
+        winStreak: Number(data.winStreak ?? 0),
+        bestWinStreak: Number(data.bestWinStreak ?? 0),
+        totalWinnings: Number(data.totalWinnings ?? 0),
+        equippedStriker: data.equippedStriker || "redline",
+        equippedPuck: data.equippedPuck || "candy",
+        avatarFrame: data.avatarFrame || "frame-default",
+        avatarSvg: data.avatarSvg || buildDefaultAvatarSvg(data.name || defaultName),
+        online: true
+      };
+      await update(userRef, {
+        online: true,
+        name: this.profile.name,
+        avatarFrame: this.profile.avatarFrame,
+        level: this.profile.level
+      }).catch(() => {});
+    } else {
+      const newProfile = {
+        name: defaultName,
+        handle: `${defaultName.toLowerCase().replace(/[^a-z0-9]/g, "")}_${user.uid.slice(0, 5)}`,
+        email: user.email || "",
+        isGuest: Boolean(user.isAnonymous),
+        country: "LK",
+        rank: "Challenger",
+        level: 1,
+        xp: 0,
+        nextLevelXp: 1000,
+        coins: 2500,
+        gems: 120,
+        gamesWon: 0,
+        gamesPlayed: 0,
+        winStreak: 0,
+        bestWinStreak: 0,
+        totalWinnings: 0,
+        equippedStriker: "redline",
+        equippedPuck: "candy",
+        avatarFrame: "frame-default",
+        avatarSvg: buildDefaultAvatarSvg(defaultName),
+        online: true,
+        createdAt: serverTimestamp()
+      };
+      await set(userRef, newProfile);
+      this.profile = { uid: user.uid, ...newProfile };
+    }
+    return this.profile;
+  }
+
+  async signUp(email, password, displayName) {
+    const cleanName = String(displayName || "").trim();
+    if (cleanName.length < 2) {
+      throw new Error("Display name must be at least 2 characters.");
+    }
+
+    if (this.user && this.user.isAnonymous) {
+      const cred = EmailAuthProvider.credential(email, password);
+      await linkWithCredential(this.user, cred);
+      await this.updateProfile({
+        name: cleanName,
+        isGuest: false,
+        email,
+        avatarSvg: buildDefaultAvatarSvg(cleanName)
+      });
+      return this.profile;
+    }
+
+    const cred = await createUserWithEmailAndPassword(auth, email, password);
+    this.user = cred.user;
+    const profile = {
+      name: cleanName,
+      handle: `${cleanName.toLowerCase().replace(/[^a-z0-9]/g, "")}_${cred.user.uid.slice(0, 5)}`,
+      email,
+      isGuest: false,
+      country: "LK",
+      rank: "Challenger",
+      level: 1,
+      xp: 0,
+      nextLevelXp: 1000,
+      coins: 2500,
+      gems: 120,
+      gamesWon: 0,
+      gamesPlayed: 0,
+      winStreak: 0,
+      bestWinStreak: 0,
+      totalWinnings: 0,
+      equippedStriker: "redline",
+      equippedPuck: "candy",
+      avatarFrame: "frame-default",
+      avatarSvg: buildDefaultAvatarSvg(cleanName),
+      online: true,
+      createdAt: serverTimestamp()
+    };
+    await set(ref(db, `users/${cred.user.uid}`), profile);
+    this.profile = { uid: cred.user.uid, ...profile };
+    this.registerPresence(cred.user.uid);
+    this.notify();
+    return this.profile;
   }
 
   async login(email, password) {
     const cred = await signInWithEmailAndPassword(auth, email, password);
     this.user = cred.user;
-    const profile = await this.ensureProfile(cred.user);
-    this.emit();
-    return profile;
-  }
-
-  async signUp(email, password, name) {
-    const cred = await createUserWithEmailAndPassword(auth, email, password);
-    this.user = cred.user;
-    const profile = await this.ensureProfile(cred.user, name);
-    this.emit();
-    return profile;
+    await this.loadOrCreateProfile(cred.user);
+    this.registerPresence(cred.user.uid);
+    this.notify();
+    return this.profile;
   }
 
   async playAsGuest() {
     const cred = await signInAnonymously(auth);
     this.user = cred.user;
-    const guestName = `Guest_${cred.user.uid.slice(0, 4)}`;
-    const profile = await this.ensureProfile(cred.user, guestName);
-    this.emit();
-    return profile;
+    await this.loadOrCreateProfile(cred.user);
+    this.registerPresence(cred.user.uid);
+    this.notify();
+    return this.profile;
   }
 
   async updateProfile(patch) {
     if (!this.user || !this.profile) return null;
-    const next = {
-      ...this.profile,
-      ...patch,
-      lastSeen: Date.now()
-    };
+    const next = { ...this.profile, ...patch };
+    const { uid, createdAt, ...dbPayload } = next;
+    dbPayload.updatedAt = serverTimestamp();
+    await update(ref(db, `users/${this.user.uid}`), dbPayload);
     this.profile = next;
-    await withTimeout(update(ref(db, `users/${this.user.uid}`), patch), 3000);
-    await withTimeout(set(ref(db, `publicProfiles/${this.user.uid}`), this.buildPublicPayload(next)), 3000);
-    this.emit();
+    this.notify();
     return this.profile;
   }
 
   async settleMatchOutcome({ won, prizeCoins = 0, xpEarned = 50 }) {
-    if (!this.profile) return null;
+    if (!this.user || !this.profile) return null;
     const p = this.profile;
-    let xp = Number(p.xp || 0) + xpEarned;
     let level = Number(p.level || 1);
+    let xp = Number(p.xp || 0) + Number(xpEarned || 0);
     let nextLevelXp = Number(p.nextLevelXp || 1000);
 
     while (xp >= nextLevelXp) {
       xp -= nextLevelXp;
       level += 1;
-      nextLevelXp = Math.round(nextLevelXp * 1.25);
+      nextLevelXp = Math.round(nextLevelXp * 1.2);
     }
 
-    const patch = {
-      coins: Math.max(0, won ? Number(p.coins || 0) + Number(prizeCoins || 0) : Number(p.coins || 0)),
-      gamesPlayed: Number(p.gamesPlayed || 0) + 1,
-      gamesWon: won ? Number(p.gamesWon || 0) + 1 : Number(p.gamesWon || 0),
-      winStreak: won ? Number(p.winStreak || 0) + 1 : 0,
-      xp,
-      level,
-      nextLevelXp
-    };
+    const winStreak = won ? Number(p.winStreak || 0) + 1 : 0;
+    const bestWinStreak = Math.max(Number(p.bestWinStreak || 0), winStreak);
+    const gamesPlayed = Number(p.gamesPlayed || 0) + 1;
+    const gamesWon = Number(p.gamesWon || 0) + (won ? 1 : 0);
+    const coins = Number(p.coins || 0) + (won ? Number(prizeCoins || 0) : 0);
+    const totalWinnings = Number(p.totalWinnings || 0) + (won ? Number(prizeCoins || 0) : 0);
 
-    return this.updateProfile(patch);
+    return this.updateProfile({
+      level,
+      xp,
+      nextLevelXp,
+      coins,
+      gamesPlayed,
+      gamesWon,
+      winStreak,
+      bestWinStreak,
+      totalWinnings
+    });
   }
 
   async fetchUserPublicProfile(uid) {
     if (!uid) return null;
-    const pubSnap = await withTimeout(get(ref(db, `publicProfiles/${uid}`)), 2500, null);
-    if (pubSnap && pubSnap.exists()) return pubSnap.val();
-    const snap = await withTimeout(get(ref(db, `users/${uid}`)), 2500, null);
-    return snap && snap.exists() ? snap.val() : null;
+    const snap = await get(ref(db, `users/${uid}`));
+    if (!snap.exists()) return null;
+    const d = snap.val();
+    return {
+      uid,
+      name: d.name || "Opponent",
+      level: Number(d.level ?? 1),
+      rank: d.rank || "Challenger",
+      country: d.country || "LK",
+      avatarSvg: d.avatarSvg || buildDefaultAvatarSvg(d.name || "Opponent"),
+      avatarFrame: d.avatarFrame || "frame-default",
+      equippedStriker: d.equippedStriker || "redline",
+      equippedPuck: d.equippedPuck || "candy",
+      online: Boolean(d.online)
+    };
   }
 
   async logout() {
-    if (this.user?.uid) {
-      await withTimeout(update(ref(db, `users/${this.user.uid}`), { online: false, lastSeen: Date.now() }), 2000);
-      await withTimeout(update(ref(db, `publicProfiles/${this.user.uid}`), { online: false, lastSeen: Date.now() }), 2000);
+    if (this.user) {
+      await update(ref(db, `users/${this.user.uid}`), { online: false }).catch(() => {});
     }
-    if (this.profileUnsub) {
-      try {
-        this.profileUnsub();
-      } catch (_) {}
-      this.profileUnsub = null;
-    }
-    await signOut(auth).catch(() => {});
+    await signOut(auth);
     this.user = null;
     this.profile = null;
-    this.emit();
+    this.notify();
   }
 }
 

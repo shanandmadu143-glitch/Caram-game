@@ -13,7 +13,6 @@ import {
   serverTimestamp
 } from "./firebase.js";
 import { createInitialDiscs } from "./physics.js";
-import { createAiOpponentProfile } from "./auth.js";
 
 function generateRoomCode() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -32,30 +31,16 @@ class MatchmakingManager {
     this.activeRoomCb = null;
     this.invitesRef = null;
     this.invitesCb = null;
-    this.friendsRef = null;
-    this.friendsCb = null;
-    this.requestsRef = null;
-    this.requestsCb = null;
     this.cancelled = false;
   }
 
-  buildRoomPayload({
-    roomId,
-    stage,
-    mode,
-    p1Profile,
-    p2Profile,
-    isPrivate = false,
-    roomCode = null,
-    isBotMatch = false
-  }) {
+  buildRoomPayload({ roomId, stage, mode, p1Profile, p2Profile, isPrivate = false, roomCode = null }) {
     const puckCount = Number(stage?.puckCount || 6);
     const initialDiscs = createInitialDiscs(mode, puckCount);
 
     return {
       roomId,
       status: "playing",
-      isBotMatch: Boolean(isBotMatch),
       mode: mode || "Disc Pool",
       stageId: stage?.id || "paris",
       stageName: stage?.name || "PARIS",
@@ -83,24 +68,17 @@ class MatchmakingManager {
         avatarSvg: p2Profile.avatarSvg || "",
         avatarFrame: p2Profile.avatarFrame || "frame-default",
         equippedStriker: p2Profile.equippedStriker || "redline",
-        equippedPuck: p2Profile.equippedPuck || "candy",
-        isBot: Boolean(isBotMatch || p2Profile.isBot)
+        equippedPuck: p2Profile.equippedPuck || "candy"
       },
       p1Score: 0,
       p2Score: 0,
       queenState: {
         pocketedBy: null,
         needsCover: false,
-        covered: false,
-        coverWindowShots: 0
-      },
-      penaltyState: {
-        p1: 0,
-        p2: 0
+        covered: false
       },
       discs: initialDiscs,
       shot: null,
-      chat: null,
       lastResolvedBy: null,
       winnerUid: null,
       winnerRole: null,
@@ -122,7 +100,14 @@ class MatchmakingManager {
     }
   }
 
-  async findQuickMatch({ myProfile, stage, mode, onStatus, fallbackDelayMs = 6000 }) {
+  /**
+   * Real-time Quick Matchmaking:
+   * - Registers `matchmaking/{queueKey}/{uidA}` with `onDisconnect().remove()`
+   * - Scans for an open human opponent `uidB` and claims via transaction
+   * - Creates `/rooms/{roomId}` with `turn: "p1"`, `p1Uid: uidA`, `p2Uid: uidB`, `status: "playing"`
+   * - Writes `roomId` to both `matchmaking/{queueKey}/{uidA}/roomId` and `matchmaking/{queueKey}/{uidB}/roomId`
+   */
+  async findQuickMatch({ myProfile, stage, mode, onStatus }) {
     this.cancelled = false;
     const queueKey = `${mode.toLowerCase().replace(/\s+/g, "_")}_${stage.id}`;
     const uidA = myProfile.uid;
@@ -141,48 +126,35 @@ class MatchmakingManager {
       role: null,
       joinedAt: Date.now()
     });
-    await onDisconnect(myQueueRef).remove().catch(() => {});
+    await onDisconnect(myQueueRef).remove();
 
-    if (onStatus) onStatus("Searching for an online opponent...");
+    if (onStatus) onStatus("Searching for online players...");
 
     return new Promise((resolve, reject) => {
       let settled = false;
 
-      const cleanupQueue = async () => {
+      const finish = async (result) => {
+        if (settled) return;
+        settled = true;
         if (this.activeQueueRef && this.activeQueueCb) {
           off(this.activeQueueRef, "value", this.activeQueueCb);
         }
         this.activeQueueRef = null;
         this.activeQueueCb = null;
-        await remove(myQueueRef).catch(() => {});
-      };
-
-      const finish = async (result) => {
-        if (settled) return;
-        settled = true;
-        clearInterval(pollTimer);
-        clearTimeout(fallbackTimer);
-        await cleanupQueue();
+        setTimeout(() => remove(myQueueRef).catch(() => {}), 1500);
         resolve(result);
       };
 
-      const fetchRoomWithRetry = async (roomId, attempts = 5) => {
-        for (let i = 0; i < attempts; i++) {
-          const snap = await get(ref(db, `rooms/${roomId}`));
-          if (snap.exists()) return snap.val();
-          await new Promise((r) => setTimeout(r, 150));
-        }
-        return null;
-      };
-
+      // Listen on own queue entry so Player B immediately enters when Player A writes roomId
       const onMyEntryChange = async (snap) => {
         if (settled || this.cancelled) return;
         const val = snap.val();
         if (val && val.roomId) {
-          const roomData = await fetchRoomWithRetry(val.roomId);
-          if (roomData && !settled && !this.cancelled) {
+          const roomSnap = await get(ref(db, `rooms/${val.roomId}`));
+          if (roomSnap.exists()) {
+            const roomData = roomSnap.val();
             const role = roomData.p1Uid === uidA ? "p1" : "p2";
-            await finish({ roomId: val.roomId, role, roomData, isBotMatch: false });
+            await finish({ roomId: val.roomId, role, roomData });
           }
         }
       };
@@ -191,6 +163,7 @@ class MatchmakingManager {
       this.activeQueueCb = onMyEntryChange;
       onValue(myQueueRef, onMyEntryChange);
 
+      // Scan queue for waiting opponent uidB
       const tryPairOpponent = async () => {
         if (settled || this.cancelled) return;
         try {
@@ -210,30 +183,20 @@ class MatchmakingManager {
 
           if (candidates.length === 0) return;
 
+          // Deterministic tie-breaker: smaller uid initiates pairing to prevent dual room creation
           candidates.sort((a, b) => a.uid.localeCompare(b.uid));
           const opponent = candidates[0];
           if (uidA.localeCompare(opponent.uid) > 0) {
-            return;
+            return; // Let opponent initiate transaction so there's zero race condition
           }
 
           const oppRef = ref(db, `matchmaking/${queueKey}/${opponent.uid}`);
           const newRoomRef = push(ref(db, "rooms"));
           const roomId = newRoomRef.key;
-          const roomPayload = this.buildRoomPayload({
-            roomId,
-            stage,
-            mode,
-            p1Profile: myProfile,
-            p2Profile: opponent,
-            isBotMatch: false
-          });
-
-          // Create the room document first so p2 never reads a missing room
-          await set(newRoomRef, roomPayload);
 
           const txResult = await runTransaction(oppRef, (currentOpp) => {
             if (!currentOpp || currentOpp.roomId) {
-              return;
+              return; // Abort: opponent already matched or left
             }
             return {
               ...currentOpp,
@@ -243,18 +206,20 @@ class MatchmakingManager {
           });
 
           if (txResult.committed && txResult.snapshot.exists()) {
+            const roomPayload = this.buildRoomPayload({
+              roomId,
+              stage,
+              mode,
+              p1Profile: myProfile,
+              p2Profile: opponent
+            });
+
+            await set(newRoomRef, roomPayload);
             await update(myQueueRef, { roomId, role: "p1" });
-            await finish({ roomId, role: "p1", roomData: roomPayload, isBotMatch: false });
-          } else {
-            await remove(newRoomRef).catch(() => {});
+            await finish({ roomId, role: "p1", roomData: roomPayload });
           }
         } catch (err) {
-          if (!settled) {
-            clearInterval(pollTimer);
-            clearTimeout(fallbackTimer);
-            await cleanupQueue();
-            reject(err);
-          }
+          if (!settled) reject(err);
         }
       };
 
@@ -265,103 +230,13 @@ class MatchmakingManager {
           return;
         }
         tryPairOpponent();
-      }, 1000);
-
-      const fallbackTimer = setTimeout(async () => {
-        if (settled || this.cancelled) return;
-        if (onStatus) onStatus("No online opponent found — matching with AI Striker...");
-
-        const aiProfile = createAiOpponentProfile(myProfile.level || 1);
-        const roomId = `ai_room_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-        const roomPayload = this.buildRoomPayload({
-          roomId,
-          stage,
-          mode,
-          p1Profile: myProfile,
-          p2Profile: aiProfile,
-          isBotMatch: true
-        });
-
-        await finish({
-          roomId,
-          role: "p1",
-          roomData: roomPayload,
-          isBotMatch: true
-        });
-      }, fallbackDelayMs);
+      }, 1100);
     });
   }
 
-  subscribeFriends(myUid, callback) {
-    this.detachFriendsListener();
-    if (!myUid) return;
-    this.friendsRef = ref(db, `friends/${myUid}`);
-    this.friendsCb = (snap) => {
-      const val = snap.val();
-      const ids = val ? Object.keys(val).filter((k) => Boolean(val[k])) : [];
-      callback(ids);
-    };
-    onValue(this.friendsRef, this.friendsCb);
-  }
-
-  detachFriendsListener() {
-    if (this.friendsRef && this.friendsCb) {
-      off(this.friendsRef, "value", this.friendsCb);
-    }
-    this.friendsRef = null;
-    this.friendsCb = null;
-  }
-
-  subscribeFriendRequests(myUid, callback) {
-    this.detachRequestsListener();
-    if (!myUid) return;
-    this.requestsRef = ref(db, `friendRequests/${myUid}`);
-    this.requestsCb = (snap) => {
-      const val = snap.val();
-      const list = val ? Object.values(val) : [];
-      callback(list);
-    };
-    onValue(this.requestsRef, this.requestsCb);
-  }
-
-  detachRequestsListener() {
-    if (this.requestsRef && this.requestsCb) {
-      off(this.requestsRef, "value", this.requestsCb);
-    }
-    this.requestsRef = null;
-    this.requestsCb = null;
-  }
-
-  async sendFriendRequest(fromProfile, targetUid) {
-    if (!fromProfile?.uid || !targetUid || fromProfile.uid === targetUid) return;
-    await set(ref(db, `friendRequests/${targetUid}/${fromProfile.uid}`), {
-      fromUid: fromProfile.uid,
-      fromName: fromProfile.name || "Player",
-      fromLevel: Number(fromProfile.level || 1),
-      fromAvatarSvg: fromProfile.avatarSvg || "",
-      fromFrame: fromProfile.avatarFrame || "frame-default",
-      createdAt: Date.now()
-    });
-  }
-
-  async acceptFriendRequest(myUid, fromUid) {
-    if (!myUid || !fromUid) return;
-    await set(ref(db, `friends/${myUid}/${fromUid}`), true);
-    await set(ref(db, `friends/${fromUid}/${myUid}`), true);
-    await remove(ref(db, `friendRequests/${myUid}/${fromUid}`)).catch(() => {});
-  }
-
-  async declineFriendRequest(myUid, fromUid) {
-    if (!myUid || !fromUid) return;
-    await remove(ref(db, `friendRequests/${myUid}/${fromUid}`)).catch(() => {});
-  }
-
-  async removeFriend(myUid, friendUid) {
-    if (!myUid || !friendUid) return;
-    await remove(ref(db, `friends/${myUid}/${friendUid}`)).catch(() => {});
-    await remove(ref(db, `friends/${friendUid}/${myUid}`)).catch(() => {});
-  }
-
+  /**
+   * Create a Private Room with a 6-character code
+   */
   async createPrivateRoom({ myProfile, stage, mode }) {
     const roomCode = generateRoomCode();
     const newRoomRef = push(ref(db, "rooms"));
@@ -371,7 +246,6 @@ class MatchmakingManager {
       roomId,
       roomCode,
       isPrivate: true,
-      isBotMatch: false,
       status: "waiting",
       mode: mode || "Disc Pool",
       stageId: stage?.id || "paris",
@@ -394,11 +268,9 @@ class MatchmakingManager {
       p2Meta: null,
       p1Score: 0,
       p2Score: 0,
-      queenState: { pocketedBy: null, needsCover: false, covered: false, coverWindowShots: 0 },
-      penaltyState: { p1: 0, p2: 0 },
+      queenState: { pocketedBy: null, needsCover: false, covered: false },
       discs: createInitialDiscs(mode || "Disc Pool", Number(stage?.puckCount || 6)),
       shot: null,
-      chat: null,
       lastResolvedBy: null,
       winnerUid: null,
       winnerRole: null,
@@ -408,21 +280,14 @@ class MatchmakingManager {
 
     await set(newRoomRef, payload);
     await set(ref(db, `roomCodes/${roomCode}`), { roomId, createdAt: Date.now() });
-    await onDisconnect(ref(db, `roomCodes/${roomCode}`)).remove().catch(() => {});
+    await onDisconnect(ref(db, `roomCodes/${roomCode}`)).remove();
 
     return { roomId, roomCode, roomData: payload };
   }
 
-  async cancelPrivateRoom(roomId, roomCode) {
-    this.detachRoomListener();
-    if (roomCode) {
-      await remove(ref(db, `roomCodes/${roomCode}`)).catch(() => {});
-    }
-    if (roomId) {
-      await remove(ref(db, `rooms/${roomId}`)).catch(() => {});
-    }
-  }
-
+  /**
+   * Join an existing Private Room by 6-character code
+   */
   async joinPrivateRoom({ roomCode, myProfile }) {
     const cleanCode = String(roomCode || "").trim().toUpperCase();
     if (cleanCode.length < 4) throw new Error("Enter a valid room code.");
@@ -432,6 +297,17 @@ class MatchmakingManager {
 
     const { roomId } = codeSnap.val();
     const roomRef = ref(db, `rooms/${roomId}`);
+    const roomSnap = await get(roomRef);
+    if (!roomSnap.exists()) throw new Error("Room no longer exists.");
+
+    const roomData = roomSnap.val();
+    if (roomData.status !== "waiting" || roomData.p2Uid) {
+      throw new Error("Room is already full or in progress.");
+    }
+    if (roomData.p1Uid === myProfile.uid) {
+      throw new Error("You cannot join your own room.");
+    }
+
     const p2Meta = {
       uid: myProfile.uid,
       name: myProfile.name,
@@ -442,34 +318,24 @@ class MatchmakingManager {
       equippedPuck: myProfile.equippedPuck || "candy"
     };
 
-    let joinedRoom = null;
-    const tx = await runTransaction(roomRef, (current) => {
-      if (!current) return;
-      if (current.status !== "waiting" || current.p2Uid) return;
-      if (current.p1Uid === myProfile.uid) return;
-      joinedRoom = {
-        ...current,
-        p2Uid: myProfile.uid,
-        p2Meta,
-        status: "playing",
-        ts: Date.now()
-      };
-      return joinedRoom;
+    await update(roomRef, {
+      p2Uid: myProfile.uid,
+      p2Meta,
+      status: "playing",
+      ts: Date.now()
     });
-
-    if (!tx.committed || !joinedRoom) {
-      throw new Error("Room is already full, expired, or invalid.");
-    }
-
     await remove(ref(db, `roomCodes/${cleanCode}`)).catch(() => {});
 
     return {
       roomId,
       role: "p2",
-      roomData: joinedRoom
+      roomData: { ...roomData, p2Uid: myProfile.uid, p2Meta, status: "playing" }
     };
   }
 
+  /**
+   * Send direct challenge invite to a friend (`invites/{targetUid}/{inviteId}`)
+   */
   async sendFriendChallenge({ fromProfile, targetUid, stage, mode = "Disc Pool" }) {
     const newRoomRef = push(ref(db, "rooms"));
     const roomId = newRoomRef.key;
@@ -477,7 +343,6 @@ class MatchmakingManager {
     const waitingRoom = {
       roomId,
       isPrivate: true,
-      isBotMatch: false,
       status: "waiting",
       mode,
       stageId: stage?.id || "paris",
@@ -500,11 +365,9 @@ class MatchmakingManager {
       p2Meta: null,
       p1Score: 0,
       p2Score: 0,
-      queenState: { pocketedBy: null, needsCover: false, covered: false, coverWindowShots: 0 },
-      penaltyState: { p1: 0, p2: 0 },
+      queenState: { pocketedBy: null, needsCover: false, covered: false },
       discs: createInitialDiscs(mode, Number(stage?.puckCount || 6)),
       shot: null,
-      chat: null,
       lastResolvedBy: null,
       winnerUid: null,
       winnerRole: null,
@@ -528,7 +391,7 @@ class MatchmakingManager {
       entryFee: Number(stage?.entry || 200),
       createdAt: Date.now()
     });
-    await onDisconnect(inviteRef).remove().catch(() => {});
+    await onDisconnect(inviteRef).remove();
 
     return { roomId, inviteId: inviteRef.key, roomData: waitingRoom };
   }
@@ -567,15 +430,9 @@ class MatchmakingManager {
     };
   }
 
-  async declineFriendInvite(myUid, invite) {
-    const inviteId = typeof invite === "string" ? invite : invite?.inviteId;
-    const roomId = typeof invite === "object" ? invite?.roomId : null;
-    if (roomId) {
-      await update(ref(db, `rooms/${roomId}`), { status: "declined", ts: Date.now() }).catch(() => {});
-    }
-    if (myUid && inviteId) {
-      await remove(ref(db, `invites/${myUid}/${inviteId}`)).catch(() => {});
-    }
+  async declineFriendInvite(myUid, inviteId) {
+    if (!myUid || !inviteId) return;
+    await remove(ref(db, `invites/${myUid}/${inviteId}`)).catch(() => {});
   }
 
   subscribeInvites(myUid, callback) {
@@ -617,32 +474,22 @@ class MatchmakingManager {
     this.activeRoomCb = null;
   }
 
-  async publishShot(roomId, shotPayload, isBotMatch = false) {
-    if (isBotMatch) return;
+  async publishShot(roomId, shotPayload) {
     await update(ref(db, `rooms/${roomId}`), {
       shot: shotPayload,
       ts: Date.now()
-    }).catch(() => {});
+    });
   }
 
-  async publishChat(roomId, chatPayload, isBotMatch = false) {
-    if (isBotMatch) return;
-    await update(ref(db, `rooms/${roomId}`), {
-      chat: chatPayload
-    }).catch(() => {});
-  }
-
-  async publishResolvedTurn(roomId, resolvedPayload, isBotMatch = false) {
-    if (isBotMatch) return;
+  async publishResolvedTurn(roomId, resolvedPayload) {
     await update(ref(db, `rooms/${roomId}`), {
       ...resolvedPayload,
       shot: null,
       ts: Date.now()
-    }).catch(() => {});
+    });
   }
 
-  async forfeitRoom(roomId, myRole, opponentUid, isBotMatch = false) {
-    if (isBotMatch) return;
+  async forfeitRoom(roomId, myRole, opponentUid) {
     const winnerRole = myRole === "p1" ? "p2" : "p1";
     await update(ref(db, `rooms/${roomId}`), {
       status: "finished",

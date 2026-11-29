@@ -12,7 +12,7 @@ export const ARENAS = [
     prizeCoins: 400,
     entry: 200,
     cp: 30,
-    puckCount: 18
+    puckCount: 6
   },
   {
     id: "delhi",
@@ -25,7 +25,7 @@ export const ARENAS = [
     prizeCoins: 1000,
     entry: 500,
     cp: 30,
-    puckCount: 18
+    puckCount: 6
   },
   {
     id: "london",
@@ -38,7 +38,7 @@ export const ARENAS = [
     prizeCoins: 5000,
     entry: 2500,
     cp: 30,
-    puckCount: 18
+    puckCount: 9
   }
 ];
 
@@ -76,21 +76,21 @@ export class SoundEffects {
 
       if (kind === "strike") {
         osc.type = "triangle";
-        osc.frequency.setValueAtTime(210, now);
-        osc.frequency.exponentialRampToValueAtTime(72, now + 0.08);
-        gain.gain.setValueAtTime(0.16, now);
+        osc.frequency.setValueAtTime(230, now);
+        osc.frequency.exponentialRampToValueAtTime(75, now + 0.08);
+        gain.gain.setValueAtTime(0.18, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
       } else if (kind === "pocket") {
         osc.type = "sine";
-        osc.frequency.setValueAtTime(520, now);
-        osc.frequency.exponentialRampToValueAtTime(210, now + 0.16);
-        gain.gain.setValueAtTime(0.2, now);
+        osc.frequency.setValueAtTime(540, now);
+        osc.frequency.exponentialRampToValueAtTime(220, now + 0.16);
+        gain.gain.setValueAtTime(0.22, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
       } else {
         osc.type = "sine";
-        osc.frequency.setValueAtTime(320 + Math.random() * 50, now);
-        osc.frequency.exponentialRampToValueAtTime(130, now + 0.05);
-        gain.gain.setValueAtTime(0.1, now);
+        osc.frequency.setValueAtTime(340 + Math.random() * 60, now);
+        osc.frequency.exponentialRampToValueAtTime(135, now + 0.05);
+        gain.gain.setValueAtTime(0.12, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
       }
 
@@ -148,6 +148,9 @@ export const UI = {
     if (frameIcon) frameIcon.textContent = frameObj.icon;
   },
 
+  /**
+   * Insufficient Coins Modal (replaces silent +2000 coins grant)
+   */
   showInsufficientCoinsModal({ stage, currentCoins, onClaimFree, onOpenChest, onGoShop }) {
     this.openModalHtml(`
       <div class="rounded-3xl bg-gradient-to-b from-[#6e3b1e] to-[#2e1206] border-[3px] border-amber-400 p-5 text-white text-center space-y-3.5 shadow-2xl">
@@ -194,7 +197,7 @@ export const UI = {
   renderAuthScreen(viewport, { onLogin, onSignUp, onGuest }) {
     let mode = "login";
     viewport.innerHTML = `
-      <div class="flex-1 w-full splash-bg flex flex-col items-center justify-center p-4 overflow-y-auto no-scrollbar">
+      <div class="flex-1 w-full splash-bg flex flex-col items-center justify-center p-4 overflow-y-auto">
         <div class="w-full max-w-sm rounded-3xl bg-gradient-to-b from-[#6e3b1e] to-[#2e1507] border-[3px] border-amber-400 p-5 text-white shadow-2xl space-y-4">
           <div class="text-center">
             <div class="text-3xl mb-1">🎯</div>
@@ -301,52 +304,138 @@ export const UI = {
     });
   },
 
-  renderLobby(viewport, { onSelectMode }) {
+  renderLobby(viewport, { chests, onSelectMode, onClaimFree, onOpenChest, onNavigate }) {
     viewport.innerHTML = `
-      <div class="relative flex-1 w-full skyline-bg flex flex-col justify-center px-3 py-4 overflow-y-auto no-scrollbar">
-        <div class="relative z-10 w-full max-w-sm mx-auto flex flex-col space-y-3.5">
-          <button data-mode="Disc Pool" type="button" class="lobby-mode-btn mode-btn-frame w-full text-left active:scale-95 transition">
-            <div class="mode-btn-blue rounded-xl px-4 py-3.5 flex items-center justify-between gap-2">
-              <div class="min-w-0">
-                <div class="text-xs font-extrabold text-sky-200 uppercase">1v1 Online</div>
-                <div class="text-lg sm:text-xl font-extrabold text-white drop-shadow leading-tight truncate">Play Disc Pool</div>
-              </div>
-              <div class="w-12 h-10 rounded-lg bg-[#d4a373] border-2 border-[#5c3219] transform -rotate-6 shadow-md flex items-center justify-center shrink-0">
-                <div class="w-3.5 h-3.5 rounded-full bg-blue-500 border border-white"></div>
-                <div class="w-3.5 h-3.5 rounded-full bg-slate-900 border border-white ml-1"></div>
-              </div>
-            </div>
+      <div class="relative flex-1 w-full skyline-bg flex flex-col justify-between px-3 py-2.5 overflow-y-auto no-scrollbar">
+        <div class="relative z-10 w-full max-w-xl mx-auto grid grid-cols-3 gap-2">
+          <button id="lobby-free-reward" type="button" class="wood-mini-card rounded-xl p-2 flex flex-col items-center justify-center relative active:scale-95 transition">
+            <span class="absolute -top-1.5 -right-1 bg-[#e84118] text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center border border-white shadow">!</span>
+            <div class="text-sm leading-none mb-0.5">🪙💎</div>
+            <span class="text-[11px] font-bold text-[#ffeaa7] leading-tight text-center">Free Rewards</span>
+            <span class="text-[10px] text-emerald-300 font-bold">Collect Now!</span>
           </button>
 
-          <button data-mode="Carrom" type="button" class="lobby-mode-btn mode-btn-frame w-full text-left active:scale-95 transition">
-            <div class="mode-btn-green rounded-xl px-4 py-3.5 flex items-center justify-between gap-2">
-              <div class="min-w-0">
-                <div class="text-xs font-extrabold text-emerald-200 uppercase">Red Queen Rules</div>
-                <div class="text-lg sm:text-xl font-extrabold text-white drop-shadow leading-tight truncate">Play Carrom</div>
-              </div>
-              <div class="w-12 h-10 rounded-lg bg-[#d4a373] border-2 border-[#5c3219] transform -rotate-6 shadow-md flex items-center justify-center shrink-0">
-                <div class="w-3.5 h-3.5 rounded-full bg-rose-600 border border-amber-200"></div>
-              </div>
-            </div>
+          <button id="lobby-quick-carrom" type="button" class="wood-mini-card rounded-xl p-2 flex flex-col items-center justify-center active:scale-95 transition">
+            <div class="text-sm leading-none mb-0.5">🎯</div>
+            <span class="text-[11px] font-bold text-[#ffeaa7] leading-tight text-center">Quick 1v1</span>
+            <span class="text-[10px] text-white/90">Live Online</span>
           </button>
 
-          <button data-mode="Freestyle" type="button" class="lobby-mode-btn mode-btn-frame w-full text-left active:scale-95 transition">
-            <div class="mode-btn-gold rounded-xl px-4 py-3.5 flex items-center justify-between gap-2">
-              <div class="min-w-0">
-                <div class="text-xs font-extrabold text-amber-950 uppercase">Any Puck Points</div>
-                <div class="text-lg sm:text-xl font-extrabold text-white drop-shadow leading-tight truncate">Play Freestyle</div>
-              </div>
-              <div class="w-12 h-10 rounded-lg bg-[#d4a373] border-2 border-[#5c3219] transform -rotate-6 shadow-md flex items-center justify-center shrink-0">
-                <span class="bg-rose-600 text-white text-[9px] font-black px-1 rounded border border-white">+3</span>
-              </div>
-            </div>
+          <button id="lobby-private-room" type="button" class="wood-mini-card rounded-xl p-2 flex flex-col items-center justify-center active:scale-95 transition">
+            <div class="text-sm leading-none mb-0.5">🔑</div>
+            <span class="text-[11px] font-bold text-[#ffeaa7] leading-tight text-center">Private Room</span>
+            <span class="text-[10px] text-cyan-300 font-bold">Create / Join</span>
           </button>
+        </div>
+
+        <div class="relative z-10 w-full max-w-xl mx-auto flex items-center justify-between my-auto py-2">
+          <div class="flex flex-col space-y-2.5 w-14 sm:w-16 shrink-0">
+            <button id="lobby-side-gift" type="button" class="relative flex flex-col items-center active:scale-90 transition">
+              <span class="text-2xl drop-shadow">🎁</span>
+              <span class="text-[9px] font-bold text-amber-200">Bonus</span>
+            </button>
+            <button id="lobby-side-events" type="button" class="flex flex-col items-center bg-[#5c1911]/85 border border-orange-400 rounded-lg py-1.5 px-0.5 active:scale-90">
+              <span class="text-[8px] font-bold text-yellow-300 leading-tight text-center">STRIKERS<br>Fever</span>
+            </button>
+            <button id="lobby-side-equip" type="button" class="flex flex-col items-center bg-[#1e3799]/85 border border-cyan-400 rounded-lg py-1.5 px-0.5 active:scale-90">
+              <span class="text-[8px] font-bold text-cyan-200 leading-tight text-center">GEAR<br>Upgrade</span>
+            </button>
+          </div>
+
+          <div class="flex-1 max-w-sm px-2.5 flex flex-col space-y-3">
+            <button id="lobby-collect-banner" type="button" class="gold-banner-btn w-full py-2.5 px-3 rounded-xl flex items-center justify-center space-x-2 active:translate-y-0.5 transition">
+              <span class="w-6 h-6 rounded-md bg-[#4834d4] border border-white flex items-center justify-center text-xs shadow">🛡️</span>
+              <span class="font-bold text-sm sm:text-base text-[#4a2305]">Collect Daily Rewards</span>
+            </button>
+
+            <button data-mode="Disc Pool" type="button" class="lobby-mode-btn mode-btn-frame w-full text-left active:scale-95 transition">
+              <div class="mode-btn-blue rounded-xl px-4 py-3 flex items-center justify-between">
+                <div>
+                  <div class="text-xs font-extrabold text-sky-200 uppercase">1v1 Online</div>
+                  <div class="text-xl font-extrabold text-white drop-shadow leading-tight">Play Disc Pool</div>
+                </div>
+                <div class="w-12 h-10 rounded-lg bg-[#d4a373] border-2 border-[#5c3219] transform -rotate-6 shadow-md flex items-center justify-center relative">
+                  <div class="w-3.5 h-3.5 rounded-full bg-blue-500 border border-white"></div>
+                  <div class="w-3.5 h-3.5 rounded-full bg-slate-900 border border-white ml-1"></div>
+                </div>
+              </div>
+            </button>
+
+            <button data-mode="Carrom" type="button" class="lobby-mode-btn mode-btn-frame w-full text-left active:scale-95 transition">
+              <div class="mode-btn-green rounded-xl px-4 py-3 flex items-center justify-between">
+                <div>
+                  <div class="text-xs font-extrabold text-emerald-200 uppercase">Red Queen Rules</div>
+                  <div class="text-xl font-extrabold text-white drop-shadow leading-tight">Play Carrom</div>
+                </div>
+                <div class="w-12 h-10 rounded-lg bg-[#d4a373] border-2 border-[#5c3219] transform -rotate-6 shadow-md flex items-center justify-center relative">
+                  <div class="w-3.5 h-3.5 rounded-full bg-rose-600 border border-amber-200"></div>
+                </div>
+              </div>
+            </button>
+
+            <button data-mode="Freestyle" type="button" class="lobby-mode-btn mode-btn-frame w-full text-left active:scale-95 transition">
+              <div class="mode-btn-gold rounded-xl px-4 py-3 flex items-center justify-between">
+                <div>
+                  <div class="text-xs font-extrabold text-amber-950 uppercase">Any Puck Points</div>
+                  <div class="text-xl font-extrabold text-white drop-shadow leading-tight">Play Freestyle</div>
+                </div>
+                <div class="w-12 h-10 rounded-lg bg-[#d4a373] border-2 border-[#5c3219] transform -rotate-6 shadow-md flex items-center justify-center relative">
+                  <span class="bg-rose-600 text-white text-[9px] font-black px-1 rounded border border-white">+3</span>
+                </div>
+              </div>
+            </button>
+          </div>
+
+          <div class="flex flex-col space-y-2.5 w-14 sm:w-16 shrink-0">
+            <button id="lobby-side-shop" type="button" class="flex flex-col items-center bg-black/45 border border-amber-400/50 rounded-lg py-1.5 px-0.5 active:scale-90">
+              <span class="text-sm">💠</span>
+              <span class="text-[8px] font-bold text-amber-200 leading-tight text-center">ROYAL<br>SHOP</span>
+            </button>
+            <button id="lobby-side-friends" type="button" class="flex flex-col items-center bg-[#1e3799]/85 border border-amber-400 rounded-lg py-1.5 px-0.5 active:scale-90">
+              <span class="text-sm">⚔️</span>
+              <span class="text-[8px] font-black text-amber-200">1v1 DUEL</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="relative z-10 w-full max-w-xl mx-auto grid grid-cols-4 gap-2 pt-1">
+          ${chests
+            .map(
+              (c) => `
+            <button data-chest="${c.id}" type="button" class="lobby-chest-btn chest-slot rounded-xl overflow-hidden flex flex-col items-center active:scale-95 transition">
+              <div class="w-full bg-gradient-to-b ${c.opened ? "from-slate-600 to-slate-800" : "from-[#2980b9] to-[#1c5980]"} py-1 text-center border-b border-[#74b9ff]">
+                <div class="text-[9px] font-extrabold text-white leading-tight">${c.opened ? "Opened" : "Tap to<br>Open"}</div>
+              </div>
+              <div class="py-2 flex items-center justify-center">
+                <div class="w-11 h-8 rounded bg-gradient-to-b ${c.color} border-2 border-[#f6b93b] shadow-md flex items-center justify-center">
+                  <span class="text-xs">${c.opened ? "✓" : "🧰"}</span>
+                </div>
+              </div>
+              <div class="pb-1.5 text-[10px] font-bold text-gray-200">${c.type}</div>
+            </button>
+          `
+            )
+            .join("")}
         </div>
       </div>
     `;
 
+    document.getElementById("lobby-free-reward")?.addEventListener("click", onClaimFree);
+    document.getElementById("lobby-side-gift")?.addEventListener("click", onClaimFree);
+    document.getElementById("lobby-collect-banner")?.addEventListener("click", onClaimFree);
+    document.getElementById("lobby-quick-carrom")?.addEventListener("click", () => onSelectMode("Carrom"));
+    document.getElementById("lobby-private-room")?.addEventListener("click", () => onNavigate("friends"));
+    document.getElementById("lobby-side-events")?.addEventListener("click", () => onNavigate("events"));
+    document.getElementById("lobby-side-equip")?.addEventListener("click", () => onNavigate("equipment"));
+    document.getElementById("lobby-side-shop")?.addEventListener("click", () => onNavigate("shop"));
+    document.getElementById("lobby-side-friends")?.addEventListener("click", () => onNavigate("friends"));
+
     viewport.querySelectorAll(".lobby-mode-btn").forEach((btn) => {
       btn.addEventListener("click", () => onSelectMode(btn.dataset.mode));
+    });
+
+    viewport.querySelectorAll(".lobby-chest-btn").forEach((btn) => {
+      btn.addEventListener("click", () => onOpenChest(Number(btn.dataset.chest)));
     });
   },
 
@@ -357,7 +446,7 @@ export const UI = {
           <div class="w-full rounded-2xl bg-gradient-to-r from-[#3c1e8c] via-[#5a28b8] to-[#3c1e8c] border-2 border-[#8c64e6] px-3 py-2 flex items-center justify-between shadow-lg">
             <div>
               <div class="text-xs font-extrabold text-amber-300 uppercase tracking-wider">${escapeHtml(mode)} Matchmaking</div>
-              <div class="text-[11px] text-white/90">Select an arena to pair with an online player or AI</div>
+              <div class="text-[11px] text-white/90">Select an arena to pair with an online player</div>
             </div>
             <span class="px-2.5 py-1 rounded-xl bg-black/35 border border-amber-400/50 text-xs font-extrabold text-amber-300">LIVE 1v1</span>
           </div>
@@ -404,7 +493,7 @@ export const UI = {
           <button id="btn-stages-back" type="button" class="w-12 h-10 rounded-xl wood-circle-btn flex items-center justify-center text-white text-xl font-black shadow-lg active:scale-90 transition">
             ⬅
           </button>
-          <span class="text-xs text-amber-200/80 font-semibold">Real-time Firebase RTDB + Smart AI</span>
+          <span class="text-xs text-amber-200/80 font-semibold">Real-time Firebase RTDB Matchmaking</span>
         </div>
       </div>
     `;
@@ -454,76 +543,85 @@ export const UI = {
     const myFrameClass = myMeta?.avatarFrame || "frame-default";
 
     viewport.innerHTML = `
-      <div class="relative flex-1 w-full crimson-bg flex flex-col justify-between py-2 px-3 select-none overflow-hidden">
+      <div class="relative flex-1 w-full crimson-bg flex flex-col justify-between py-2.5 px-3 select-none overflow-hidden">
+        <!-- Top Match HUD -->
         <div class="w-full max-w-xl mx-auto flex items-center justify-between z-20 shrink-0 gap-1.5">
-          <div class="flex items-center space-x-2 min-w-0 flex-1">
-            <div id="hud-p1-frame" class="relative w-12 h-12 rounded-xl p-0.5 ${myFrameClass} ring-2 ring-amber-400 shadow-lg shrink-0">
+          <!-- Local Player HUD -->
+          <div class="flex items-center space-x-1.5 min-w-0 flex-1">
+            <div id="hud-p1-frame" class="relative w-11 h-11 rounded-xl p-0.5 ${myFrameClass} ring-2 ring-emerald-400 shadow-lg shrink-0">
               <img id="hud-p1-avatar" src="${getSafeAvatarSrc(myMeta?.avatarSvg, myMeta?.name)}" alt="You" class="w-full h-full rounded-[10px] object-cover bg-amber-950" />
               <span id="queen-badge-me" class="hidden absolute -top-1.5 -right-1.5 px-1 rounded-full bg-rose-600 text-[9px] font-black text-white border border-amber-200 shadow">👑Q</span>
             </div>
             <div class="min-w-0">
-              <div class="text-xs font-extrabold text-white drop-shadow truncate">${escapeHtml(myMeta?.name || "You")}</div>
-              <div class="flex items-center space-x-1.5 mt-0.5">
+              <div class="text-[11px] font-extrabold text-white drop-shadow truncate">${escapeHtml(myMeta?.name || "You")}</div>
+              <div class="flex items-center space-x-1 mt-0.5">
                 <span id="hud-my-score" class="text-base font-black text-white leading-none drop-shadow">0</span>
-                <span class="w-4 h-4 rounded-full bg-gradient-to-r from-sky-500 via-amber-300 to-sky-500 border border-amber-200 inline-block shadow shrink-0"></span>
-                <span id="hud-my-rem" class="text-[9px] font-bold text-amber-200/80 whitespace-nowrap"></span>
+                <span class="w-3.5 h-3.5 rounded-full bg-gradient-to-r from-sky-500 via-amber-300 to-sky-500 border border-white inline-block shadow shrink-0"></span>
+                <span id="hud-my-rem" class="text-[9px] font-bold text-amber-200/85 whitespace-nowrap"></span>
               </div>
             </div>
           </div>
 
-          <div class="flex flex-col items-center shrink-0 px-2">
-            <div class="text-2xl leading-none drop-shadow-[0_4px_6px_rgba(0,0,0,0.65)]">🪙</div>
-            <div class="text-sm font-black text-amber-300 tracking-wide drop-shadow-[0_2px_3px_rgba(0,0,0,0.9)] mt-0.5 whitespace-nowrap">
-              ${formatSpacedNumber(prizeCoins)}
+          <!-- Pot & Mode Pill -->
+          <div class="flex flex-col items-center shrink-0 bg-black/45 backdrop-blur-sm px-2.5 py-1 rounded-2xl border border-amber-400/35 shadow-inner">
+            <div class="flex items-center space-x-1">
+              <span class="text-base leading-none drop-shadow">🪙</span>
+              <span class="text-sm font-black text-amber-300 tracking-wide drop-shadow whitespace-nowrap">${formatSpacedNumber(prizeCoins)}</span>
             </div>
+            <div class="text-[9px] font-extrabold text-amber-100/90 uppercase tracking-wider whitespace-nowrap">${escapeHtml(mode)}</div>
           </div>
 
-          <div class="flex items-center justify-end space-x-2 min-w-0 flex-1">
+          <!-- Opponent HUD (with dynamic hud-p2-frame) -->
+          <div class="flex items-center justify-end space-x-1.5 min-w-0 flex-1">
             <div class="text-right min-w-0">
-              <div id="hud-p2-name" class="text-xs font-extrabold text-white drop-shadow truncate">${escapeHtml(oppMeta?.name || "Opponent")}</div>
-              <div class="flex items-center justify-end space-x-1.5 mt-0.5">
-                <span id="hud-opp-rem" class="text-[9px] font-bold text-amber-200/80 whitespace-nowrap"></span>
-                <span class="w-4 h-4 rounded-full bg-gradient-to-b from-slate-600 to-slate-950 border border-slate-300 inline-block shadow shrink-0"></span>
+              <div id="hud-p2-name" class="text-[11px] font-extrabold text-white drop-shadow truncate">${escapeHtml(oppMeta?.name || "Opponent")}</div>
+              <div class="flex items-center justify-end space-x-1 mt-0.5">
+                <span id="hud-opp-rem" class="text-[9px] font-bold text-amber-200/85 whitespace-nowrap"></span>
+                <span class="w-3.5 h-3.5 rounded-full bg-gradient-to-b from-slate-600 to-slate-950 border border-slate-300 inline-block shadow shrink-0"></span>
                 <span id="hud-opp-score" class="text-base font-black text-white leading-none drop-shadow">0</span>
               </div>
             </div>
-            <div id="hud-p2-frame" class="relative w-12 h-12 rounded-xl p-0.5 ${oppFrameClass} shadow-lg shrink-0">
+            <div id="hud-p2-frame" class="relative w-11 h-11 rounded-xl p-0.5 ${oppFrameClass} shadow-lg shrink-0">
               <img id="hud-p2-avatar" src="${getSafeAvatarSrc(oppMeta?.avatarSvg, oppMeta?.name)}" alt="Opponent" class="w-full h-full rounded-[10px] object-cover bg-amber-950" />
               <span id="queen-badge-opp" class="hidden absolute -top-1.5 -left-1.5 px-1 rounded-full bg-rose-600 text-[9px] font-black text-white border border-amber-200 shadow">👑Q</span>
             </div>
           </div>
         </div>
 
-        <div id="board-wrapper" class="relative mx-auto my-auto flex items-center justify-center w-full flex-1 min-h-0 py-1">
-          <canvas id="carrom-canvas" class="rounded-[24px] shadow-[0_18px_38px_rgba(0,0,0,0.88)] touch-none max-w-full max-h-full aspect-square"></canvas>
+        <!-- Board Canvas -->
+        <div id="board-wrapper" class="relative mx-auto my-auto flex items-center justify-center w-full flex-1 min-h-0">
+          <canvas id="carrom-canvas" class="rounded-[24px] shadow-[0_20px_42px_rgba(0,0,0,0.92)] touch-none max-w-full max-h-full aspect-square"></canvas>
           <div id="chat-bubble" class="hidden absolute top-2 left-4 bg-gradient-to-b from-white to-amber-50 text-gray-900 font-extrabold text-xs px-3.5 py-1.5 rounded-2xl shadow-xl border-2 border-amber-400 animate-bounce z-30"></div>
         </div>
 
-        <div class="w-full max-w-md mx-auto flex flex-col items-center space-y-2 z-20 shrink-0">
-          <div id="striker-slider-track" class="relative w-[82%] max-w-[330px] h-7 rounded-full bg-gradient-to-b from-[#6e3b1e] via-[#8c4d27] to-[#4d250f] border-2 border-[#a86236] shadow-[inset_0_3px_7px_rgba(0,0,0,0.75)] flex items-center px-1 cursor-pointer touch-none">
-            <div id="striker-slider-knob" class="w-6 h-6 rounded-full bg-gradient-to-tr from-[#ff2e4c] via-[#ff9f1a] to-[#fff5c0] border-2 border-white shadow-[0_0_8px_rgba(255,159,16,0.85)] flex items-center justify-center pointer-events-none transition-transform duration-75" style="transform: translateX(0px);">
-              <div class="w-3 h-3 rounded-full bg-slate-900 border border-amber-200 flex items-center justify-center">
-                <div class="w-1 h-1 rounded-full bg-amber-400"></div>
+        <!-- Striker Horizontal Slider -->
+        <div class="w-full max-w-[320px] mx-auto my-1.5 z-20 shrink-0">
+          <div id="striker-slider-track" class="relative h-8 rounded-full bg-gradient-to-b from-[#3b1c0c] via-[#5c2f16] to-[#3b1c0c] border-2 border-amber-500/60 shadow-[inset_0_3px_8px_rgba(0,0,0,0.8)] flex items-center px-1 cursor-pointer touch-none">
+            <div id="striker-slider-knob" class="w-7 h-7 rounded-full bg-gradient-to-tr from-[#ff2e4c] via-[#ff9f1a] to-[#fff5c0] border-2 border-white shadow-[0_0_10px_rgba(255,159,26,0.85)] flex items-center justify-center pointer-events-none transition-transform duration-75" style="transform: translateX(0px);">
+              <div class="w-3.5 h-3.5 rounded-full bg-slate-900 border border-amber-200 flex items-center justify-center">
+                <div class="w-1.5 h-1.5 rounded-full bg-amber-400"></div>
               </div>
             </div>
           </div>
-
-          <div class="w-full flex items-center justify-between px-1 gap-2">
-            <button id="btn-game-chat" type="button" class="w-12 h-12 rounded-full bg-gradient-to-b from-[#fff0b3] via-[#f6b93b] to-[#d97706] border-2 border-[#fff3b0] shadow-[0_0_14px_rgba(246,185,59,0.65)] flex items-center justify-center text-[#4a2305] font-black text-base active:scale-90 transition shrink-0">
-              •••
-            </button>
-
-            <div id="turn-status-pill" class="bg-black/85 text-white text-xs font-bold px-4 py-2 rounded-full border border-white/15 shadow-lg text-center truncate">
-              You go first, it's your turn
-            </div>
-
-            <button id="btn-game-menu" type="button" class="w-12 h-12 rounded-full bg-gradient-to-b from-[#fff0b3] via-[#f6b93b] to-[#d97706] border-2 border-[#fff3b0] shadow-[0_0_14px_rgba(246,185,59,0.65)] flex items-center justify-center text-[#4a2305] font-black text-xl active:scale-90 transition shrink-0">
-              ≡
-            </button>
-          </div>
         </div>
 
-        <div id="chat-drawer" class="hidden absolute bottom-20 left-3 bg-[#3d1e0d]/95 backdrop-blur-md border-2 border-amber-400 rounded-2xl p-2.5 grid grid-cols-2 gap-1.5 z-30 shadow-2xl">
+        <!-- Bottom Action Bar -->
+        <div class="w-full max-w-xl mx-auto flex items-center justify-between z-20 pt-1 shrink-0 gap-2">
+          <button id="btn-game-chat" type="button" class="w-12 h-12 rounded-full bg-gradient-to-b from-[#fff0b3] via-[#f6b93b] to-[#d97706] border-2 border-white shadow-[0_0_16px_rgba(246,185,59,0.65)] flex items-center justify-center text-[#4a2305] font-black text-lg active:scale-90 transition shrink-0">
+            💬
+          </button>
+
+          <div id="turn-status-pill" class="bg-black/85 text-white text-xs font-bold px-4 py-2 rounded-full border border-white/15 shadow-lg text-center truncate">
+            Preparing match...
+          </div>
+
+          <button id="btn-game-menu" type="button" class="w-12 h-12 rounded-full bg-gradient-to-b from-[#fff0b3] via-[#f6b93b] to-[#d97706] border-2 border-white shadow-[0_0_16px_rgba(246,185,59,0.65)] flex items-center justify-center text-[#4a2305] font-black text-xl active:scale-90 transition shrink-0">
+            ≡
+          </button>
+        </div>
+
+        <!-- Quick Chat Drawer -->
+        <div id="chat-drawer" class="hidden absolute bottom-16 left-3 bg-[#3d1e0d]/95 backdrop-blur-md border-2 border-amber-400 rounded-2xl p-2.5 grid grid-cols-2 gap-1.5 z-30 shadow-2xl">
           ${["Well played!", "Nice shot! 🔥", "Oops! 😅", "Good luck!", "Cover Queen! 👑", "Thanks! 🙌"]
             .map(
               (msg) =>
@@ -535,96 +633,101 @@ export const UI = {
     `;
   },
 
-  renderFriendsScreen(
-    viewport,
-    {
-      allUsers,
-      invites,
-      onInviteUser,
-      onAcceptInvite,
-      onDeclineInvite
-    }
-  ) {
-    const sortedPlayers = [...(allUsers || [])].sort((a, b) => {
-      if (Boolean(a.online) !== Boolean(b.online)) {
-        return a.online ? -1 : 1;
-      }
-      return (b.lastSeen || 0) - (a.lastSeen || 0) || String(a.name || "").localeCompare(String(b.name || ""));
-    });
-
-    const onlineCount = sortedPlayers.filter((u) => u.online).length;
-
+  renderFriendsScreen(viewport, { onlinePlayers, invites, onCreateRoom, onJoinRoom, onChallengeUser, onAcceptInvite, onDeclineInvite }) {
     viewport.innerHTML = `
-      <div class="flex-1 w-full overflow-y-auto no-scrollbar p-3.5 space-y-3 crimson-bg">
-        <div class="w-full max-w-2xl mx-auto space-y-3">
-          <div class="flex items-center justify-between">
-            <h2 class="font-lilita text-2xl text-amber-300">Friends & Players</h2>
-            <span class="text-xs font-bold text-emerald-300">${sortedPlayers.length} Players • ${onlineCount} Online</span>
+      <div class="flex-1 w-full overflow-y-auto p-3.5 space-y-3 crimson-bg">
+        <div class="flex items-center justify-between">
+          <h2 class="font-lilita text-2xl text-amber-300">Friends & Private Rooms</h2>
+          <span class="text-xs font-bold text-emerald-300">${onlinePlayers.length} Online</span>
+        </div>
+
+        <!-- Private Room Card -->
+        <div class="wood-mini-card rounded-2xl p-3 space-y-2.5">
+          <div class="text-xs font-extrabold text-amber-200">Play 1v1 with a Friend via Room Code</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-create-private" type="button" class="py-2.5 rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-700 border border-emerald-200 text-white font-black text-xs shadow active:scale-95">
+              ➕ Create Room
+            </button>
+            <div class="flex gap-1">
+              <input id="input-join-code" type="text" maxlength="6" placeholder="CODE" class="w-full px-2.5 py-2 rounded-xl bg-black/50 border border-amber-400/40 text-xs font-black uppercase text-center text-amber-200 focus:outline-none" />
+              <button id="btn-join-private" type="button" class="px-3 rounded-xl gold-banner-btn text-[#3b1907] font-black text-xs active:scale-95">
+                Join
+              </button>
+            </div>
           </div>
+        </div>
 
-          ${
-            invites.length > 0
-              ? `<div class="space-y-2">
-                  <div class="text-xs font-extrabold text-rose-300 uppercase tracking-wider">Incoming Match Invites (${invites.length})</div>
-                  ${invites
-                    .map(
-                      (inv) => `
-                    <div class="rounded-2xl bg-black/55 border-2 border-amber-400 p-3 flex items-center justify-between gap-2">
-                      <div class="flex items-center gap-2 min-w-0">
-                        <img src="${getSafeAvatarSrc(inv.fromAvatarSvg, inv.fromName)}" class="w-10 h-10 rounded-xl border border-amber-300 object-cover shrink-0" />
-                        <div class="min-w-0">
-                          <div class="text-xs font-extrabold text-white truncate">${escapeHtml(inv.fromName)} (Lv.${inv.fromLevel || 1})</div>
-                          <div class="text-[10px] text-amber-300">${escapeHtml(inv.mode)} • ${escapeHtml(inv.stageName)} • Entry ${formatSpacedNumber(inv.entryFee || 200)} 🪙</div>
-                        </div>
-                      </div>
-                      <div class="flex gap-1.5 shrink-0">
-                        <button data-inv-id="${inv.inviteId}" type="button" class="btn-accept-inv px-3 py-1.5 rounded-xl bg-emerald-500 text-white font-extrabold text-xs active:scale-95">Play</button>
-                        <button data-inv-id="${inv.inviteId}" type="button" class="btn-decline-inv px-2.5 py-1.5 rounded-xl bg-rose-600 text-white font-extrabold text-xs active:scale-95">✕</button>
-                      </div>
-                    </div>
-                  `
-                    )
-                    .join("")}
-                </div>`
-              : ""
-          }
-
-          <div class="space-y-2">
-            <div class="text-xs font-extrabold text-amber-200 uppercase tracking-wider">All Players (Online First)</div>
-            <div id="friends-player-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              ${
-                sortedPlayers
+        <!-- Challenge Inbox -->
+        ${
+          invites.length > 0
+            ? `<div class="space-y-2">
+                <div class="text-xs font-extrabold text-rose-300 uppercase tracking-wider">Incoming Challenges (${invites.length})</div>
+                ${invites
                   .map(
-                    (u) => `
-                  <div class="wood-mini-card rounded-2xl p-2.5 flex items-center justify-between gap-2 ${u.online ? "border-emerald-400/50" : ""}">
-                    <div class="flex items-center gap-2.5 min-w-0">
-                      <div class="relative w-11 h-11 rounded-xl p-0.5 ${u.avatarFrame || "frame-default"} shrink-0">
-                        <img src="${getSafeAvatarSrc(u.avatarSvg, u.name)}" class="w-full h-full rounded-[10px] object-cover" />
-                        <span class="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full border-2 border-[#3b1907] ${u.online ? "bg-emerald-400" : "bg-slate-500"}"></span>
-                      </div>
+                    (inv) => `
+                  <div class="rounded-2xl bg-black/55 border-2 border-amber-400 p-3 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <img src="${getSafeAvatarSrc(inv.fromAvatarSvg, inv.fromName)}" class="w-10 h-10 rounded-xl border border-amber-300 object-cover shrink-0" />
                       <div class="min-w-0">
-                        <div class="text-xs font-extrabold text-white truncate">${escapeHtml(u.name)}</div>
-                        <div class="text-[10px] ${u.online ? "text-emerald-300 font-bold" : "text-amber-200/70"} truncate">
-                          ${u.online ? "🟢 Online Now" : "⚪ Offline"} • Lv.${u.level || 1}
-                        </div>
+                        <div class="text-xs font-extrabold text-white truncate">${escapeHtml(inv.fromName)} (Lv.${inv.fromLevel || 1})</div>
+                        <div class="text-[10px] text-amber-300">${escapeHtml(inv.mode)} • ${escapeHtml(inv.stageName)}</div>
                       </div>
                     </div>
-                    <button data-uid="${u.uid}" type="button" class="btn-invite-user px-3 py-1.5 rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-700 border border-emerald-200 text-white font-extrabold text-[11px] shadow active:scale-95 shrink-0">
-                      Invite
-                    </button>
+                    <div class="flex gap-1.5 shrink-0">
+                      <button data-inv-id="${inv.inviteId}" type="button" class="btn-accept-inv px-3 py-1.5 rounded-xl bg-emerald-500 text-white font-extrabold text-xs">Accept</button>
+                      <button data-inv-id="${inv.inviteId}" type="button" class="btn-decline-inv px-2.5 py-1.5 rounded-xl bg-rose-600 text-white font-extrabold text-xs">✕</button>
+                    </div>
                   </div>
                 `
                   )
-                  .join("") || `<div class="col-span-full text-center text-xs text-amber-200/70 py-6 bg-black/25 rounded-xl">No other player profiles created yet.</div>`
-              }
+                  .join("")}
+              </div>`
+            : ""
+        }
+
+        <!-- Search & Online Players -->
+        <input id="friend-search-input" type="text" placeholder="Search online players..." class="w-full px-3 py-2 rounded-xl bg-black/45 border border-amber-400/40 text-xs text-white focus:outline-none" />
+
+        <div id="friends-player-list" class="space-y-2">
+          ${onlinePlayers
+            .map(
+              (u) => `
+            <div data-name="${escapeHtml(u.name.toLowerCase())}" class="friend-row wood-mini-card rounded-2xl p-2.5 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-10 h-10 rounded-xl p-0.5 ${u.avatarFrame || "frame-default"} shrink-0">
+                  <img src="${getSafeAvatarSrc(u.avatarSvg, u.name)}" class="w-full h-full rounded-[10px] object-cover" />
+                </div>
+                <div class="min-w-0">
+                  <div class="text-xs font-extrabold text-white truncate">${escapeHtml(u.name)}</div>
+                  <div class="text-[10px] text-amber-200/80">Lv.${u.level || 1} • ${u.online ? "🟢 Online" : "⚪ Offline"}</div>
+                </div>
+              </div>
+              <button data-uid="${u.uid}" type="button" class="btn-challenge-user px-3.5 py-2 rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-700 border border-emerald-200 text-white font-extrabold text-xs active:scale-95 shrink-0">
+                Challenge
+              </button>
             </div>
-          </div>
+          `
+            )
+            .join("") || `<div class="text-center text-xs text-amber-200/70 py-6">No other players online right now. Share a Private Room Code!</div>`}
         </div>
       </div>
     `;
 
-    viewport.querySelectorAll(".btn-invite-user").forEach((btn) => {
-      btn.addEventListener("click", () => onInviteUser(btn.dataset.uid));
+    document.getElementById("btn-create-private")?.addEventListener("click", onCreateRoom);
+    document.getElementById("btn-join-private")?.addEventListener("click", () => {
+      const code = document.getElementById("input-join-code")?.value || "";
+      onJoinRoom(code);
+    });
+
+    document.getElementById("friend-search-input")?.addEventListener("input", (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      viewport.querySelectorAll(".friend-row").forEach((row) => {
+        row.classList.toggle("hidden", q && !row.dataset.name.includes(q));
+      });
+    });
+
+    viewport.querySelectorAll(".btn-challenge-user").forEach((btn) => {
+      btn.addEventListener("click", () => onChallengeUser(btn.dataset.uid));
     });
 
     viewport.querySelectorAll(".btn-accept-inv").forEach((btn) => {
@@ -635,10 +738,7 @@ export const UI = {
     });
 
     viewport.querySelectorAll(".btn-decline-inv").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const inv = invites.find((i) => i.inviteId === btn.dataset.invId);
-        if (inv) onDeclineInvite(inv);
-      });
+      btn.addEventListener("click", () => onDeclineInvite(btn.dataset.invId));
     });
   },
 
@@ -648,61 +748,59 @@ export const UI = {
     const xpPct = Math.min(100, Math.round(((profile.xp || 0) / (profile.nextLevelXp || 1000)) * 100));
 
     viewport.innerHTML = `
-      <div class="flex-1 w-full overflow-y-auto no-scrollbar p-4 crimson-bg">
-        <div class="w-full max-w-xl mx-auto space-y-3.5">
-          <div class="rounded-3xl bg-black/45 border-2 border-amber-400/60 p-4 space-y-3">
-            <div class="flex items-center gap-3">
-              <div class="w-16 h-16 rounded-2xl p-0.5 ${profile.avatarFrame || "frame-default"} shrink-0">
-                <img src="${getSafeAvatarSrc(profile.avatarSvg, profile.name)}" class="w-full h-full rounded-[14px] object-cover" />
-              </div>
-              <div class="flex-1 min-w-0">
-                <div class="text-lg font-black text-amber-300 truncate">${escapeHtml(profile.name)}</div>
-                <div class="text-[11px] text-amber-100/75 truncate">ID: ${escapeHtml(profile.handle || profile.uid?.slice(0, 8))} • Level ${profile.level}</div>
-                <div class="mt-1.5 w-full h-3 rounded-full bg-black/60 border border-amber-400/40 overflow-hidden relative">
-                  <div class="h-full bg-gradient-to-r from-amber-400 to-yellow-300" style="width: ${xpPct}%"></div>
-                  <span class="absolute inset-0 flex items-center justify-center text-[9px] font-black text-white">${profile.xp} / ${profile.nextLevelXp} XP</span>
-                </div>
-              </div>
+      <div class="flex-1 w-full overflow-y-auto p-4 space-y-3.5 crimson-bg">
+        <div class="rounded-3xl bg-black/45 border-2 border-amber-400/60 p-4 space-y-3">
+          <div class="flex items-center gap-3">
+            <div class="w-16 h-16 rounded-2xl p-0.5 ${profile.avatarFrame || "frame-default"} shrink-0">
+              <img src="${getSafeAvatarSrc(profile.avatarSvg, profile.name)}" class="w-full h-full rounded-[14px] object-cover" />
             </div>
-
-            <div class="grid grid-cols-3 gap-2 text-center">
-              <div class="bg-black/40 rounded-xl p-2 border border-amber-400/20">
-                <div class="text-[10px] text-amber-200/75">Games Won</div>
-                <div class="text-sm font-black text-emerald-300">${profile.gamesWon} / ${profile.gamesPlayed}</div>
-              </div>
-              <div class="bg-black/40 rounded-xl p-2 border border-amber-400/20">
-                <div class="text-[10px] text-amber-200/75">Win Rate</div>
-                <div class="text-sm font-black text-amber-300">${winRate}%</div>
-              </div>
-              <div class="bg-black/40 rounded-xl p-2 border border-amber-400/20">
-                <div class="text-[10px] text-amber-200/75">Win Streak</div>
-                <div class="text-sm font-black text-cyan-300">${profile.winStreak} 🔥</div>
+            <div class="flex-1 min-w-0">
+              <div class="text-lg font-black text-amber-300 truncate">${escapeHtml(profile.name)}</div>
+              <div class="text-[11px] text-amber-100/75">ID: ${escapeHtml(profile.handle || profile.uid?.slice(0, 8))} • Level ${profile.level}</div>
+              <div class="mt-1.5 w-full h-3 rounded-full bg-black/60 border border-amber-400/40 overflow-hidden relative">
+                <div class="h-full bg-gradient-to-r from-amber-400 to-yellow-300" style="width: ${xpPct}%"></div>
+                <span class="absolute inset-0 flex items-center justify-center text-[9px] font-black text-white">${profile.xp} / ${profile.nextLevelXp} XP</span>
               </div>
             </div>
           </div>
 
-          <div class="wood-mini-card rounded-2xl p-3 space-y-2">
-            <div class="text-xs font-extrabold text-amber-300">Avatar Frames</div>
-            <div class="grid grid-cols-2 gap-2">
-              ${AVATAR_FRAMES.map(
-                (f) => `
-                <button data-frame="${f.id}" type="button" class="btn-select-frame p-2 rounded-xl border ${profile.avatarFrame === f.id ? "border-amber-300 bg-amber-400/20" : "border-white/15 bg-black/30"} flex items-center gap-2 text-left">
-                  <span class="w-7 h-7 rounded-lg ${f.id} flex items-center justify-center text-xs shrink-0">${f.icon}</span>
-                  <span class="text-xs font-bold text-white truncate">${escapeHtml(f.name)}</span>
-                </button>
-              `
-              ).join("")}
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="bg-black/40 rounded-xl p-2 border border-amber-400/20">
+              <div class="text-[10px] text-amber-200/75">Games Won</div>
+              <div class="text-sm font-black text-emerald-300">${profile.gamesWon} / ${profile.gamesPlayed}</div>
+            </div>
+            <div class="bg-black/40 rounded-xl p-2 border border-amber-400/20">
+              <div class="text-[10px] text-amber-200/75">Win Rate</div>
+              <div class="text-sm font-black text-amber-300">${winRate}%</div>
+            </div>
+            <div class="bg-black/40 rounded-xl p-2 border border-amber-400/20">
+              <div class="text-[10px] text-amber-200/75">Win Streak</div>
+              <div class="text-sm font-black text-cyan-300">${profile.winStreak} 🔥</div>
             </div>
           </div>
+        </div>
 
-          <div class="flex gap-2">
-            <button id="btn-prof-edit" type="button" class="flex-1 py-2.5 rounded-xl gold-banner-btn text-[#3b1c0b] font-black text-xs">
-              Edit Display Name
-            </button>
-            <button id="btn-prof-logout" type="button" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white font-black text-xs">
-              Logout / Switch
-            </button>
+        <div class="wood-mini-card rounded-2xl p-3 space-y-2">
+          <div class="text-xs font-extrabold text-amber-300">Avatar Frames</div>
+          <div class="grid grid-cols-2 gap-2">
+            ${AVATAR_FRAMES.map(
+              (f) => `
+              <button data-frame="${f.id}" type="button" class="btn-select-frame p-2 rounded-xl border ${profile.avatarFrame === f.id ? "border-amber-300 bg-amber-400/20" : "border-white/15 bg-black/30"} flex items-center gap-2 text-left">
+                <span class="w-7 h-7 rounded-lg ${f.id} flex items-center justify-center text-xs">${f.icon}</span>
+                <span class="text-xs font-bold text-white">${escapeHtml(f.name)}</span>
+              </button>
+            `
+            ).join("")}
           </div>
+        </div>
+
+        <div class="flex gap-2">
+          <button id="btn-prof-edit" type="button" class="flex-1 py-2.5 rounded-xl gold-banner-btn text-[#3b1c0b] font-black text-xs">
+            Edit Display Name
+          </button>
+          <button id="btn-prof-logout" type="button" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white font-black text-xs">
+            Logout / Switch
+          </button>
         </div>
       </div>
     `;
@@ -716,54 +814,48 @@ export const UI = {
 
   renderEquipmentScreen(viewport, { profile, onEquipStriker, onEquipPuck }) {
     viewport.innerHTML = `
-      <div class="flex-1 w-full overflow-y-auto no-scrollbar p-4 crimson-bg">
-        <div class="w-full max-w-2xl mx-auto space-y-3">
-          <h2 class="font-lilita text-2xl text-amber-300">Strikers & Pucks</h2>
-          <div class="space-y-2">
-            <div class="text-xs font-extrabold text-amber-200 uppercase">Strikers</div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              ${STRIKERS.map((s) => {
-                const equipped = profile.equippedStriker === s.id;
-                return `
-                  <div class="wood-mini-card rounded-2xl p-3 flex sm:flex-col items-center sm:items-stretch justify-between gap-2">
-                    <div class="flex items-center gap-3">
-                      <div class="w-10 h-10 rounded-full border-2 border-white flex items-center justify-center shrink-0" style="background: radial-gradient(circle, ${s.color2}, ${s.color1})">🎯</div>
-                      <div class="min-w-0">
-                        <div class="text-sm font-extrabold text-white truncate">${escapeHtml(s.name)}</div>
-                        <div class="text-[10px] text-amber-300 font-bold">${s.rarity} • F:${s.force} A:${s.aim}</div>
-                      </div>
-                    </div>
-                    <button data-striker="${s.id}" type="button" class="btn-equip-striker px-3.5 py-1.5 rounded-xl text-xs font-black shrink-0 ${equipped ? "gold-banner-btn text-[#3b1907]" : "bg-emerald-600 text-white"}">
-                      ${equipped ? "Equipped" : "Equip"}
-                    </button>
+      <div class="flex-1 w-full overflow-y-auto p-4 space-y-3 crimson-bg">
+        <h2 class="font-lilita text-2xl text-amber-300">Strikers & Pucks</h2>
+        <div class="space-y-2">
+          <div class="text-xs font-extrabold text-amber-200 uppercase">Strikers</div>
+          ${STRIKERS.map((s) => {
+            const equipped = profile.equippedStriker === s.id;
+            return `
+              <div class="wood-mini-card rounded-2xl p-3 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-full border-2 border-white flex items-center justify-center" style="background: radial-gradient(circle, ${s.color2}, ${s.color1})">🎯</div>
+                  <div>
+                    <div class="text-sm font-extrabold text-white">${escapeHtml(s.name)}</div>
+                    <div class="text-[10px] text-amber-300 font-bold">${s.rarity} • Force ${s.force}/10 • Aim ${s.aim}/10</div>
                   </div>
-                `;
-              }).join("")}
-            </div>
-          </div>
+                </div>
+                <button data-striker="${s.id}" type="button" class="btn-equip-striker px-3.5 py-1.5 rounded-xl text-xs font-black ${equipped ? "gold-banner-btn text-[#3b1907]" : "bg-emerald-600 text-white"}">
+                  ${equipped ? "Equipped" : "Equip"}
+                </button>
+              </div>
+            `;
+          }).join("")}
+        </div>
 
-          <div class="space-y-2 pt-2">
-            <div class="text-xs font-extrabold text-amber-200 uppercase">Puck Themes</div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              ${PUCKS.map((p) => {
-                const equipped = profile.equippedPuck === p.id;
-                return `
-                  <div class="wood-mini-card rounded-2xl p-3 flex sm:flex-col items-center sm:items-stretch justify-between gap-2">
-                    <div class="flex items-center gap-3">
-                      <div class="w-10 h-10 rounded-full border-2 border-white shrink-0" style="background: linear-gradient(135deg, ${p.primary} 50%, ${p.secondary} 50%)"></div>
-                      <div class="min-w-0">
-                        <div class="text-sm font-extrabold text-white truncate">${escapeHtml(p.name)}</div>
-                        <div class="text-[10px] text-cyan-300 font-bold">${p.rarity}</div>
-                      </div>
-                    </div>
-                    <button data-puck="${p.id}" type="button" class="btn-equip-puck px-3.5 py-1.5 rounded-xl text-xs font-black shrink-0 ${equipped ? "gold-banner-btn text-[#3b1907]" : "bg-emerald-600 text-white"}">
-                      ${equipped ? "Equipped" : "Equip"}
-                    </button>
+        <div class="space-y-2 pt-2">
+          <div class="text-xs font-extrabold text-amber-200 uppercase">Puck Themes</div>
+          ${PUCKS.map((p) => {
+            const equipped = profile.equippedPuck === p.id;
+            return `
+              <div class="wood-mini-card rounded-2xl p-3 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-full border-2 border-white" style="background: linear-gradient(135deg, ${p.primary} 50%, ${p.secondary} 50%)"></div>
+                  <div>
+                    <div class="text-sm font-extrabold text-white">${escapeHtml(p.name)}</div>
+                    <div class="text-[10px] text-cyan-300 font-bold">${p.rarity}</div>
                   </div>
-                `;
-              }).join("")}
-            </div>
-          </div>
+                </div>
+                <button data-puck="${p.id}" type="button" class="btn-equip-puck px-3.5 py-1.5 rounded-xl text-xs font-black ${equipped ? "gold-banner-btn text-[#3b1907]" : "bg-emerald-600 text-white"}">
+                  ${equipped ? "Equipped" : "Equip"}
+                </button>
+              </div>
+            `;
+          }).join("")}
         </div>
       </div>
     `;
@@ -778,19 +870,17 @@ export const UI = {
 
   renderEventsScreen(viewport, { onPlayEvent }) {
     viewport.innerHTML = `
-      <div class="flex-1 w-full overflow-y-auto no-scrollbar p-4 crimson-bg">
-        <div class="w-full max-w-xl mx-auto space-y-3">
-          <h2 class="font-lilita text-2xl text-amber-300">Live Tournaments & Events</h2>
-          <div class="wood-mini-card rounded-2xl p-4 space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-base font-black text-amber-300">👑 Royal Queen Championship</span>
-              <span class="px-2 py-0.5 rounded bg-emerald-500/25 border border-emerald-400 text-[10px] font-bold text-emerald-300 shrink-0">LIVE</span>
-            </div>
-            <p class="text-xs text-amber-100/85">Win 1v1 Carrom matches with Queen covers to climb the seasonal leaderboard and win up to 5,000 Coins.</p>
-            <button id="btn-event-play" type="button" class="w-full py-2.5 rounded-xl gold-banner-btn text-[#3b1907] font-black text-xs active:scale-95">
-              Enter Championship Match
-            </button>
+      <div class="flex-1 w-full overflow-y-auto p-4 space-y-3 crimson-bg">
+        <h2 class="font-lilita text-2xl text-amber-300">Live Tournaments & Events</h2>
+        <div class="wood-mini-card rounded-2xl p-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-base font-black text-amber-300">👑 Royal Queen Championship</span>
+            <span class="px-2 py-0.5 rounded bg-emerald-500/25 border border-emerald-400 text-[10px] font-bold text-emerald-300">LIVE</span>
           </div>
+          <p class="text-xs text-amber-100/85">Win 1v1 Carrom matches with Queen covers to climb the seasonal leaderboard and win 5,000 Coins.</p>
+          <button id="btn-event-play" type="button" class="w-full py-2.5 rounded-xl gold-banner-btn text-[#3b1907] font-black text-xs active:scale-95">
+            Enter Championship Match
+          </button>
         </div>
       </div>
     `;
@@ -800,40 +890,38 @@ export const UI = {
 
   renderShopScreen(viewport, { onAddCoins, onAddGems }) {
     viewport.innerHTML = `
-      <div class="flex-1 w-full overflow-y-auto no-scrollbar p-4 crimson-bg">
-        <div class="w-full max-w-xl mx-auto space-y-3">
-          <h2 class="font-lilita text-2xl text-amber-300">Coin & Gem Shop</h2>
-          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-            <div class="wood-mini-card rounded-2xl p-3.5 flex flex-col justify-between space-y-3">
-              <div>
-                <div class="text-2xl">🪙</div>
-                <div class="text-sm font-black text-amber-300 mt-1">+2,500 Coins</div>
-                <div class="text-[11px] text-amber-100/75">Starter Refill Pack</div>
-              </div>
-              <button data-coins="2500" type="button" class="btn-shop-coins w-full py-2 rounded-xl bg-emerald-500 text-white font-extrabold text-xs active:scale-95">
-                Claim Pack
-              </button>
+      <div class="flex-1 w-full overflow-y-auto p-4 space-y-3 crimson-bg">
+        <h2 class="font-lilita text-2xl text-amber-300">Coin & Gem Shop</h2>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="wood-mini-card rounded-2xl p-3.5 flex flex-col justify-between space-y-3">
+            <div>
+              <div class="text-2xl">🪙</div>
+              <div class="text-sm font-black text-amber-300 mt-1">+2,500 Coins</div>
+              <div class="text-[11px] text-amber-100/75">Starter Refill Pack</div>
             </div>
-            <div class="wood-mini-card rounded-2xl p-3.5 flex flex-col justify-between space-y-3">
-              <div>
-                <div class="text-2xl">💰</div>
-                <div class="text-sm font-black text-amber-300 mt-1">+10,000 Coins</div>
-                <div class="text-[11px] text-amber-100/75">High Roller Chest</div>
-              </div>
-              <button data-coins="10000" type="button" class="btn-shop-coins w-full py-2 rounded-xl gold-banner-btn text-[#3b1907] font-extrabold text-xs active:scale-95">
-                Claim Pack
-              </button>
+            <button data-coins="2500" type="button" class="btn-shop-coins w-full py-2 rounded-xl bg-emerald-500 text-white font-extrabold text-xs active:scale-95">
+              Claim Pack
+            </button>
+          </div>
+          <div class="wood-mini-card rounded-2xl p-3.5 flex flex-col justify-between space-y-3">
+            <div>
+              <div class="text-2xl">💰</div>
+              <div class="text-sm font-black text-amber-300 mt-1">+10,000 Coins</div>
+              <div class="text-[11px] text-amber-100/75">High Roller Chest</div>
             </div>
-            <div class="wood-mini-card rounded-2xl p-3.5 flex flex-col justify-between space-y-3 col-span-2 sm:col-span-1">
-              <div>
-                <div class="text-2xl">💎</div>
-                <div class="text-sm font-black text-cyan-300 mt-1">+150 Gems</div>
-                <div class="text-[11px] text-amber-100/75">Royal Gem Pouch</div>
-              </div>
-              <button data-gems="150" type="button" class="btn-shop-gems w-full py-2 rounded-xl bg-sky-500 text-white font-extrabold text-xs active:scale-95">
-                Claim Gems
-              </button>
+            <button data-coins="10000" type="button" class="btn-shop-coins w-full py-2 rounded-xl gold-banner-btn text-[#3b1907] font-extrabold text-xs active:scale-95">
+              Claim Pack
+            </button>
+          </div>
+          <div class="wood-mini-card rounded-2xl p-3.5 flex flex-col justify-between space-y-3">
+            <div>
+              <div class="text-2xl">💎</div>
+              <div class="text-sm font-black text-cyan-300 mt-1">+150 Gems</div>
+              <div class="text-[11px] text-amber-100/75">Royal Gem Pouch</div>
             </div>
+            <button data-gems="150" type="button" class="btn-shop-gems w-full py-2 rounded-xl bg-sky-500 text-white font-extrabold text-xs active:scale-95">
+              Claim Gems
+            </button>
           </div>
         </div>
       </div>
