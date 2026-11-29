@@ -26,6 +26,7 @@ class CarromApp {
     this.challengeWatchCb = null;
     this.privateWatchRef = null;
     this.privateWatchCb = null;
+    this.subscribedInvitesUid = null;
   }
 
   clearChallengeWatcher() {
@@ -48,13 +49,15 @@ class CarromApp {
       const splash = document.getElementById("screen-splash");
       if (splash) {
         splash.style.opacity = "0";
-        setTimeout(() => splash.classList.add("hidden"), 350);
+        setTimeout(() => splash.classList.add("hidden"), 300);
       }
     }
 
-    if (user && profile) {
+    const effectiveProfile = profile || (user ? AuthService.buildFallbackProfile(user) : null);
+    if (user && effectiveProfile) {
+      AuthService.profile = effectiveProfile;
       this.showChrome(true);
-      UI.updateTopbar(profile);
+      UI.updateTopbar(effectiveProfile);
       this.navigate(this.currentTab || "lobby");
     } else {
       this.showChrome(false);
@@ -66,30 +69,41 @@ class CarromApp {
     this.bindGlobalNav();
 
     AuthService.onChange((u, p) => {
-      if (p) {
+      if (u && p) {
         UI.updateTopbar(p);
-        try {
-          MatchmakingService.subscribeInvites(p.uid, (list) => {
-            this.invites = list;
-            this.updateInviteBadges();
+        if (this.subscribedInvitesUid !== p.uid) {
+          this.subscribedInvitesUid = p.uid;
+          try {
+            MatchmakingService.subscribeInvites(p.uid, (list) => {
+              this.invites = list;
+              this.updateInviteBadges();
 
-            const freshInvite = list.find((inv) => inv && inv.inviteId && !this.seenInviteIds.has(inv.inviteId));
-            if (freshInvite && !this.m) {
-              this.seenInviteIds.add(freshInvite.inviteId);
-              SFX.play("pocket");
-              UI.showChallengeNotification(freshInvite, {
-                onAccept: (inv) => this.handleAcceptInvite(inv),
-                onDecline: async (inv) => {
-                  await MatchmakingService.declineFriendInvite(p.uid, inv.inviteId, inv.roomId);
-                  UI.showToast("Challenge declined.");
-                  if (this.currentTab === "friends") this.navigate("friends");
-                },
-                onViewAll: () => this.navigate("friends")
-              });
-            }
-          });
-        } catch (_) {}
-      } else {
+              const freshInvite = list.find((inv) => inv && inv.inviteId && !this.seenInviteIds.has(inv.inviteId));
+              if (freshInvite && !this.m) {
+                this.seenInviteIds.add(freshInvite.inviteId);
+                SFX.play("pocket");
+                UI.showChallengeNotification(freshInvite, {
+                  onAccept: (inv) => this.handleAcceptInvite(inv),
+                  onDecline: async (inv) => {
+                    await MatchmakingService.declineFriendInvite(p.uid, inv.inviteId, inv.roomId);
+                    UI.showToast("Challenge declined.");
+                    if (this.currentTab === "friends") this.navigate("friends");
+                  },
+                  onViewAll: () => this.navigate("friends")
+                });
+              }
+            });
+          } catch (_) {}
+        }
+        if (this.splashDismissed && !this.m) {
+          const authWrapper = document.getElementById("auth-screen-root");
+          if (authWrapper) {
+            this.showChrome(true);
+            this.navigate(this.currentTab || "lobby");
+          }
+        }
+      } else if (!u) {
+        this.subscribedInvitesUid = null;
         this.seenInviteIds.clear();
         UI.hideChallengeNotification();
         MatchmakingService.detachInvitesListener();
@@ -98,7 +112,7 @@ class CarromApp {
 
     const hardTimeout = setTimeout(() => {
       this.hideSplashAndRoute(AuthService.user, AuthService.profile);
-    }, 3500);
+    }, 3000);
 
     try {
       const { user, profile } = await AuthService.init();
@@ -106,7 +120,7 @@ class CarromApp {
       this.hideSplashAndRoute(user, profile);
     } catch (_) {
       clearTimeout(hardTimeout);
-      this.hideSplashAndRoute(null, null);
+      this.hideSplashAndRoute(AuthService.user, AuthService.profile);
     }
   }
 
@@ -171,6 +185,7 @@ class CarromApp {
       });
       document.getElementById("btn-settings-logout")?.addEventListener("click", async () => {
         UI.closeModal();
+        this.currentTab = "lobby";
         await AuthService.logout();
         this.showChrome(false);
         this.showAuthView();
@@ -181,24 +196,28 @@ class CarromApp {
 
   showAuthView() {
     const viewport = document.getElementById("main-viewport");
+    if (!viewport) return;
     UI.renderAuthScreen(viewport, {
       onLogin: async (email, pass) => {
         const profile = await AuthService.login(email, pass);
+        this.currentTab = "lobby";
         this.showChrome(true);
         UI.updateTopbar(profile);
-        this.navigate("lobby");
+        await this.navigate("lobby");
       },
       onSignUp: async (email, pass, name) => {
         const profile = await AuthService.signUp(email, pass, name);
+        this.currentTab = "lobby";
         this.showChrome(true);
         UI.updateTopbar(profile);
-        this.navigate("lobby");
+        await this.navigate("lobby");
       },
       onGuest: async () => {
         const profile = await AuthService.playAsGuest();
+        this.currentTab = "lobby";
         this.showChrome(true);
         UI.updateTopbar(profile);
-        this.navigate("lobby");
+        await this.navigate("lobby");
       }
     });
   }
@@ -218,13 +237,16 @@ class CarromApp {
   }
 
   async navigate(tab) {
-    const profile = AuthService.profile;
-    if (!profile) {
+    const user = AuthService.user;
+    const profile = AuthService.profile || (user ? AuthService.buildFallbackProfile(user) : null);
+
+    if (!user || !profile) {
       this.showChrome(false);
       this.showAuthView();
       return;
     }
 
+    AuthService.profile = profile;
     this.teardownMatch();
     this.showChrome(true);
     this.setActiveTab(tab);
@@ -297,6 +319,7 @@ class CarromApp {
           this.navigate("profile");
         },
         onLogout: async () => {
+          this.currentTab = "lobby";
           await AuthService.logout();
           this.showChrome(false);
           this.showAuthView();
