@@ -1,3 +1,4 @@
+// matchmaking.js
 import {
   db,
   ref,
@@ -34,13 +35,13 @@ class MatchmakingManager {
     this.cancelled = false;
   }
 
-  buildRoomPayload({ roomId, stage, mode, p1Profile, p2Profile, isPrivate = false, roomCode = null }) {
+  buildRoomPayload({ roomId, stage, mode, p1Profile, p2Profile, isPrivate = false, roomCode = null, status = "playing" }) {
     const puckCount = Number(stage?.puckCount || 6);
     const initialDiscs = createInitialDiscs(mode, puckCount);
 
     return {
       roomId,
-      status: "playing",
+      status,
       mode: mode || "Disc Pool",
       stageId: stage?.id || "paris",
       stageName: stage?.name || "PARIS",
@@ -51,7 +52,7 @@ class MatchmakingManager {
       roomCode,
       turn: "p1",
       p1Uid: p1Profile.uid,
-      p2Uid: p2Profile.uid,
+      p2Uid: p2Profile ? p2Profile.uid : null,
       p1Meta: {
         uid: p1Profile.uid,
         name: p1Profile.name || "Player 1",
@@ -61,15 +62,17 @@ class MatchmakingManager {
         equippedStriker: p1Profile.equippedStriker || "redline",
         equippedPuck: p1Profile.equippedPuck || "candy"
       },
-      p2Meta: {
-        uid: p2Profile.uid,
-        name: p2Profile.name || "Player 2",
-        level: Number(p2Profile.level || 1),
-        avatarSvg: p2Profile.avatarSvg || "",
-        avatarFrame: p2Profile.avatarFrame || "frame-default",
-        equippedStriker: p2Profile.equippedStriker || "redline",
-        equippedPuck: p2Profile.equippedPuck || "candy"
-      },
+      p2Meta: p2Profile
+        ? {
+            uid: p2Profile.uid,
+            name: p2Profile.name || "Player 2",
+            level: Number(p2Profile.level || 1),
+            avatarSvg: p2Profile.avatarSvg || "",
+            avatarFrame: p2Profile.avatarFrame || "frame-default",
+            equippedStriker: p2Profile.equippedStriker || "redline",
+            equippedPuck: p2Profile.equippedPuck || "candy"
+          }
+        : null,
       p1Score: 0,
       p2Score: 0,
       queenState: {
@@ -100,13 +103,6 @@ class MatchmakingManager {
     }
   }
 
-  /**
-   * Real-time Quick Matchmaking:
-   * - Registers `matchmaking/{queueKey}/{uidA}` with `onDisconnect().remove()`
-   * - Scans for an open human opponent `uidB` and claims via transaction
-   * - Creates `/rooms/{roomId}` with `turn: "p1"`, `p1Uid: uidA`, `p2Uid: uidB`, `status: "playing"`
-   * - Writes `roomId` to both `matchmaking/{queueKey}/{uidA}/roomId` and `matchmaking/{queueKey}/{uidB}/roomId`
-   */
   async findQuickMatch({ myProfile, stage, mode, onStatus }) {
     this.cancelled = false;
     const queueKey = `${mode.toLowerCase().replace(/\s+/g, "_")}_${stage.id}`;
@@ -126,7 +122,7 @@ class MatchmakingManager {
       role: null,
       joinedAt: Date.now()
     });
-    await onDisconnect(myQueueRef).remove();
+    await onDisconnect(myQueueRef).remove().catch(() => {});
 
     if (onStatus) onStatus("Searching for online players...");
 
@@ -145,7 +141,6 @@ class MatchmakingManager {
         resolve(result);
       };
 
-      // Listen on own queue entry so Player B immediately enters when Player A writes roomId
       const onMyEntryChange = async (snap) => {
         if (settled || this.cancelled) return;
         const val = snap.val();
@@ -163,7 +158,6 @@ class MatchmakingManager {
       this.activeQueueCb = onMyEntryChange;
       onValue(myQueueRef, onMyEntryChange);
 
-      // Scan queue for waiting opponent uidB
       const tryPairOpponent = async () => {
         if (settled || this.cancelled) return;
         try {
@@ -183,11 +177,10 @@ class MatchmakingManager {
 
           if (candidates.length === 0) return;
 
-          // Deterministic tie-breaker: smaller uid initiates pairing to prevent dual room creation
           candidates.sort((a, b) => a.uid.localeCompare(b.uid));
           const opponent = candidates[0];
           if (uidA.localeCompare(opponent.uid) > 0) {
-            return; // Let opponent initiate transaction so there's zero race condition
+            return;
           }
 
           const oppRef = ref(db, `matchmaking/${queueKey}/${opponent.uid}`);
@@ -196,7 +189,7 @@ class MatchmakingManager {
 
           const txResult = await runTransaction(oppRef, (currentOpp) => {
             if (!currentOpp || currentOpp.roomId) {
-              return; // Abort: opponent already matched or left
+              return;
             }
             return {
               ...currentOpp,
@@ -234,60 +227,29 @@ class MatchmakingManager {
     });
   }
 
-  /**
-   * Create a Private Room with a 6-character code
-   */
   async createPrivateRoom({ myProfile, stage, mode }) {
     const roomCode = generateRoomCode();
     const newRoomRef = push(ref(db, "rooms"));
     const roomId = newRoomRef.key;
 
-    const payload = {
+    const payload = this.buildRoomPayload({
       roomId,
-      roomCode,
+      stage,
+      mode,
+      p1Profile: myProfile,
+      p2Profile: null,
       isPrivate: true,
-      status: "waiting",
-      mode: mode || "Disc Pool",
-      stageId: stage?.id || "paris",
-      stageName: stage?.name || "PRIVATE ROOM",
-      prizeCoins: Number(stage?.prizeCoins || 400),
-      entryFee: Number(stage?.entry || stage?.entryFee || 200),
-      puckCount: Number(stage?.puckCount || 6),
-      turn: "p1",
-      p1Uid: myProfile.uid,
-      p2Uid: null,
-      p1Meta: {
-        uid: myProfile.uid,
-        name: myProfile.name,
-        level: Number(myProfile.level || 1),
-        avatarSvg: myProfile.avatarSvg || "",
-        avatarFrame: myProfile.avatarFrame || "frame-default",
-        equippedStriker: myProfile.equippedStriker || "redline",
-        equippedPuck: myProfile.equippedPuck || "candy"
-      },
-      p2Meta: null,
-      p1Score: 0,
-      p2Score: 0,
-      queenState: { pocketedBy: null, needsCover: false, covered: false },
-      discs: createInitialDiscs(mode || "Disc Pool", Number(stage?.puckCount || 6)),
-      shot: null,
-      lastResolvedBy: null,
-      winnerUid: null,
-      winnerRole: null,
-      createdAt: serverTimestamp(),
-      ts: Date.now()
-    };
+      roomCode,
+      status: "waiting"
+    });
 
     await set(newRoomRef, payload);
     await set(ref(db, `roomCodes/${roomCode}`), { roomId, createdAt: Date.now() });
-    await onDisconnect(ref(db, `roomCodes/${roomCode}`)).remove();
+    await onDisconnect(ref(db, `roomCodes/${roomCode}`)).remove().catch(() => {});
 
     return { roomId, roomCode, roomData: payload };
   }
 
-  /**
-   * Join an existing Private Room by 6-character code
-   */
   async joinPrivateRoom({ roomCode, myProfile }) {
     const cleanCode = String(roomCode || "").trim().toUpperCase();
     if (cleanCode.length < 4) throw new Error("Enter a valid room code.");
@@ -333,49 +295,24 @@ class MatchmakingManager {
     };
   }
 
-  /**
-   * Send direct challenge invite to a friend (`invites/{targetUid}/{inviteId}`)
-   */
   async sendFriendChallenge({ fromProfile, targetUid, stage, mode = "Disc Pool" }) {
     const newRoomRef = push(ref(db, "rooms"));
     const roomId = newRoomRef.key;
 
-    const waitingRoom = {
+    const waitingRoom = this.buildRoomPayload({
       roomId,
-      isPrivate: true,
-      status: "waiting",
+      stage,
       mode,
-      stageId: stage?.id || "paris",
-      stageName: stage?.name || "FRIENDLY",
-      prizeCoins: Number(stage?.prizeCoins || 400),
-      entryFee: Number(stage?.entry || 200),
-      puckCount: Number(stage?.puckCount || 6),
-      turn: "p1",
-      p1Uid: fromProfile.uid,
-      p2Uid: targetUid,
-      p1Meta: {
-        uid: fromProfile.uid,
-        name: fromProfile.name,
-        level: Number(fromProfile.level || 1),
-        avatarSvg: fromProfile.avatarSvg || "",
-        avatarFrame: fromProfile.avatarFrame || "frame-default",
-        equippedStriker: fromProfile.equippedStriker || "redline",
-        equippedPuck: fromProfile.equippedPuck || "candy"
-      },
-      p2Meta: null,
-      p1Score: 0,
-      p2Score: 0,
-      queenState: { pocketedBy: null, needsCover: false, covered: false },
-      discs: createInitialDiscs(mode, Number(stage?.puckCount || 6)),
-      shot: null,
-      lastResolvedBy: null,
-      winnerUid: null,
-      winnerRole: null,
-      createdAt: serverTimestamp(),
-      ts: Date.now()
-    };
+      p1Profile: fromProfile,
+      p2Profile: null,
+      isPrivate: true,
+      roomCode: null,
+      status: "waiting"
+    });
+    waitingRoom.invitedUid = targetUid;
 
     await set(newRoomRef, waitingRoom);
+    await onDisconnect(newRoomRef).update({ status: "cancelled" }).catch(() => {});
 
     const inviteRef = push(ref(db, `invites/${targetUid}`));
     await set(inviteRef, {
@@ -386,12 +323,13 @@ class MatchmakingManager {
       fromLevel: Number(fromProfile.level || 1),
       fromAvatarSvg: fromProfile.avatarSvg || "",
       mode,
+      stageId: stage?.id || "paris",
       stageName: stage?.name || "PARIS",
       prizeCoins: Number(stage?.prizeCoins || 400),
       entryFee: Number(stage?.entry || 200),
       createdAt: Date.now()
     });
-    await onDisconnect(inviteRef).remove();
+    await onDisconnect(inviteRef).remove().catch(() => {});
 
     return { roomId, inviteId: inviteRef.key, roomData: waitingRoom };
   }
@@ -405,6 +343,11 @@ class MatchmakingManager {
     }
 
     const roomData = snap.val();
+    if (roomData.status === "cancelled" || roomData.status === "finished") {
+      await remove(ref(db, `invites/${myProfile.uid}/${invite.inviteId}`)).catch(() => {});
+      throw new Error("Sender cancelled the challenge.");
+    }
+
     const p2Meta = {
       uid: myProfile.uid,
       name: myProfile.name,
@@ -415,24 +358,38 @@ class MatchmakingManager {
       equippedPuck: myProfile.equippedPuck || "candy"
     };
 
-    await update(roomRef, {
+    const nextRoomData = {
+      ...roomData,
       p2Uid: myProfile.uid,
       p2Meta,
       status: "playing",
       ts: Date.now()
+    };
+
+    await update(roomRef, {
+      p2Uid: myProfile.uid,
+      p2Meta,
+      status: "playing",
+      ts: nextRoomData.ts
     });
     await remove(ref(db, `invites/${myProfile.uid}/${invite.inviteId}`)).catch(() => {});
 
     return {
       roomId: invite.roomId,
       role: "p2",
-      roomData: { ...roomData, p2Uid: myProfile.uid, p2Meta, status: "playing" }
+      roomData: nextRoomData
     };
   }
 
-  async declineFriendInvite(myUid, inviteId) {
+  async declineFriendInvite(myUid, inviteId, roomId = null) {
     if (!myUid || !inviteId) return;
     await remove(ref(db, `invites/${myUid}/${inviteId}`)).catch(() => {});
+    if (roomId) {
+      await update(ref(db, `rooms/${roomId}`), {
+        status: "declined",
+        ts: Date.now()
+      }).catch(() => {});
+    }
   }
 
   subscribeInvites(myUid, callback) {
@@ -441,7 +398,12 @@ class MatchmakingManager {
     this.invitesRef = ref(db, `invites/${myUid}`);
     this.invitesCb = (snap) => {
       const val = snap.val();
-      const list = val ? Object.values(val) : [];
+      const list = val
+        ? Object.entries(val).map(([key, item]) => ({
+            ...item,
+            inviteId: item.inviteId || key
+          }))
+        : [];
       callback(list);
     };
     onValue(this.invitesRef, this.invitesCb);
